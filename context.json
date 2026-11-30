@@ -618,8 +618,7 @@
     "script" : {
         "custom" : [
             "resources/scripts/nav-active.js",
-            "resources/scripts/search-query.js",
-            "resources/scripts/landing-carousel.js"
+            "resources/scripts/search-query.js"
         ],
         "webcomponents" : "3.0.0-next-4.23",
         "extra-components" : [ ],

@@ -2,7 +2,7 @@
 // GUI tests for the HSG landing page (app-owned — skip-listed in config.json,
 // replaces the generated demo-landing spec)
 
-// The read-only tests share one visit; the carousel tests resize the window.
+// The read-only tests share one visit; the grid layout tests resize the window.
 describe('HSG Landing Page', { testIsolation: false }, () => {
   const visit = () => {
     cy.visit('/')
@@ -53,8 +53,10 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
 
   describe('Latest News', () => {
     // Requires the carousel data package (/db/apps/carousel) in the test
-    // instance; the section is hidden gracefully when it is missing. Slides
-    // follow its display-order.xml, so counts are relative, not fixed.
+    // instance; the section is hidden gracefully when it is missing. Cards
+    // follow its display-order.xml, read here over eXist's REST interface,
+    // so counts are relative, not fixed.
+    const rest = (path) => new URL(`/exist/rest/db/apps/carousel/data/${path}`, Cypress.config('baseUrl')).href
     const withNews = (fn) => {
       cy.get('body').then(($body) => {
         if ($body.find('.section-news').length === 0) {
@@ -64,15 +66,39 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
         fn()
       })
     }
-
-    it('renders one card with a date and a dot per slide', () => {
-      withNews(() => {
-        cy.get('.section-news .hsg-carousel__slide').should('have.length.at.least', 1).then(($slides) => {
-          cy.get('.section-news .usa-card .card-date').should('have.length', $slides.length)
-          cy.get('.section-news .hsg-carousel__dot').should('have.length', $slides.length)
+    // The topics' links, in display-order.xml order.
+    const displayOrderLinks = () =>
+      cy.request(rest('display-order/display-order.xml')).then(({ body }) => {
+        const ids = [...new DOMParser().parseFromString(body, 'application/xml').querySelectorAll('topic-id')]
+          .map((el) => el.textContent.trim())
+        const links = []
+        ids.forEach((id) => {
+          cy.request(rest(`entries/${id}.xml`)).then(({ body: entry }) => {
+            links.push(new DOMParser().parseFromString(entry, 'application/xml').querySelector('link').textContent.trim())
+          })
         })
-        cy.get('.section-news .usa-card h3.usa-card__heading a').first()
-          .should('have.attr', 'href')
+        return cy.wrap(links)
+      })
+
+    it('renders one card per display-order.xml topic, in that order', () => {
+      withNews(() => {
+        displayOrderLinks().then((links) => {
+          expect(links).to.have.length.at.least(1)
+          cy.get('.section-news .usa-card h3.usa-card__heading a').should('have.length', links.length).then(($a) => {
+            const hrefs = [...$a].map((el) => el.getAttribute('href'))
+            hrefs.forEach((href, i) => expect(href).to.match(new RegExp(`${Cypress._.escapeRegExp(links[i])}$`)))
+          })
+          cy.get('.section-news .usa-card .card-date').should('have.length', links.length)
+        })
+      })
+    })
+
+    it('is a grid without carousel controls or script', () => {
+      withNews(() => {
+        cy.get('.section-news').should('not.have.attr', 'aria-roledescription')
+        cy.get('.section-news .usa-card').should('not.have.attr', 'aria-roledescription')
+        cy.get('.section-news button').should('not.exist')
+        cy.get('script[src*="landing-carousel"]').should('not.exist')
       })
     })
 
@@ -82,32 +108,29 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
       })
     })
 
-    describe('carousel', { testIsolation: true }, () => {
+    describe('grid layout', { testIsolation: true }, () => {
       beforeEach(visit)
 
-      it('hides arrows and dots while every slide fits', () => {
-        cy.viewport(1280, 900)
-        withNews(() => {
-          cy.get('.hsg-carousel__slide').then(($slides) => {
-            if ($slides.length > 3) return
-            cy.get('.hsg-carousel').should('have.class', 'hsg-carousel--static')
-            cy.get('.hsg-carousel__arrows').should('not.be.visible')
-            cy.get('.hsg-carousel__dots').should('not.be.visible')
-          })
-        })
-      })
-
-      it('scrolls one slide per arrow click on a phone', () => {
-        cy.viewport(390, 844)
-        withNews(() => {
-          cy.get('.hsg-carousel__slide').then(($slides) => {
-            if ($slides.length < 2) return
-            cy.get('.hsg-carousel').should('not.have.class', 'hsg-carousel--static')
-            cy.get('.hsg-carousel__prev').should('be.disabled')
-            cy.get('.hsg-carousel__dot').first().should('have.attr', 'aria-current', 'true')
-            cy.get('.hsg-carousel__next').click()
-            cy.get('.hsg-carousel__dot').eq(1).should('have.attr', 'aria-current', 'true')
-            cy.get('.hsg-carousel__prev').should('not.be.disabled')
+      // Cards per row at each USWDS breakpoint: phone 1, tablet 2, desktop 3.
+      ;[
+        ['phone', 390, 844, 1],
+        ['tablet', 800, 1000, 2],
+        ['desktop', 1280, 900, 3]
+      ].forEach(([name, width, height, perRow]) => {
+        it(`wraps into rows of ${perRow} on a ${name}, without horizontal overflow`, () => {
+          cy.viewport(width, height)
+          withNews(() => {
+            cy.get('.section-news .usa-card').should('be.visible').then(($cards) => {
+              const tops = [...$cards].map((el) => Math.round(el.getBoundingClientRect().top))
+              expect(tops.filter((top) => top === tops[0])).to.have.length(Math.min(perRow, $cards.length))
+            })
+            cy.get('.section-news .usa-card-group').then(($group) => {
+              expect($group[0].scrollWidth).to.be.at.most($group[0].clientWidth)
+            })
+            // Scoped to the cards: the footer's grid row overflows on its own.
+            cy.get('.section-news .usa-card').each(($card) => {
+              expect($card[0].getBoundingClientRect().right).to.be.at.most(width)
+            })
           })
         })
       })
