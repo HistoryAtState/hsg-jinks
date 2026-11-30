@@ -208,7 +208,8 @@
     "custom" : [
       "resources/scripts/nav-active.js",
       "resources/scripts/search-query.js"
-    ]
+    ],
+    "webcomponents" : "3.0.0-next-4.24"
   },
   "api" : [
     {
