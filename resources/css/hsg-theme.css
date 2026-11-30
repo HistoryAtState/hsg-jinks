@@ -1163,9 +1163,72 @@ html {
     margin-top: var(--uswds-space-105);
 }
 
-.hsg-ebook-list {
-    list-style: none;
-    padding-left: 0;
+/* Ebooks page (OP#1536): on desktop the content keeps to the main column
+   width of a page with a right sidebar (--hsg-sidebar-width plus its
+   gutter), the intro paragraphs filling it. Each volume is a USWDS flag
+   card: cover on the left, title, date and the outline download buttons,
+   right-aligned in one row, beside it; one card per row. */
+@media (min-width: 64em) {
+    /* main centres its child (layout.css); the right auto margin keeps the
+       capped page flush left, where the band starts. */
+    .hsg-ebooks {
+        max-width: calc(var(--jinks-page-band-width) - var(--hsg-sidebar-width) - var(--uswds-space-3));
+        margin-inline-end: auto;
+    }
+}
+
+.hsg-ebooks.usa-prose > p {
+    max-width: none;
+}
+
+.hsg-ebook-catalog.usa-card-group {
+    flex-direction: column;
+    margin-top: var(--uswds-space-3);
+}
+
+.hsg-ebook-catalog > .hsg-ebook {
+    max-width: none;
+}
+
+/* The flag card's media column (USWDS: 15rem) shrinks to the inset cover
+   thumbnail; header, body and footer start right after it. */
+.hsg-ebook {
+    --hsg-ebook-media-width: calc(67px + var(--uswds-space-3));
+}
+
+.hsg-ebook.usa-card--flag .usa-card__media {
+    width: var(--hsg-ebook-media-width);
+}
+
+@media (min-width: 40em) {
+    .hsg-ebook.usa-card--flag :is(.usa-card__header, .usa-card__body, .usa-card__footer) {
+        margin-left: var(--hsg-ebook-media-width);
+    }
+}
+
+.hsg-ebook .usa-card__img,
+.hsg-ebook .usa-card__img img.hsg-ebook__cover {
+    width: 67px;
+    height: 100px;
+    background-color: transparent;
+    border-radius: 0;
+}
+
+.hsg-ebook .usa-card__heading a {
+    text-decoration: none;
+}
+
+.hsg-ebook .usa-card__heading a:hover,
+.hsg-ebook .usa-card__heading a:focus {
+    text-decoration: underline;
+}
+
+.hsg-ebook__downloads.usa-button-group {
+    justify-content: flex-end;
+}
+
+.usa-prose .hsg-ebook__downloads > li {
+    max-width: none;
 }
 
 /* Re-anchor USWDS's border-box inside the header's accordion nav. layout.css

@@ -33,13 +33,14 @@ describe("the ebooks page", { testIsolation: false }, () => {
 
     it("renders the ebook catalog with an entry per volume", () => {
         cy.get("main #catalog", { timeout: 15000 })
-            .find("> div")
+            .find("li.hsg-ebook")
             .should("have.length.at.least", 3);
         cy.get("main #catalog > p").should("contain.text", "volumes are currently available");
     });
 
     it("includes the frus-history monograph entry (package installed in dev)", () => {
-        cy.get("main #catalog > div#frus-history", { timeout: 15000 }).should("exist");
+        cy.get("main #catalog li.hsg-ebook#frus-history", { timeout: 15000 })
+            .find("a.usa-button").should("contain.text", "PDF");
     });
 
     it("links EPUB downloads to the static S3 bucket", () => {
@@ -47,6 +48,46 @@ describe("the ebooks page", { testIsolation: false }, () => {
             .first()
             .should("have.attr", "href")
             .and("match", /static\.history\.state\.gov/);
+    });
+
+    it("names the page in the breadcrumb as its title does (OP#1536)", () => {
+        cy.get('nav[aria-label="breadcrumb"] li', { timeout: 15000 }).last()
+            .invoke("text").then((text) => expect(text.trim()).to.eq("Ebooks"));
+        cy.get("main h1").should("have.text", "Ebooks");
+    });
+
+    it("gives the intro and the catalog the same width (OP#1536)", () => {
+        cy.get("main .hsg-ebooks > p").first().then(($p) => {
+            cy.get("main #catalog .hsg-ebook .usa-card__container").first().then(($card) => {
+                expect($card[0].getBoundingClientRect().width)
+                    .to.be.closeTo($p[0].getBoundingClientRect().width, 2);
+            });
+        });
+    });
+
+    it("shows each volume as a flag card: cover left, outline downloads in one row, right-aligned (OP#1536)", () => {
+        cy.get("main #catalog .hsg-ebook").each(($card) => {
+            expect($card).to.have.class("usa-card").and.to.have.class("usa-card--flag");
+        });
+        cy.get("main #catalog .hsg-ebook").first().then(($card) => {
+            const cover = $card.find(".hsg-ebook__cover")[0].getBoundingClientRect();
+            const heading = $card.find(".usa-card__heading")[0].getBoundingClientRect();
+            const footerEl = $card.find(".usa-card__footer")[0];
+            const footerContentRight = footerEl.getBoundingClientRect().right
+                - parseFloat(getComputedStyle(footerEl).paddingRight);
+            const buttons = [...$card.find(".usa-card__footer a.usa-button")];
+            expect(heading.left).to.be.at.least(cover.right);
+            const rects = buttons.map((b) => b.getBoundingClientRect());
+            rects.forEach((r) => {
+                expect(r.top).to.be.closeTo(rects[0].top, 1);
+                expect(r.left).to.be.at.least(cover.right);
+            });
+            // Right-aligned: USWDS's button group has a small negative side
+            // margin, so the last button may end up to 0.5rem past the
+            // footer's content edge.
+            expect(rects[rects.length - 1].right).to.be.closeTo(footerContentRight, 8);
+            buttons.forEach((b) => expect(b).to.have.class("usa-button--outline"));
+        });
     });
 
     it("documents the OPDS catalog URL in the embedding section", () => {
@@ -59,5 +100,29 @@ describe("the ebooks page", { testIsolation: false }, () => {
         // OP#1400, not a left sidebar.
         cy.get(".hsg-historicaldocuments-nav", { timeout: 15000 })
             .find(".hsg-historicaldocuments-nav-card").should("have.length", 8);
+    });
+});
+
+describe("the ebooks page width (OP#1536)", () => {
+    it("keeps to the main column of a page with a right sidebar on desktop", () => {
+        cy.viewport(1440, 900);
+        cy.visit("historicaldocuments/ebooks");
+        cy.get("main .hsg-ebooks", { timeout: 15000 }).then(($page) => {
+            const doc = $page[0].ownerDocument;
+            // Resolve the layout's band and sidebar widths with probe elements.
+            const probe = (width) => {
+                const el = doc.createElement("div");
+                el.style.width = width;
+                doc.body.appendChild(el);
+                const px = el.getBoundingClientRect().width;
+                el.remove();
+                return px;
+            };
+            const band = probe("var(--jinks-page-band-width)");
+            const sidebar = probe("var(--hsg-sidebar-width)");
+            const gutter = probe("var(--uswds-space-3)");
+            expect(sidebar).to.be.greaterThan(0);
+            expect($page[0].getBoundingClientRect().width).to.be.closeTo(band - sidebar - gutter, 2);
+        });
     });
 });
