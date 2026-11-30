@@ -37,6 +37,23 @@ describe("About Us section landing page", { testIsolation: false }, () => {
             ]);
         });
     });
+
+    it("offers no brochure download (OP#1530)", () => {
+        cy.get("main h1").should("contain.text", "About Us");
+        cy.get("main").should("not.contain.text", "brochure");
+        cy.get('main a[href*="brochure"]').should("not.exist");
+    });
+});
+
+describe("Contact Us", () => {
+    it("gives the email address and no phone number (OP#1530)", () => {
+        cy.request("about/contact-us").its("status").should("eq", 200);
+        cy.visit("about/contact-us");
+        cy.contains("main p", "can be reached via email at")
+            .should("contain.text", "history@state.gov.")
+            .and("not.contain.text", "phone");
+        cy.get("main").invoke("text").should("not.match", /\d{3}-\d{3}-\d{4}/);
+    });
 });
 
 describe("FAQ: accordion landing, section, prev/next, exact-division guard", () => {
