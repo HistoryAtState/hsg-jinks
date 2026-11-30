@@ -12,6 +12,15 @@
         [% endif %]
         <link rel="shortcut icon" type="image/x-icon" href="[[ $context-path ]]/resources/images/favicon.ico" />
 
+        [# Fonts the first screen uses (OP#1522). The stylesheets declare them
+           late: Public Sans in components.css, Merriweather in a stylesheet
+           components.css imports. Without these the page is first drawn in a
+           fallback font and the menu shifts when the fonts swap in. The URLs
+           must match the @font-face sources, or the files load twice. #]
+        <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="[[ $context-path ]]/resources/fonts/public-sans/PublicSans-Regular.woff2" />
+        <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="[[ $context-path ]]/resources/fonts/public-sans/PublicSans-Bold.woff2" />
+        <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="[[ $context-path ]]/resources/fonts/merriweather-variable/files/merriweather-latin-wght-normal.woff2" />
+
         [% for $path in $styles?* %]
             [% if matches($path, "(?:^https?://|^/).*$") %]
             <link rel="stylesheet" href="[[ $path ]]" />
