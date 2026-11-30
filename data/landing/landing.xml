@@ -14,18 +14,9 @@
     </teiHeader>
     <text>
         <body>
-            <div type="hero" subtype="split" xml:lang="en">
-                <head>The Office of the Historian</head>
-                <p>Our Office provides information to the American people about the
-                    Department and its history; U.S. foreign relations and resources to
-                    conduct research on Department records; and responds to
-                    content-specific questions about <title>FRUS</title> series.</p>
-                <list type="links">
-                    <item>
-                        <ref target="about">Read More About Us</ref>
-                    </item>
-                </list>
-            </div>
+            <!-- No authored sections: the hero is the photo band alone and
+                 Latest News comes from the carousel package (OP#1532). -->
+            <p/>
         </body>
     </text>
 </TEI>

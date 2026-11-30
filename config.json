@@ -9,12 +9,12 @@
     },
     "landing" : {
       "hero" : {
-        "background-image" : "../images/hero.jpg",
+        "background-image" : "../images/capitol-dome-breadcrumb.jpg",
         "background-size" : "cover",
         "background-position" : "center",
         "background-repeat" : "no-repeat",
         "height" : "25rem",
-        "label" : "Bound volumes of the Foreign Relations of the United States series on a shelf"
+        "label" : "The dome of the United States Capitol"
       }
     },
     "logo" : {

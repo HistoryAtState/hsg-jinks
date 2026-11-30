@@ -262,10 +262,10 @@
                 "background-position" : "center",
                 "background-color" : "rgba(0, 0, 0, 0.6)",
                 "class" : "two-column",
-                "label" : "Bound volumes of the Foreign Relations of the United States series on a shelf",
+                "label" : "The dome of the United States Capitol",
                 "height" : "25rem",
                 "background-size" : "cover",
-                "background-image" : "../images/hero.jpg",
+                "background-image" : "../images/capitol-dome-breadcrumb.jpg",
                 "background-repeat" : "no-repeat"
             },
             "bottom" : {
