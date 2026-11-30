@@ -882,10 +882,15 @@ html {
 
 /* Below desktop the theme stacks the sidebars below main (layout.css,
    profile-theme-uswds#57): no columns, so no gutter -- the sidebar spans
-   the band like main. */
+   the band like main. Stacked last, a sidebar keeps a gap above the footer
+   instead of sitting on it. */
 @media (max-width: 1023px) {
     .sticky-layout > :is(.before-top, .before, .after-top, .after) {
         margin-inline: 0;
+    }
+
+    .sticky-layout > :is(.before, .after) {
+        margin-block-end: var(--uswds-space-4);
     }
 }
 
