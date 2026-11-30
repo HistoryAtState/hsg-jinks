@@ -175,10 +175,19 @@ html {
 }
 
 /* Mark where an in-page link landed (a footnote, the marker its backlink
-   returns to, a heading), with or without the scroll animation. USWDS opens
-   modals through :target before its script runs; leave those alone. */
+   returns to, a heading), with or without the scroll animation. The mark
+   holds while a smooth scroll arrives, then fades back to the element's own
+   background. USWDS opens modals through :target before its script runs;
+   leave those alone. */
 :target:not(.usa-modal-wrapper) {
-    background-color: var(--uswds-color-warning-lighter);
+    animation: hsg-target-fade 4s ease-in;
+}
+
+@keyframes hsg-target-fade {
+    from,
+    40% {
+        background-color: var(--uswds-color-warning-lighter);
+    }
 }
 
 /* Footer (#1086).
