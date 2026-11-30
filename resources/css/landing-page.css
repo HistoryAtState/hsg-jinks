@@ -27,7 +27,9 @@ section:empty {
     display: none;
 }
 
-header p {
+/* Section headers only: the page header (government banner, nav) keeps the
+   size it has on every other layout. */
+header p:not(.page-header *) {
     font-size: 1.25rem;
 }
 
