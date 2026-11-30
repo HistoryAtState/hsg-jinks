@@ -91,7 +91,8 @@ Three things about this chain bite if you forget them:
   unbound `ext` prefix is a *static* XQuery error: it does not break one
   element, it takes down the entire compiled transform and every page with it.
   The binding must land before, or with, anything that makes an `ext:` call
-  reachable. No `ext:` call is reachable today; the binding is kept anyway.
+  reachable. `ext:get-division-subtype` is reachable today, from the
+  index-division `list` and `item` models in `hsg-jinks.odd`.
 
 Never put `frus.css` in `resources/odd/`. TEI Publisher's
 `css:global-css-by-rendition` inlines any file named by a `rendition/@source`

@@ -34,7 +34,7 @@
                      upstream's print-derived model would otherwise displace.
                      Upstream is not wrong; it is internally consistent with its
                      OWN design. This app adopted upstream's list/dateline design
-                     (OP#1317): the former item, label and opener guards are gone,
+                     (OP#1317): the former label and opener guards are gone,
                      list styling lives in resources/css/hsg-theme.css, and the
                      dateline spec below keeps upstream's opener-as-paragraph
                      valid. Remove a remaining guard only together with the
@@ -415,9 +415,11 @@
                     <param name="content" value="*"/>
                     <pb:template xml:space="preserve"><ul xmlns="" class="description subtype-[[subtype]] [[rendclass]]">[[content]]</ul></pb:template>
                 </model>
-                <model behaviour="pass-through" predicate="ext:get-division-subtype(.) eq 'index'">
-                    <desc>Upstream's index-division lists: entries render as their own
-                        blocks (upstream's item model, cssClass "list"), not bullets.</desc>
+                <model behaviour="list" cssClass="index" predicate="ext:get-division-subtype(.) eq 'index'">
+                    <desc>Index-division lists (persons, terms, back-matter index; OP#1539):
+                        a "ul.index" of entries, nested for sub-entries, styled without
+                        bullets in hsg-theme.css. Only the items are passed: a page break
+                        directly inside a list would be invalid in "ul".</desc>
                     <param name="content" value="tei:item"/>
                 </model>
                 <model predicate="tei:label" behaviour="list" cssClass="frus-labeled-list">
@@ -426,6 +428,18 @@
                 <model behaviour="list" useSourceRendition="true">
                     <param name="content" value="child::node()"/>
                 </model>
+            </elementSpec>
+            <elementSpec ident="item" mode="change">
+                <desc>Guard (OP#1539): upstream renders index-division entries as "div" blocks, which
+                    only made sense inside upstream's wrapper-less index list. Here they are "li" in the
+                    "ul.index" of the list spec above. The other two models are upstream's, unchanged.</desc>
+                <model behaviour="listItem" cssClass="index" predicate="ext:get-division-subtype(.) eq 'index'"/>
+                <model behaviour="pass-through" predicate="parent::list[@type = 'description' or (not(@type) and parent::item/parent::list[@type = 'description'])]">
+                    <param name="rendclass" value="replace(@rendition, '#', 'document_')"/>
+                    <param name="content" value="node()"/>
+                    <pb:template xml:space="preserve"><li xmlns="" class="[[rendclass]]">[[content]]</li></pb:template>
+                </model>
+                <model behaviour="listItem" useSourceRendition="true"/>
             </elementSpec>
             <elementSpec ident="ref" mode="change">
                 <desc>FRUS cross-reference resolution (PR #32 review: "BL-5 / BL-15 anchors do
