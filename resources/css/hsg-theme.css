@@ -999,6 +999,11 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     clear: both;
 }
 
+/* Signee of a FRUS document (tei:signed), set flush right as in print. */
+.hsg-frus__prose p.signed {
+    text-align: right;
+}
+
 /* FRUS document lists, reference parity with hsg-shell. Head-introduced lists
    (Ref:, SUBJECT) get a bold heading with no-bullet indented items; label/item
    lists (numbered "1." / lettered "(A)") render as a definition list with the
