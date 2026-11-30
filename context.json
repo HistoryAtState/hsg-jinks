@@ -620,7 +620,7 @@
             "resources/scripts/nav-active.js",
             "resources/scripts/search-query.js"
         ],
-        "webcomponents" : "3.0.0-next-4.23",
+        "webcomponents" : "3.0.0-next-4.24",
         "extra-components" : [ ],
         "cdn" : "https://cdn.jsdelivr.net/npm/@teipublisher/pb-components"
     },
