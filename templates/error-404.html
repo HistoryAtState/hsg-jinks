@@ -14,18 +14,17 @@
     [% include "templates/footer.html" %]
     [% endtemplate %]
 
-    [# templates/uswds-blocks.html normally supplies these two script blocks
+    [# templates/uswds-blocks.html normally supplies the USWDS scripts
        site-wide via context.json's templating.use; that list is skipped here
        (hsg-errors.xqm sets ignoreUse=true, deliberately, so this render
        doesn't depend on the same global block library every other page
        does). Declared directly instead -- without them the nav's USWDS JS
-       never initializes and the mega-menu submenus render permanently open. #]
+       never initializes and the mega-menu submenus render permanently open.
+       The bundle is deferred: it runs once the document is parsed, as it
+       would at the end of body. #]
     [% template scripts %]
     <script src="[[ $context-path ]]/resources/js/uswds-init.min.js"></script>
-    [% endtemplate %]
-
-    [% template after %]
-    <script src="[[ $context-path ]]/resources/js/uswds.min.js"></script>
+    <script defer="defer" src="[[ $context-path ]]/resources/js/uswds.min.js"></script>
     [% endtemplate %]
 
     <main>
