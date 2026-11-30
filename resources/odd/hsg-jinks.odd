@@ -439,6 +439,15 @@
                     <param name="content" value="node()"/>
                     <pb:template xml:space="preserve"><li xmlns="" class="[[rendclass]]">[[content]]</li></pb:template>
                 </model>
+                <model behaviour="pass-through" predicate="../label and preceding-sibling::*[1][self::pb] and preceding-sibling::*[not(self::pb)][1][self::label]">
+                    <desc>Labelled-list item whose label is separated from it by a page break (OP#1543).
+                        The listItem behaviour only pairs an item with its immediately preceding label,
+                        so it dropped the label and emitted an "li" inside the "dl". The page break moves
+                        into the "dd", ahead of the item text.</desc>
+                    <param name="label" value="preceding-sibling::label[1]"/>
+                    <param name="content" value="(preceding-sibling::*[1][self::pb], node())"/>
+                    <pb:template xml:space="preserve"><dt xmlns="">[[label]]</dt><dd xmlns="">[[content]]</dd></pb:template>
+                </model>
                 <model behaviour="listItem" useSourceRendition="true"/>
             </elementSpec>
             <elementSpec ident="ref" mode="change">
