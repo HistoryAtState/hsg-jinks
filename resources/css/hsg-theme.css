@@ -126,10 +126,23 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 }
 
 /* In-page anchor targets (footnotes, their backlinks) land below the sticky
-   page header with a margin, and keep one above the bottom edge.
-   --hsg-page-header-height comes from resources/scripts/header-offset.js. */
+   page header with a margin, and keep one above the bottom edge. The header
+   height is the USWDS extended header's, rounded up: below the desktop
+   breakpoint the government banner wraps to two lines over a 3rem navbar;
+   from it the banner is one line over the logo row and the primary nav. An
+   expanded banner ("Here's how you know") is not accounted for. */
+:root {
+    --hsg-page-header-height: 6.5rem;
+}
+
+@media (min-width: 64em) {
+    :root {
+        --hsg-page-header-height: 11rem;
+    }
+}
+
 html {
-    scroll-padding-top: calc(var(--hsg-page-header-height, 0px) + var(--uswds-space-3));
+    scroll-padding-top: calc(var(--hsg-page-header-height) + var(--uswds-space-3));
     scroll-padding-bottom: var(--uswds-space-3);
 }
 
