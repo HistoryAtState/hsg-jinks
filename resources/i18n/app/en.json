@@ -74,6 +74,8 @@
     "title": "Download"
   },
   "search": {
+    "search": "Search",
+    "placeholder": "Enter Query",
     "title": "Title",
     "content": "Content",
     "results": "Search results"

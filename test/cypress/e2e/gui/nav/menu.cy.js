@@ -128,12 +128,11 @@ describe("primary navigation menu", { testIsolation: false }, () => {
     });
 
     it("keeps the top-level chevrons white", () => {
-        // The top-level labels stay pb-i18n: the theme draws the chevron on
-        // the label's ::after, and on a span it falls back to USWDS's
-        // ButtonText (black).
+        // The top-level labels are server-rendered spans (OP#1522); the theme
+        // draws the chevron on the label's ::after.
         cy.get(".usa-nav__primary > .usa-nav__primary-item > button").each(($b) => {
             const label = $b[0].firstElementChild;
-            expect(label.tagName).to.eq("PB-I18N");
+            expect(label.tagName).to.eq("SPAN");
             expect(getComputedStyle(label, "::after").backgroundColor).to.eq("rgb(255, 255, 255)");
         });
     });

@@ -105,6 +105,28 @@ declare function hsg:crumb($label as item()*, $href as xs:string?) as map(*) {
 declare variable $hsg:i18n := json-doc($config:app-root || "/resources/i18n/app/en.json");
 
 (:~
+ : The English string for an i18n key from the app's en.json, rendered on the
+ : server so the page needs no client-side translation (OP#1522). Strings may
+ : carry markup (the italic Foreign Relations), so the result is nodes.
+ : $fallback is used when en.json has no such key.
+ :)
+declare function hsg:i18n($key as xs:string, $fallback as xs:string?) as node()* {
+    let $value := fold-left(tokenize($key, '\.'), $hsg:i18n, function($map, $next) {
+        if ($map instance of map(*)) then $map($next) else ()
+    })
+    return
+        if ($value instance of xs:string) then
+            if (contains($value, '<')) then parse-xml-fragment($value)/node() else text { $value }
+        else
+            text { $fallback }
+};
+
+(:~ hsg:i18n as plain text, for attribute values such as a placeholder. :)
+declare function hsg:i18n-text($key as xs:string, $fallback as xs:string?) as xs:string {
+    string-join(hsg:i18n($key, $fallback))
+};
+
+(:~
  : A crumb whose label is translated from an i18n key, with an English
  : fallback. A key the app translates becomes data-i18n, which pb-page
  : inserts as HTML, so the translation may carry markup (the italic Foreign

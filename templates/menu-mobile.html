@@ -10,9 +10,9 @@
                 <!-- Plain GET form submitting "q", as in templates/menu.html (OP#1431). -->
                 <form action="[[ $context-path ]]/search" method="get" role="search">
                     [% if $context('isStatic') %]
-                    <input type="search" value="" name="q" placeholder="" data-i18n="[placeholder]search.placeholder" aria-label="Search"/>
+                    <input type="search" value="" name="q" placeholder="[[ hsg:i18n-text('search.placeholder', 'Search') ]]" aria-label="Search"/>
                     [% else %]
-                    <input type="search" value="[[ page:parameter($context, 'q', '') ]]" name="q" placeholder="" data-i18n="[placeholder]search.placeholder" aria-label="Search"/>
+                    <input type="search" value="[[ page:parameter($context, 'q', '') ]]" name="q" placeholder="[[ hsg:i18n-text('search.placeholder', 'Search') ]]" aria-label="Search"/>
                     [% endif %]
                 </form>
             </li>
@@ -51,17 +51,17 @@
                 [% if $item?url or $item?url = '' %]
                 [% let $url = if (starts-with($item?url, 'http')) then $item?url else $context-path || '/' || $item?url %]
                 <li>
-                    <a href="[[ replace($url, 'browse\.html', $context?defaults?browse) ]]"><pb-i18n key="menu.[[ $item?id ]]">[[ $item?id ]]</pb-i18n></a>
+                    <a href="[[ replace($url, 'browse\.html', $context?defaults?browse) ]]"><span>[[ hsg:i18n('menu.' || $item?id, $item?id) ]]</span></a>
                 </li>
                 [% endlet %]
                 [% elif exists($item?subitems) %]
                 <li>
                     <details class="dropdown">
-                        <summary><pb-i18n key="menu.[[ $item?id ]]">[[ $item?id ]]</pb-i18n></summary>
+                        <summary><span>[[ hsg:i18n('menu.' || $item?id, $item?id) ]]</span></summary>
                         <ul>
                             [% for $subitem in $item?subitems?* %]
                             <li>
-                                <a href="[[ $context-path ]]/[[ $subitem?url ]]"><span data-i18n="menu.[[ $subitem?id ]]">[[ $subitem?id ]]</span></a>
+                                <a href="[[ $context-path ]]/[[ $subitem?url ]]"><span>[[ hsg:i18n('menu.' || $subitem?id, $subitem?id) ]]</span></a>
                             </li>
                             [% endfor %]
                         </ul>
