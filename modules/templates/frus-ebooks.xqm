@@ -100,111 +100,82 @@ declare function ebooks:format-date-month-long-day-year($date) as xs:string {
 };
 
 (:~
- : One EPUB/Mobi/PDF download link, styled as a USWDS outline button (this
- : repo's chrome) instead of hsg-shell's hsg-link-button. Rendered only when
- : the format's relatedItem exists, so a volume missing one format omits
- : that link rather than emitting an empty href (deliberate divergence from
- : the reference, which renders both links unconditionally).
+ : One download of an ebook entry: its button label ("EPUB (767kb)") and
+ : URL. The empty sequence when the volume has no such format, so the
+ : entry omits that button instead of linking nowhere (the reference
+ : renders both buttons unconditionally).
  :)
-declare %private function ebooks:download-link($item as element(tei:relatedItem)?, $label as xs:string) as element(li)? {
-    if (not(exists($item))) then ()
+declare %private function ebooks:download($item as element(tei:relatedItem)?, $label as xs:string) as map(*)? {
+    if (empty($item)) then ()
     else
-        let $url := ($item//tei:ref/@target/string())[1]
-        let $size := ebooks:bytes-to-readable(($item//tei:measure/@quantity)[1] ! xs:integer(.))
-        return
-            <li>
-                <a class="usa-button usa-button--outline" href="{$url}">{$label} ({$size})</a>
-            </li>
+        map {
+            "label": $label || " (" || ebooks:bytes-to-readable(($item//tei:measure/@quantity)[1] ! xs:integer(.)) || ")",
+            "href": ($item//tei:ref/@target/string())[1]
+        }
 };
 
 (:~
- : The ebook catalog: count line, one entry per volume with an epub (cover
- : thumb, linked title, last-updated date, download buttons, hr separator),
- : then the frus-history monograph entry when its package is installed.
- : Reference parity with fh:frus-ebooks-catalog, including the count line's
- : "+ 1" for the monograph -- applied only when the monograph entry
- : actually renders, so the number always matches the list.
+ : The catalog entries for templates/pages/historicaldocuments/ebooks.html:
+ : one map per volume with an epub, ordered by volume id, then the FRUS
+ : History monograph when its package is installed. Each map carries the
+ : entry's id (also its path below /historicaldocuments), its title as
+ : nodes, cover image URL and alt text, the formatted last-updated date and
+ : an array of downloads (ebooks:download).
  :
- : Titles come from the resolved seriesStmt rather than the reference's
- : whole-document title scan (the v2 volume root xincludes its seriesStmt;
- : see ebooks:resolve-include), joined exactly like the reference:
- : italicized series title, then sub-series/volume-number/volume joined
- : with ", " -- including an empty slot when a volume has no volume-number
- : (frus1861 renders "..., 1861, , At the Commencement ...", same as the
- : live reference page).
+ : Volume titles come from the resolved seriesStmt (the volume root
+ : xincludes it; see ebooks:resolve-include), joined like hsg-shell's
+ : fh:frus-ebooks-catalog: the italic series title, then sub-series,
+ : volume number and volume joined with ", ", keeping the empty slot of a
+ : volume without a number (frus1861: "..., 1861, , At the Commencement").
  :)
-declare function ebooks:catalog($context as map(*)) as element(div) {
-    let $vols-with-ebooks := ebooks:volumes-with-ebooks()
-    let $frus-history-entry := ebooks:frus-history-entry($context)
-    return
-        <div id="catalog">
-            <p>The following {count($vols-with-ebooks) + count($frus-history-entry)} volumes are currently available:</p>
-            {
-            for $vol in $vols-with-ebooks
-            let $vol-id := $vol/@xml:id/string()
-            let $seriesStmt := ebooks:resolve-include($vol/tei:teiHeader, 'seriesStmt')
-            let $title-series := normalize-space($seriesStmt/tei:title[@type eq "series"][1])
-            let $title-rest := string-join(
-                $seriesStmt/tei:title[@type = ("sub-series", "volume-number", "volume")] ! normalize-space(.), ", ")
-            let $related := $vol/tei:teiHeader//tei:notesStmt/tei:relatedItem[@corresp = "#" || $vol-id]
-            let $epub := ($related[@type eq "epub"])[1]
-            let $mobi := ($related[@type eq "mobi"])[1]
-            let $ebook-last-updated := ebooks:format-date-month-long-day-year(($epub//tei:date/@when)[1])
-            order by $vol-id
-            return
-                (
-                <div id="{$vol-id}">
-                    <img src="https://static.history.state.gov/frus/{$vol-id}/covers/{$vol-id}-thumb.jpg"
-                        alt="Book cover of {$title-series}, {$title-rest}"
-                        style="width: 67px; height: 100px; float: left; padding-right: 10px"/>
-                    <a href="{$context?context-path}/historicaldocuments/{$vol-id}"><em>{$title-series}</em>, {$title-rest}</a>
-                    <p>Ebook last updated: {$ebook-last-updated}</p>
-                    <ul class="hsg-ebook-list">
-                        {ebooks:download-link($epub, 'EPUB')}
-                        {ebooks:download-link($mobi, 'Mobi')}
-                    </ul>
-                </div>
-                ,
-                <hr class="space"/>
-                )
-            ,
-            if (exists($frus-history-entry)) then ($frus-history-entry, <hr class="space"/>) else ()
-            }
-        </div>
+declare function ebooks:catalog-entries() as map(*)* {
+    (
+        for $vol in ebooks:volumes-with-ebooks()
+        let $vol-id := $vol/@xml:id/string()
+        let $seriesStmt := ebooks:resolve-include($vol/tei:teiHeader, 'seriesStmt')
+        let $title-series := normalize-space($seriesStmt/tei:title[@type eq "series"][1])
+        let $title-rest := string-join(
+            $seriesStmt/tei:title[@type = ("sub-series", "volume-number", "volume")] ! normalize-space(.), ", ")
+        let $related := $vol/tei:teiHeader//tei:notesStmt/tei:relatedItem[@corresp = "#" || $vol-id]
+        let $epub := ($related[@type eq "epub"])[1]
+        let $mobi := ($related[@type eq "mobi"])[1]
+        order by $vol-id
+        return map {
+            "id": $vol-id,
+            "title": (<em>{$title-series}</em>, ", " || $title-rest),
+            "cover": "https://static.history.state.gov/frus/" || $vol-id || "/covers/" || $vol-id || "-thumb.jpg",
+            "cover-alt": "Book cover of " || $title-series || ", " || $title-rest,
+            "updated": ebooks:format-date-month-long-day-year(($epub//tei:date/@when)[1]),
+            "downloads": array { ebooks:download($epub, "EPUB"), ebooks:download($mobi, "Mobi") }
+        },
+        ebooks:frus-history-entry()
+    )
 };
 
 (:~
- : The FRUS History monograph's catalog entry, appended after the volume
- : list. Reference parity with fh:frus-history-ebook-entry, guarded on the
- : monograph document's availability so an instance without the
- : frus-history package omits the entry (and its "+ 1" in the count line)
- : cleanly. The complete title is rendered inline (tei:hi[@rend='italic']
- : as <em>) rather than through the reference's ODD pipeline -- app chrome,
- : not TEI content rendering.
+ : The FRUS History monograph's catalog entry, as in hsg-shell's
+ : fh:frus-history-ebook-entry, with a PDF download besides EPUB and Mobi.
+ : The empty sequence when the frus-history package is not installed, so
+ : the catalog and its count simply leave it out.
  :)
-declare %private function ebooks:frus-history-entry($context as map(*)) as element(div)? {
+declare %private function ebooks:frus-history-entry() as map(*)? {
     if (not(doc-available($ebooks:frus-history-monograph))) then ()
     else
         let $book := doc($ebooks:frus-history-monograph)
-        let $book-title := ($book//tei:title[@type eq 'complete'])[1]/node() ! ebooks:title-html(.)
-        let $relatedItems := $book//tei:relatedItem
-        let $epub-item := ($relatedItems[@type eq "epub"])[1]
-        let $mobi-item := ($relatedItems[@type eq "mobi"])[1]
-        let $pdf-item := ($relatedItems[@type eq "pdf"])[1]
-        let $last-updated := ebooks:format-date-month-long-day-year(($epub-item//tei:date/@when)[1])
-        return
-            <div id="frus-history">
-                <img src="https://static.history.state.gov/frus-history/covers/frus-history-thumb.png"
-                    alt="Book cover of the FRUS History monograph"
-                    style="width: 67px; height: 100px; float: left; padding-right: 10px"/>
-                <a href="{$context?context-path}/historicaldocuments/frus-history">{$book-title}</a>
-                <p>Ebook last updated: {$last-updated}.</p>
-                <ul class="hsg-ebook-list">
-                    {ebooks:download-link($epub-item, 'EPUB')}
-                    {ebooks:download-link($mobi-item, 'Mobi')}
-                    {ebooks:download-link($pdf-item, 'PDF')}
-                </ul>
-            </div>
+        let $related := $book//tei:relatedItem
+        let $epub := ($related[@type eq "epub"])[1]
+        return map {
+            "id": "frus-history",
+            "title": ($book//tei:title[@type eq 'complete'])[1]/node() ! ebooks:title-html(.),
+            "cover": "https://static.history.state.gov/frus-history/covers/frus-history-thumb.png",
+            "cover-alt": "Book cover of the FRUS History monograph",
+            "updated": ebooks:format-date-month-long-day-year(($epub//tei:date/@when)[1]),
+            "downloads": array {
+                ebooks:download($epub, "EPUB"),
+                ebooks:download(($related[@type eq "mobi"])[1], "Mobi"),
+                ebooks:download(($related[@type eq "pdf"])[1], "PDF")
+            }
+        }
 };
 
 (:~ Minimal inline rendering of the monograph title: italic hi as <em>,

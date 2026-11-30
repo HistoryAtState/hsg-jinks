@@ -21,13 +21,14 @@
     [% endtemplate %]
 
     [% template breadcrumb %]
-    [[ hsg:breadcrumbs($context, hsg:section-trail("historicaldocuments", hsg:crumb-i18n("menu.ebooks", "Ebooks Initiative", ()))) ]]
+    [[ hsg:breadcrumbs($context, hsg:section-trail("historicaldocuments", hsg:crumb("Ebooks", ()))) ]]
     [% endtemplate %]
 
     [# Static FAQ ported verbatim from hsg-shell pages/historicaldocuments/ebooks.xml
-       (OP#1293); the catalog block is rendered by ebooks:catalog, ported from
-       hsg-shell's fh:frus-ebooks-catalog. #]
-    <div class="section-landing usa-prose">
+       (OP#1293). The catalog entries come from ebooks:catalog-entries, ported
+       from hsg-shell's fh:frus-ebooks-catalog; each one is a USWDS flag card
+       with its download buttons in a right-aligned button group (OP#1536). #]
+    <div class="section-landing usa-prose hsg-ebooks">
         <h1>Ebooks</h1>
         <p>The Office of the Historian offers ebook editions of a growing number of
             volumes from the <em>Foreign Relations of the United States</em>
@@ -45,7 +46,41 @@
             error-free and work on a broad range of devices. Please email <a
                 href="mailto:history_ebooks@state.gov?subject=FRUS%20Ebooks%20Feedback&amp;body=Your%20e-reader%3A%0A%0AVolume%3A%0A%0AComments%3A"
                 >history_ebooks@state.gov</a> with any feedback.</p>
-        [[ ebooks:catalog($context) ]]
+        [% let $entries = ebooks:catalog-entries() %]
+        <div id="catalog">
+            <p>The following [[ count($entries) ]] volumes are currently available:</p>
+            <ul class="usa-card-group hsg-ebook-catalog">
+                [% for $entry in $entries %]
+                <li class="usa-card usa-card--flag usa-card--header-first hsg-ebook" id="[[ $entry?id ]]">
+                    <div class="usa-card__container">
+                        <div class="usa-card__header">
+                            <h2 class="usa-card__heading">
+                                <a href="[[ $context?context-path ]]/historicaldocuments/[[ $entry?id ]]">[[ $entry?title ]]</a>
+                            </h2>
+                        </div>
+                        <div class="usa-card__media usa-card__media--inset">
+                            <div class="usa-card__img">
+                                <img class="hsg-ebook__cover" src="[[ $entry?cover ]]" alt="[[ $entry?cover-alt ]]" width="67" height="100"/>
+                            </div>
+                        </div>
+                        <div class="usa-card__body">
+                            <p>Ebook last updated: [[ $entry?updated ]]</p>
+                        </div>
+                        <div class="usa-card__footer">
+                            <ul class="usa-button-group hsg-ebook__downloads">
+                                [% for $download in $entry?downloads?* %]
+                                <li class="usa-button-group__item">
+                                    <a class="usa-button usa-button--outline" href="[[ $download?href ]]">[[ $download?label ]]</a>
+                                </li>
+                                [% endfor %]
+                            </ul>
+                        </div>
+                    </div>
+                </li>
+                [% endfor %]
+            </ul>
+        </div>
+        [% endlet %]
         <div id="faq">
             <h3>FAQ</h3>
             <h4>Accessing Ebooks</h4>
