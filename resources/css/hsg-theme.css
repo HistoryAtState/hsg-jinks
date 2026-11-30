@@ -125,6 +125,14 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     text-decoration: none;
 }
 
+/* Footnote markers and backlinks are in-page anchors; glide to them in the
+   document view instead of jumping. */
+@media (prefers-reduced-motion: no-preference) {
+    html:has(.hsg-frus__prose) {
+        scroll-behavior: smooth;
+    }
+}
+
 /* Footer (#1086).
    USWDS ships the big footer light-on-white; the design puts the whole thing
    on navy, with both bands sharing one background so the seam disappears.
@@ -1002,6 +1010,13 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 /* Signee of a FRUS document (tei:signed), set flush right as in print. */
 .hsg-frus__prose p.signed {
     text-align: right;
+}
+
+/* Top-level lists in a FRUS document sit flush with the text column; only
+   nested lists indent. */
+.hsg-frus__prose :is(ul, ol):not(:is(ul, ol) *) {
+    margin-left: 0;
+    padding-left: 0;
 }
 
 /* FRUS document lists, reference parity with hsg-shell. Head-introduced lists
