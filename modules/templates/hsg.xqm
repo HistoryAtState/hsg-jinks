@@ -1493,9 +1493,8 @@ declare function hsg:page-window($current as xs:integer, $last as xs:integer) as
 };
 
 (:~ One document card in a listing: number-prefixed title link, then source,
- : location, date and summary rows, and a link to the document's first page
- : scan. An unpublished ('document-pending') document is shown muted and
- : unlinked -- it has no page of its own yet. :)
+ : location, date and summary rows. An unpublished ('document-pending')
+ : document is shown muted and unlinked -- it has no page of its own yet. :)
 declare function hsg:doclist-document($target as element(tei:TEI), $publication as xs:string,
         $type as xs:string, $context as map(*)) {
     let $number := hsg:document-number($target)
@@ -1519,7 +1518,6 @@ declare function hsg:doclist-document($target as element(tei:TEI), $publication 
         else hsg:doclist-row('Date', normalize-space($dateline)),
         if ($summary eq '') then () else hsg:doclist-row('Summary', $summary)
     )
-    let $page := if ($pending) then () else hsg:first-page-scan($target, $publication)
     return
         <li class="hsg-frus__doc-entry{if ($pending) then ' pending' else ''}">
             <h2 class="hsg-frus__doc-title">
@@ -1531,38 +1529,12 @@ declare function hsg:doclist-document($target as element(tei:TEI), $publication 
                 }
             </h2>
             {if (empty($rows)) then () else <dl class="hsg-frus__doc-meta">{$rows}</dl>}
-            {
-                if (empty($page)) then () else
-                    <a class="usa-button hsg-frus__facsimile" href="{$context?context-path}/historicaldocuments/{$publication}/pg_{$page}">
-                        <span class="hsg-frus__facsimile-icon" aria-hidden="true"></span>
-                        Facsimile Page
-                    </a>
-            }
         </li>
 };
 
 declare %private function hsg:doclist-row($label as xs:string, $value as xs:string) as element()+ {
     <dt>{$label}</dt>,
     <dd>{$value}</dd>
-};
-
-(:~
- : The page of a document's first page break in the pg_{n} facsimile view,
- : when the volume has a scan of it. The page break names its volume page
- : itself, by @sameAs ("frus:frus1981-88v05/pg1") or its own pg id; a
- : document numbering its pages on its own (the microfiche supplements'
- : "eta_d1-1") has no volume page, so no link -- its page number would
- : resolve to an unrelated page. Same lookup as the view
- : (hsgapi:view-facsimile), so the link never leads to a 404.
- :)
-declare %private function hsg:first-page-scan($target as element(tei:TEI), $publication as xs:string) as xs:string? {
-    let $break := ($target//tei:text//tei:pb[@facs])[1]
-    let $id := if ($break/@sameAs) then tokenize($break/@sameAs, '/')[last()] else string($break/@xml:id)
-    let $pb :=
-        if (not(matches($id, '^pg.'))) then ()
-        else (collection($config:data-default || "/" || $publication)/id($id))[self::tei:pb][1]
-    return
-        if (empty($pb) or empty(global:iiif-facs-id((), $pb))) then () else substring($id, 3)
 };
 
 (:~ A child division (a compilation's chapters, a chapter's subchapters): a

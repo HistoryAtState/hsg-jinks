@@ -828,32 +828,6 @@ html {
     color: var(--uswds-color-base-darker);
 }
 
-/* "Facsimile Page": the card's footer action, on the right. */
-.hsg-frus__facsimile.usa-button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--uswds-space-1);
-    align-self: flex-end;
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--uswds-color-ink);
-    background-color: var(--uswds-color-primary-lighter);
-}
-
-.hsg-frus__facsimile.usa-button:hover {
-    color: var(--uswds-color-ink);
-    background-color: var(--uswds-color-primary-light);
-}
-
-/* The USWDS image icon, in the button's own colour. */
-.hsg-frus__facsimile-icon {
-    flex: none;
-    width: 0.875rem;
-    height: 0.875rem;
-    background-color: currentColor;
-    mask: url("../images/usa-icons/image.svg") center / contain no-repeat;
-}
-
 .hsg-frus__doc-entry.pending .hsg-frus__doc-title {
     color: var(--uswds-color-base-dark);
     font-style: italic;

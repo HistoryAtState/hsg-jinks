@@ -85,26 +85,19 @@ describe("division listing page", () => {
             cy.get(".hsg-frus__doc-entry").first().should("have.css", "background-color", "rgb(255, 255, 255)");
         });
 
-        it("links each document's first page scan", () => {
-            cy.get(".hsg-frus__doc-entry").first().find("a.hsg-frus__facsimile")
-                .should("contain.text", "Facsimile Page")
-                .invoke("attr", "href")
-                .then((href) => {
-                    expect(href).to.match(/\/frus1981-88v05\/pg_\d+$/);
-                    // Root-relative: cy.request would resolve it against baseUrl.
-                    cy.location("origin").then((origin) => cy.request(origin + href)).its("status").should("eq", 200);
-                });
+        it("shows no facsimile link on the document cards (OP#1537)", () => {
+            cy.request(CHAPTER).its("status").should("eq", 200);
+            cy.get(".hsg-frus__doc-entry").should("exist");
+            cy.get(".hsg-frus__doc-entry a[href*='/pg_']").should("not.exist");
+            cy.get(".hsg-frus__doc-entry").should("not.contain.text", "Facsimile Page");
         });
     });
 });
 
-describe("division listing page without volume page scans", () => {
-    // The microfiche supplement's documents number their pages on their own
-    // ("eta_d1-1"), so a pg_{n} link would open an unrelated volume page.
-    it("shows no facsimile link", () => {
+describe("division listing page of a microfiche supplement", () => {
+    it("lists the chapter's documents", () => {
         cy.visit("historicaldocuments/frus1958-60v05mSupp/ch1");
         cy.get(".hsg-frus__doc-entry").should("have.length", 30);
-        cy.get("a.hsg-frus__facsimile").should("not.exist");
     });
 });
 
