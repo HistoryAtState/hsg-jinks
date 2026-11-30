@@ -207,8 +207,7 @@
   "script" : {
     "custom" : [
       "resources/scripts/nav-active.js",
-      "resources/scripts/search-query.js",
-      "resources/scripts/landing-carousel.js"
+      "resources/scripts/search-query.js"
     ]
   },
   "api" : [

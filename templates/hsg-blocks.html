@@ -1,5 +1,41 @@
 <div>
     [% template! landing-news %]
-    [[ hsg-landing:news($context) ]]
+    [# Latest News: every topic of the carousel package's display-order.xml,
+       in that order, as a wrapping card grid (hsg-landing:news-topics). #]
+    [% if exists(hsg-landing:news-topics()) %]
+    <section class="usa-section section-news hsg-news" aria-labelledby="latest-news-heading">
+        <div class="grid-container">
+            <div class="section-header">
+                <h2 id="latest-news-heading">Latest News</h2>
+            </div>
+            <ul class="usa-card-group hsg-news__cards">
+                [% for $topic in hsg-landing:news-topics() %]
+                <li class="usa-card tablet:grid-col-6 desktop:grid-col-4 hsg-news__card">
+                    <div class="usa-card__container">
+                        <div class="usa-card__media usa-card__media--inset">
+                            <div class="usa-card__img">
+                                <img src="[[ $topic/image/string() ]]" alt="[[ normalize-space($topic/image-description) ]]"/>
+                            </div>
+                        </div>
+                        <div class="usa-card__header">
+                            [[ hsg-landing:tag($topic) ]]
+                            <h3 class="usa-card__heading">
+                                <a href="[[ hsg-landing:href($context, $topic/link/string()) ]]">[[ $topic/title/node() ]]</a>
+                            </h3>
+                        </div>
+                        <div class="usa-card__body">
+                            <p>[[ $topic/body/node() ]]</p>
+                        </div>
+                        <div class="usa-card__footer">
+                            [[ hsg-landing:date($topic) ]]
+                            <a class="usa-button hsg-news__more" href="[[ hsg-landing:href($context, $topic/link/string()) ]]">Read More</a>
+                        </div>
+                    </div>
+                </li>
+                [% endfor %]
+            </ul>
+        </div>
+    </section>
+    [% endif %]
     [% endtemplate %]
 </div>
