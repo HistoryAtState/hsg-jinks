@@ -152,12 +152,19 @@ html {
     scroll-padding-bottom: var(--uswds-space-3);
 }
 
-/* Footnote markers and backlinks are in-page anchors; glide to them in the
-   document view instead of jumping. */
+/* Glide to in-page anchors instead of jumping, unless the visitor asked for
+   reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-    html:has(.hsg-frus__prose) {
+    html {
         scroll-behavior: smooth;
     }
+}
+
+/* Mark where an in-page link landed (a footnote, the marker its backlink
+   returns to, a heading), with or without the scroll animation. USWDS opens
+   modals through :target before its script runs; leave those alone. */
+:target:not(.usa-modal-wrapper) {
+    background-color: var(--uswds-color-warning-lighter);
 }
 
 /* Footer (#1086).
