@@ -1007,9 +1007,14 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     clear: both;
 }
 
-/* Signee of a FRUS document (tei:signed), set flush right as in print. */
-.hsg-frus__prose p.signed {
+/* Signee of a FRUS document (tei:signed), set flush right as in print. Several
+   signees render as a list, which reads as a plain column of names. */
+.hsg-frus__prose :is(p, ul, ol).signed {
     text-align: right;
+}
+
+.hsg-frus__prose :is(ul, ol).signed {
+    list-style: none;
 }
 
 /* Top-level lists in a FRUS document sit flush with the text column; only
