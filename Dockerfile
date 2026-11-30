@@ -8,7 +8,7 @@ ARG BUILD=local
 ARG ROUTER_VERSION=2.1.4
 ARG PUBLISHER_LIB_VERSION=6.1.0
 ARG JINKS_TEMPLATES_VERSION=1.4.2
-ARG CAROUSEL_VERSION=0.11.10
+ARG CAROUSEL_VERSION=0.11.14
 
 # START STAGE 1: build the hsg-jinks app xar from this checkout
 FROM ghcr.io/eeditiones/builder:latest AS builder
@@ -49,7 +49,7 @@ USER ${USR:-root}
 WORKDIR /exist
 
 # EXPATH library dependencies. roaster, jinks-templates and tei-publisher-lib
-# are declared in expath-pkg.xml; carousel backs the landing-page carousel
+# are declared in expath-pkg.xml; carousel backs the landing page Latest News
 # (modules/templates/hsg-landing.xqm). eXist autodeploys alphabetically, so
 # 003-005 install before the app (006) and the data packages after it.
 ARG ROUTER_VERSION
