@@ -882,16 +882,15 @@ html {
 
 /* Below desktop the theme stacks the sidebars below main (layout.css,
    profile-theme-uswds#57): no columns, so no gutter -- the sidebar spans
-   the band like main. The last visible sidebar (after, unless it is empty
-   by layout.css's own test) keeps a gap above the footer instead of sitting
-   on it. */
+   the band like main. The last visible sidebar (after, unless it has no
+   element children) keeps a gap above the footer instead of sitting on it. */
 @media (max-width: 1023px) {
     .sticky-layout > :is(.before-top, .before, .after-top, .after) {
         margin-inline: 0;
     }
 
     .sticky-layout > .after,
-    .sticky-layout:not(:has(> .after > :not(.resize-handler))) > .before {
+    .sticky-layout:not(:has(> .after > *)) > .before {
         margin-block-end: var(--uswds-space-4);
     }
 }
