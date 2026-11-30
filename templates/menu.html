@@ -36,19 +36,19 @@
                 <li class="usa-nav__primary-item">
                     [# TODO: fix the usa-current styles #]
                     <a href="[[ replace($url, 'browse\.html', $context?defaults?browse) ]]">
-                        <pb-i18n key="menu.[[ $item?id ]]">[[ $item?id ]]</pb-i18n>
+                        <span>[[ hsg:i18n('menu.' || $item?id, $item?id) ]]</span>
                     </a>
                 </li>
                 [% endlet %]
                 [% elif exists($item?subitems) %]
                 <li class="usa-nav__primary-item">
                     <button type="button" class="usa-accordion__button usa-nav__link" aria-expanded="false" aria-controls="submenu-[[ $item?id ]]">
-                        <pb-i18n key="menu.[[ $item?id ]]">[[ $item?id ]]</pb-i18n>
+                        <span>[[ hsg:i18n('menu.' || $item?id, $item?id) ]]</span>
                     </button>
                     <ul class="usa-nav__submenu" id="submenu-[[ $item?id ]]" hidden="hidden">
                         [% for $subitem in $item?subitems?* %]
                         <li class="usa-nav__submenu-item">
-                            <a href="[[ $context-path ]]/[[ replace($subitem?url, 'browse\.html', $context?defaults?browse) ]]"><span data-i18n="menu.[[ $subitem?id ]]">[[ $subitem?id ]]</span></a>
+                            <a href="[[ $context-path ]]/[[ replace($subitem?url, 'browse\.html', $context?defaults?browse) ]]"><span>[[ hsg:i18n('menu.' || $subitem?id, $subitem?id) ]]</span></a>
                         </li>
                         [% endfor %]
                     </ul>
@@ -90,14 +90,14 @@
                          resources/scripts/search-query.js when nginx serves the menu
                          as a shared cached fragment. -->
                     <form action="[[ $context-path ]]/search" method="get" class="usa-search usa-search--small" role="search">
-                        <label class="usa-sr-only" for="hsg-header-search"><pb-i18n key="search.search">Search</pb-i18n></label>
+                        <label class="usa-sr-only" for="hsg-header-search">[[ hsg:i18n('search.search', 'Search') ]]</label>
                         [% if $context('isStatic') %]
-                        <input id="hsg-header-search" type="search" value="" name="q" placeholder="" data-i18n="[placeholder]search.placeholder" class="usa-input"/>
+                        <input id="hsg-header-search" type="search" value="" name="q" placeholder="[[ hsg:i18n-text('search.placeholder', 'Search') ]]" class="usa-input"/>
                         [% else %]
-                        <input id="hsg-header-search" type="search" value="[[ page:parameter($context, 'q', '') ]]" name="q" placeholder="" data-i18n="[placeholder]search.placeholder" class="usa-input"/>
+                        <input id="hsg-header-search" type="search" value="[[ page:parameter($context, 'q', '') ]]" name="q" placeholder="[[ hsg:i18n-text('search.placeholder', 'Search') ]]" class="usa-input"/>
                         [% endif %]
                         <button class="usa-button" type="submit">
-                            <img src="[[ $context-path ]]/resources/images/usa-icons-bg/search--white.svg" class="usa-search__submit-icon" alt="" data-18n="[alt]search.search"/>
+                            <img src="[[ $context-path ]]/resources/images/usa-icons-bg/search--white.svg" class="usa-search__submit-icon" alt=""/>
                         </button>
                     </form>
                 </section>

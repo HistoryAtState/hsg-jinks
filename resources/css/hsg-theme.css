@@ -1250,6 +1250,16 @@ html {
     box-sizing: border-box;
 }
 
+/* Primary-nav labels are server-rendered spans, USWDS's own markup
+   (OP#1522). The palette colours the chevron on the label's ::after only
+   for pb-i18n; for a span it falls back to black. Draw it in the label's
+   text colour: white on the desktop bar, the menu text colour on mobile,
+   also on hover, where USWDS's own rule would turn it dark navy. */
+.usa-nav__primary > .usa-nav__primary-item > .usa-accordion__button > span::after,
+.usa-nav__primary > .usa-nav__primary-item > .usa-accordion__button:is(:hover, :focus) > span::after {
+    background-color: currentColor;
+}
+
 /* Active primary-nav item (set by resources/scripts/nav-active.js; OP#1283).
    USWDS marks the current item with a colored bottom border on desktop; make
    it follow the navy theme and read as bold. On the mobile accordion the

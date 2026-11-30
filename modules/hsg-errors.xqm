@@ -104,6 +104,12 @@ declare %private function hsg-errors:render($error as map(*), $file as xs:string
                 "http://teipublisher.com/ns/templates/page": map {
                     "prefix": "page",
                     "at": "modules/templates/page.xqm"
+                },
+                (: The menu templates resolve their English labels with
+                   hsg:i18n (OP#1522). :)
+                "https://history.state.gov/ns/templates/hsg": map {
+                    "prefix": "hsg",
+                    "at": "modules/templates/hsg.xqm"
                 }
             },
             "ignoreImports": true(),

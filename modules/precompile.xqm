@@ -71,7 +71,8 @@ declare variable $pc:VARIANTS := (
         "config": map {
             "plainText": false(),
             "modules": map:merge(($pc:CONFIG_MODULE, map {
-                "http://teipublisher.com/ns/templates/page": map { "prefix": "page", "at": "modules/templates/page.xqm" }
+                "http://teipublisher.com/ns/templates/page": map { "prefix": "page", "at": "modules/templates/page.xqm" },
+                "https://history.state.gov/ns/templates/hsg": map { "prefix": "hsg", "at": "modules/templates/hsg.xqm" }
             })),
             "ignoreImports": true(),
             "ignoreUse": true()
