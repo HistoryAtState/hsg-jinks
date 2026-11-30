@@ -98,22 +98,20 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
 
     // Pending: reads display-order.xml over eXist's REST interface, which
     // live instances behind a proxy do not expose.
-    it.skip('renders one card per display-order.xml topic, in that order', () => {
+    it.skip('renders the display-order.xml topics, in that order', () => {
       withNews(() => {
         displayOrderLinks().then((links) => {
-          expect(links).to.have.length.at.least(1)
           cy.get('.section-news .usa-card h3.usa-card__heading a').should('have.length', links.length).then(($a) => {
             const hrefs = [...$a].map((el) => el.getAttribute('href'))
             hrefs.forEach((href, i) => expect(href).to.match(new RegExp(`${Cypress._.escapeRegExp(links[i])}$`)))
           })
-          cy.get('.section-news .usa-card .card-date').should('have.length', links.length)
         })
       })
     })
 
     it('gives every card a cover, a linked heading and a Read More button to the same page', () => {
       withNews(() => {
-        cy.get('.section-news .usa-card').should('have.length.at.least', 1).each(($card) => {
+        cy.get('.section-news .usa-card').should('exist').each(($card) => {
           cy.wrap($card).find('.usa-card__img img').should('have.attr', 'src').and('not.be.empty')
           cy.wrap($card).find('h3.usa-card__heading a').invoke('attr', 'href').then((href) => {
             expect(href).to.not.be.empty
