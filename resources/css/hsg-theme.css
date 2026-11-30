@@ -127,11 +127,18 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 
 /* In-page anchor targets (footnotes, their backlinks) land below the sticky
    page header with a margin, and keep one above the bottom edge. The header
-   height is the measured one, rounded up: at most 6.05rem below the 64em
-   desktop breakpoint (4.4rem from 40em) and at most 10.77rem from it. An
-   expanded banner ("Here's how you know") is not accounted for. */
+   height is the measured one per USWDS breakpoint, rounded up: 6.05rem on
+   mobile, where the government banner wraps to two lines, 4.4rem from tablet
+   (40em) and at most 10.77rem from desktop (64em). An expanded banner
+   ("Here's how you know") is not accounted for. */
 :root {
     --hsg-page-header-height: 6.5rem;
+}
+
+@media (min-width: 40em) {
+    :root {
+        --hsg-page-header-height: 4.75rem;
+    }
 }
 
 @media (min-width: 64em) {
