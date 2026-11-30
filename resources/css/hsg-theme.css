@@ -125,6 +125,14 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     text-decoration: none;
 }
 
+/* In-page anchor targets (footnotes, their backlinks) land below the sticky
+   page header with a margin, and keep one above the bottom edge.
+   --hsg-page-header-height comes from resources/scripts/header-offset.js. */
+html {
+    scroll-padding-top: calc(var(--hsg-page-header-height, 0px) + var(--uswds-space-3));
+    scroll-padding-bottom: var(--uswds-space-3);
+}
+
 /* Footnote markers and backlinks are in-page anchors; glide to them in the
    document view instead of jumping. */
 @media (prefers-reduced-motion: no-preference) {
