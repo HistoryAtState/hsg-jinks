@@ -2124,13 +2124,10 @@ html {
     color: var(--uswds-color-primary-darker);
 }
 
-/* Landing page Latest News (templates/hsg-blocks.html): a white band with a
-   grid of inset-media cards, all display-order.xml topics, wrapping into
-   rows of one, two or three cards (grid-col classes on each card). */
-.landing-layout .section-news {
-    background-color: var(--uswds-color-white);
-}
-
+/* Landing page Latest News (templates/hsg-blocks.html): a grid of
+   inset-media cards on the default page background, all display-order.xml
+   topics, wrapping into rows of one, two or three cards (grid-col classes on
+   each card). */
 .hsg-news__cards.usa-card-group {
     margin-top: var(--uswds-space-3);
 }

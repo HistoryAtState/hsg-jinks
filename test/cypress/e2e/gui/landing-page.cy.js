@@ -119,9 +119,10 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
       })
     })
 
-    it('is a white band', () => {
+    it('keeps its cards white', () => {
       withNews(() => {
-        cy.get('.section-news').should('have.css', 'background-color', 'rgb(255, 255, 255)')
+        cy.get('.section-news .usa-card__container').first()
+          .should('have.css', 'background-color', 'rgb(255, 255, 255)')
       })
     })
 
@@ -149,6 +150,37 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
               expect($card[0].getBoundingClientRect().right).to.be.at.most(width)
             })
           })
+        })
+      })
+    })
+  })
+})
+
+// OP#1535: no landing-only band color; the Latest News band shows the same
+// page background as an interior page.
+describe('HSG Landing Page background', () => {
+  // The first ancestor-or-self with a painted background color.
+  const effectiveBackground = ($el) => {
+    for (let el = $el[0]; el; el = el.parentElement) {
+      const bg = el.ownerDocument.defaultView.getComputedStyle(el).backgroundColor
+      if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg
+    }
+    return null
+  }
+
+  it('shows the default page background behind Latest News', () => {
+    cy.visit('about')
+    cy.get('body').then(($body) => {
+      const pageBackground = $body[0].ownerDocument.defaultView.getComputedStyle($body[0]).backgroundColor
+      expect(pageBackground).not.to.equal('rgb(255, 255, 255)')
+      cy.visit('/')
+      cy.get('body').then(($landing) => {
+        if ($landing.find('.section-news').length === 0) {
+          cy.log('carousel package not installed — section hidden')
+          return
+        }
+        cy.get('.section-news').then(($news) => {
+          expect(effectiveBackground($news)).to.equal(pageBackground)
         })
       })
     })
