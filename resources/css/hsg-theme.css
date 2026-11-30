@@ -891,7 +891,7 @@ html {
     }
 
     .sticky-layout > .after,
-    .sticky-layout:not(:has(> .after > :not(:is(.resize-handler, script)))) > .before {
+    .sticky-layout:not(:has(> .after > :not(.resize-handler))) > .before {
         margin-block-end: var(--uswds-space-4);
     }
 }
