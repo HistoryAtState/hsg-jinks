@@ -36,13 +36,15 @@ describe("FRUS dateline (upstream design)", () => {
     });
 });
 
-describe("FRUS index divisions (upstream design)", () => {
+describe("FRUS index divisions", () => {
     // The same check on the back-matter index lives in
     // volume-front-back-matter.cy.js, the one test that renders that slow
     // page (OP#1470).
-    it("renders register entries as their own blocks, never divs inside a ul", () => {
+    it("renders register entries as items of a nested ul.index (OP#1539)", () => {
         cy.visit(`${VOLUME}/persons`);
-        cy.get("main div.list", { timeout: 15000 }).should("have.length.at.least", 50);
-        cy.get("main ul > div").should("not.exist");
+        cy.get("main ul.index > li", { timeout: 15000 }).should("have.length.at.least", 50);
+        cy.get("main ul.index > li > ul.index").should("exist");
+        cy.get("main div.tei-item").should("not.exist");
+        cy.get("main ul.index").first().should("have.css", "list-style-type", "none");
     });
 });

@@ -9,25 +9,19 @@ xquery version "3.1";
  : declares no xmlns:ext, leaving the prefix to be bound by the consumer's
  : resources/odd/configuration.xml, which is where this module is registered.
  :
- : NONE of upstream's helpers is currently reachable from the compiled
- : transforms, and this module is deliberately kept anyway.
+ : Only ext:get-division-subtype is reachable from the compiled transforms:
+ : hsg-jinks.odd's own index-division "list" and "item" models call it (OP#1539).
  :
  : resources/odd/hsg-jinks.odd derives from frus.odd, and TEI Publisher's
  : odd:merge REPLACES a parent elementSpec wholesale when the child redeclares
  : it with models. hsg-jinks.odd redeclares every upstream spec carrying an ext:
- : call: sixteen of the seventeen sit on specs it already overrode (div, title,
- : anchor, note, ...), and the seventeenth, ext:get-division-subtype on "item",
- : is displaced by the guard hsg-jinks.odd has to apply there so that upstream's
- : item model does not emit invalid HTML under this app's list. See that guard's
- : comment for the reasoning.
+ : call (div, title, anchor, note, item, list, ...), so upstream's other helper
+ : calls never run.
  :
- : The binding stays because an unbound "ext" prefix is a STATIC XQuery error:
- : it does not merely break the affected element, it takes down the whole
- : compiled transform module and every page with it. It must therefore already
- : be in place at the moment a guideline sync, or a lifted guard, makes any ext:
- : helper reachable again. Keeping the module costs an unused import; getting
- : the order wrong costs a fully broken app. When that happens, add the helpers
- : upstream calls for in the same change.
+ : An unbound "ext" prefix is a STATIC XQuery error: it does not merely break
+ : the affected element, it takes down the whole compiled transform module and
+ : every page with it. When a guideline sync or a lifted guard makes another
+ : ext: helper reachable, add it here in the same change.
  :)
 module namespace ext="http://history.state.gov/ns/frus/odd-ext";
 

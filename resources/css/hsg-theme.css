@@ -701,19 +701,24 @@ html {
     color: var(--uswds-color-base-dark);
 }
 
-/* Index-division entries (persons/terms registers, back-matter index):
-   upstream frus.odd renders each entry as its own block (item cssClass
-   "list", no ul wrapper; OP#1317) -- no bullets, hanging indent per entry,
-   reference parity with hsg-shell. */
-.usa-prose div.list {
-    padding-left: var(--uswds-space-3);
-    text-indent: calc(-1 * var(--uswds-space-3));
-    max-width: none;
+/* Index-division lists (persons/terms registers, back-matter index;
+   OP#1539): "ul.index", nested for sub-entries. No bullets, a hanging indent
+   per entry, reference parity with hsg-shell. */
+.usa-prose ul.index {
+    list-style: none;
+    padding-left: 0;
 }
 
-.usa-prose div.list div.list {
-    margin-left: var(--uswds-space-3);
+.usa-prose ul.index > li {
+    max-width: none;
+    margin-block: 0;
+    padding-left: var(--uswds-space-3);
     text-indent: calc(-1 * var(--uswds-space-3));
+}
+
+.usa-prose ul.index ul.index {
+    margin-block: 0;
+    margin-left: var(--uswds-space-3);
 }
 
 /* Division listing pages (chapters, compilations, subchapters; OP#1479,
