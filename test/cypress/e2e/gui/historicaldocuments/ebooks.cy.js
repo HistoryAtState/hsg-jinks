@@ -43,6 +43,28 @@ describe("the ebooks page", { testIsolation: false }, () => {
             .find("a.usa-button").should("contain.text", "PDF");
     });
 
+    it("shows the FAQ under an h2, each question a USWDS accordion like the About FAQ", () => {
+        cy.get("main #faq > h2").should("have.text", "FAQ");
+        cy.get("main #faq h3").should("not.contain.text", "FAQ");
+        cy.get("main #faq .usa-accordion.hsg-faq .usa-accordion__button").then(($buttons) => {
+            expect($buttons.length).to.be.at.least(1);
+            [...$buttons].forEach((button, i) => {
+                expect(button.getAttribute("aria-expanded")).to.eq(i === 0 ? "true" : "false");
+                const panel = button.ownerDocument.getElementById(button.getAttribute("aria-controls"));
+                expect(panel, "panel of " + button.textContent.trim()).to.exist;
+                expect(panel.hidden).to.eq(i !== 0);
+            });
+        });
+    });
+
+    it("opens a FAQ answer when its question is clicked", () => {
+        cy.get("main #faq .usa-accordion__button").eq(1).as("question").click();
+        cy.get("@question").should("have.attr", "aria-expanded", "true")
+            .invoke("attr", "aria-controls").then((id) => {
+                cy.get(`#${id}`).should("be.visible");
+            });
+    });
+
     it("links EPUB downloads to the static S3 bucket", () => {
         cy.get("main #catalog a:contains('EPUB')", { timeout: 15000 })
             .first()
