@@ -48,16 +48,16 @@ describe("volume front- and back-matter pages", () => {
 
     // The only test that renders the index (OP#1470: ~10 s locally, close to
     // 30 s on CI runners), so it also carries list-dateline-design's
-    // structural check: register entries are their own blocks, never divs
-    // inside a ul. One retry and a longer response timeout instead of three
+    // structural check: index entries are list items of a "ul.index"
+    // (OP#1539). One retry and a longer response timeout instead of three
     // attempts at the default 30 s.
     it("renders the back-matter index", { retries: 1, responseTimeout: 45000 }, () => {
         cy.visit(`${volume}/index`);
         cy.get("main", { timeout: 45000 })
             .should("contain.text", "Index")
             .and("contain.text", "Able Archer");
-        cy.get("main div.list").should("have.length.at.least", 100);
-        cy.get("main ul > div").should("not.exist");
+        cy.get("main ul.index > li").should("have.length.at.least", 100);
+        cy.get("main div.tei-item").should("not.exist");
     });
 
     it("gives interior divisions the volume title and a prev/next pager", () => {
