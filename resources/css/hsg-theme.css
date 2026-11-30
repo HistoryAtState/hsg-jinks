@@ -1382,6 +1382,19 @@ html {
     white-space: nowrap;
 }
 
+/* Tables (OP#1531): the palette gives every usa-table header a navy
+   background but leaves its text near-navy too, so header text is white.
+   Cells align to the top, so multi-line cells in a row start level. The
+   table element in the selectors outweighs the palette's own th rules
+   whatever the stylesheet load order. */
+table.usa-table thead th {
+    color: var(--uswds-color-white);
+}
+
+table.usa-table :is(td, th) {
+    vertical-align: top;
+}
+
 /* Historical Documents nav band (OP#1400): a dark card grid of links back
    into the section, mounted by templates/layouts/historicaldocuments-content.html
    below every Historical Documents page's own content, full-bleed like the
