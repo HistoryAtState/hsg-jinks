@@ -33,11 +33,28 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
   })
 
   describe('Hero', () => {
-    it('renders the title, mission statement and action link above the media band', () => {
-      cy.get('section.hero-title h1').should('contain', 'The Office of the Historian')
-      cy.get('section.hero-title .hero-title__text p').invoke('text').should('have.length.greaterThan', 50)
-      cy.get('section.hero-title .hero-title__text ul.buttons a').should('contain', 'Read More About Us')
-      cy.get('section.hero-title + div.hero-media[role="img"]').should('exist')
+    // OP#1532: no title band, only the photo band.
+    it('has no title band, mission statement or action link', () => {
+      cy.get('section.hero-title').should('not.exist')
+      cy.get('section.hero').should('not.exist')
+      cy.contains('a', 'Read More About Us').should('not.exist')
+    })
+
+    it('keeps a page heading for screen readers', () => {
+      cy.get('h1').should('have.length', 1).and('have.class', 'usa-sr-only')
+        .and('contain', 'Office of the Historian')
+    })
+
+    it('shows the capitol dome photo under the breadcrumb band tint', () => {
+      cy.get('div.hero-media[role="img"]')
+        .should('have.attr', 'aria-label', 'The dome of the United States Capitol')
+        .and('be.visible')
+        .then(($hero) => {
+          const style = getComputedStyle($hero[0])
+          // Two layers: the navy tint gradient over the photo.
+          expect(style.backgroundImage).to.match(/^linear-gradient\(.*\), url\(.*capitol-dome-breadcrumb\.jpg.*\)$/)
+          expect(style.backgroundImage).to.contain('0.8)')
+        })
     })
 
     it('has no separate intro band', () => {

@@ -43,6 +43,17 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     width: 100%;
 }
 
+/* Tinted photo bands: the breadcrumb band and the landing page's hero
+   (OP#1532) share one navy tint, an 80% layer of the band colour over the
+   photo. Declared on :root so both bands resolve the same values. */
+:root {
+    --hsg-photo-band-background: var(--uswds-color-primary-darkest);
+    --hsg-photo-band-tint: linear-gradient(
+        color-mix(in srgb, var(--hsg-photo-band-background) 80%, transparent),
+        color-mix(in srgb, var(--hsg-photo-band-background) 80%, transparent)
+    );
+}
+
 /* Breadcrumb band (OP#1405): the trail moves into its own full-bleed block,
    a tinted photo behind white text, instead of sitting bare on the page
    background. Scoped to toolbars that actually carry breadcrumb items so
@@ -57,7 +68,6 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
    boxed-content split .page-header and footer use, just done with a
    pseudo-element since .toolbar has no inner wrapper to re-box afterwards. */
 .toolbar:has(nav[aria-label="breadcrumb"] li) {
-    --hsg-breadcrumb-band-background: var(--uswds-color-primary-darkest);
     position: relative;
     z-index: 0;
     color: var(--uswds-color-white);
@@ -74,14 +84,18 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     width: 100cqw;
     margin-left: -50cqw;
     z-index: -1;
-    background-color: var(--hsg-breadcrumb-band-background);
-    background-image: linear-gradient(
-        color-mix(in srgb, var(--hsg-breadcrumb-band-background) 80%, transparent),
-        color-mix(in srgb, var(--hsg-breadcrumb-band-background) 80%, transparent)
-    ), url("../images/capitol-dome-breadcrumb.jpg");
+    background-color: var(--hsg-photo-band-background);
+    background-image: var(--hsg-photo-band-tint), url("../images/capitol-dome-breadcrumb.jpg");
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
+}
+
+/* Landing page hero (OP#1532): the photo band alone, the same capitol dome
+   photo (config.json landing.hero) under the breadcrumb band's tint. */
+.landing-layout .hero-media {
+    background-color: var(--hsg-photo-band-background);
+    background-image: var(--hsg-photo-band-tint), var(--jinks-hero-background-image);
 }
 
 /* USWDS themes the breadcrumb link's :visited/:hover/:active states for its
