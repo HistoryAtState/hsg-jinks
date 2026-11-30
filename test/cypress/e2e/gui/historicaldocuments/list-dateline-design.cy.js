@@ -48,3 +48,23 @@ describe("FRUS index divisions", () => {
         cy.get("main ul.index").first().should("have.css", "list-style-type", "none");
     });
 });
+
+describe("FRUS labelled lists", () => {
+    // Point 2 of eta_d20 has a page break between its label and its item
+    // (OP#1543): the label must still head its own dt, the item its dd.
+    it("pairs a label with its item across a page break", () => {
+        cy.visit("historicaldocuments/frus1958-60v05mSupp/eta_d20");
+        cy.get("main dl.frus-labeled-list", { timeout: 15000 })
+            .filter(":contains('reasonably strong role')")
+            .first()
+            .as("list");
+        cy.get("@list").children("li").should("not.exist");
+        cy.get("@list")
+            .children("dt")
+            .filter(":contains('2.')")
+            .next("dd")
+            .should("contain.text", "reasonably strong role")
+            .find("a.tei-pb")
+            .should("exist");
+    });
+});
