@@ -419,8 +419,11 @@
                     <desc>Index-division lists (persons, terms, back-matter index; OP#1539):
                         a "ul.index" of entries, nested for sub-entries, styled without
                         bullets in hsg-theme.css. Only the items are passed: a page break
-                        directly inside a list would be invalid in "ul".</desc>
-                    <param name="content" value="tei:item"/>
+                        directly inside a list would be invalid in "ul". An item that
+                        only wraps a list (the persons and terms registers group their
+                        entries by initial letter that way) is no entry: its list's items
+                        are passed in its place, so a register is one flat list.</desc>
+                    <param name="content" value="for $item in tei:item return if (exists($item/tei:list) and empty($item/node()[not(self::tei:list or self::tei:pb or self::text()[normalize-space() = ''])])) then $item/tei:list/tei:item else $item"/>
                 </model>
                 <model predicate="tei:label" behaviour="list" cssClass="frus-labeled-list">
                     <param name="content" value="tei:item"/>
