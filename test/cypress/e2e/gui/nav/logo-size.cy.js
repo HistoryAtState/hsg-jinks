@@ -25,8 +25,22 @@ describe("header logo size", () => {
     it("shrinks where the menu collapses, to fit the compact navbar", () => {
         logoAt(1023).then((logo) => {
             cy.get(".page-header .usa-navbar").then(($bar) => {
-                expect(logo.height).to.be.at.most(48 + 1);
-                expect(logo.bottom).to.be.at.most($bar[0].getBoundingClientRect().bottom + 1);
+                const bar = $bar[0].getBoundingClientRect();
+                // 3rem navbar, the logo about 4px clear of its top and bottom edges
+                expect(logo.height).to.be.at.most(40 + 0.5);
+                expect(logo.top - bar.top, "room above").to.be.at.least(3);
+                expect(bar.bottom - logo.bottom, "room below").to.be.at.least(3);
+            });
+        });
+    });
+
+    it("is centred in its row on desktop", () => {
+        [1024, 1440].forEach((width) => {
+            logoAt(width).then((logo) => {
+                cy.get(".page-header .usa-navbar").then(($bar) => {
+                    const bar = $bar[0].getBoundingClientRect();
+                    expect(logo.top - bar.top, `room above at ${width}px`).to.be.closeTo(bar.bottom - logo.bottom, 1);
+                });
             });
         });
     });

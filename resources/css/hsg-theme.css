@@ -135,7 +135,7 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
    at its top, per USWDS breakpoint. The banner is 3.05rem on mobile, where
    its text wraps to two lines, and 1.4rem from tablet (40em) on; those are
    exact. The header's are rounded up: 6.05rem on mobile, 4.4rem from tablet
-   and at most 11.25rem from desktop (64em), where the logo grows with the width (OP#1565). */
+   and at most 10.75rem from desktop (64em), where the logo grows with the width (OP#1565). */
 :root {
     --hsg-page-header-height: 6.5rem;
     --hsg-banner-height: 3.05rem;
@@ -150,7 +150,7 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 
 @media (min-width: 64em) {
     :root {
-        --hsg-page-header-height: 11.5rem;
+        --hsg-page-header-height: 11rem;
     }
 }
 
@@ -309,14 +309,27 @@ html {
 
 /* Header logo (OP#1565). From desktop width up, where the full menu shows,
    the logo may take half the header (USWDS's extended header allows 33%)
-   and up to 5rem in height (the profile caps it at 3rem), with a 1rem top
-   margin instead of 2rem. Below that the menu collapses into the compact
+   and up to 5rem in height (the profile caps it at 3rem), centred in its row
+   with 1rem above and below (USWDS: 2rem and 1.5rem). Below that the menu collapses into the compact
    navbar and the logo keeps the profile's 3rem cap, so it shrinks to fit.
    An intended override of the USWDS and profile defaults. */
+/* In the compact navbar (3rem high) the logo keeps room above and below:
+   its height cap is 8px less than the navbar, so it sits 4px clear of both
+   edges (a margin alone would not shrink it). */
+@media (max-width: 63.99em) {
+    .usa-header--extended .usa-logo {
+        margin-block: 2px;
+    }
+
+    .usa-header--extended .usa-logo__img {
+        max-height: calc(3rem - 8px);
+    }
+}
+
 @media (min-width: 64em) {
     .usa-header--extended .usa-logo {
         max-width: 50%;
-        margin-top: 1rem;
+        margin-block: 1rem;
     }
 
     .usa-header--extended .usa-logo__img {
