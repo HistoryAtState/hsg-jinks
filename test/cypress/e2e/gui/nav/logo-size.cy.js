@@ -1,7 +1,8 @@
 // The header logo is never larger on a smaller screen than on desktop
 // (OP#1565): from desktop width up USWDS limited it to 33% of the extended
 // header, so it was smaller at 1024px than on tablets. hsg-theme.css allows
-// 50%, which leaves the logo's 3rem height cap in charge there too.
+// 50% and 5rem there; below desktop width, where the menu collapses, the
+// profile's 3rem cap keeps it small enough for the compact navbar.
 
 const logoAt = (width) => {
     cy.viewport(width, 900);
@@ -17,6 +18,15 @@ describe("header logo size", () => {
                     expect(logo.width, `width at ${width}px`).to.be.at.most(desktop.width + 1);
                     expect(logo.height, `height at ${width}px`).to.be.at.most(desktop.height + 1);
                 });
+            });
+        });
+    });
+
+    it("shrinks where the menu collapses, to fit the compact navbar", () => {
+        logoAt(1023).then((logo) => {
+            cy.get(".page-header .usa-navbar").then(($bar) => {
+                expect(logo.height).to.be.at.most(48 + 1);
+                expect(logo.bottom).to.be.at.most($bar[0].getBoundingClientRect().bottom + 1);
             });
         });
     });
