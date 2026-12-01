@@ -49,10 +49,10 @@ describe("the ebooks page", { testIsolation: false }, () => {
         cy.get("main #faq .usa-accordion.hsg-faq .usa-accordion__button").then(($buttons) => {
             expect($buttons.length).to.be.at.least(1);
             [...$buttons].forEach((button, i) => {
-                expect(button.getAttribute("aria-expanded")).to.eq(i === 0 ? "true" : "false");
+                expect(button.getAttribute("aria-expanded")).to.eq("false");
                 const panel = button.ownerDocument.getElementById(button.getAttribute("aria-controls"));
                 expect(panel, "panel of " + button.textContent.trim()).to.exist;
-                expect(panel.hidden).to.eq(i !== 0);
+                expect(panel.hidden).to.eq(true);
             });
         });
     });

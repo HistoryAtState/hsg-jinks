@@ -99,7 +99,8 @@ declare function about:monograph-landing($context as map(*), $publication as xs:
  : panel. Toggling is wired site-wide by uswds.min.js (uswds-blocks.html), so
  : the markup only has to follow the component's contract: a button whose
  : aria-controls names a panel, with the panel hidden unless its button reads
- : aria-expanded="true". The first item starts open, as in the Figma design.
+ : aria-expanded="true". Every item starts closed (OP#1563; the Figma design
+ : opened the first).
  :
  : The answer is the division rendered by the same ODD mode the interior page
  : uses, minus the heading (now the button label) and the wrapping section's
@@ -108,18 +109,16 @@ declare function about:monograph-landing($context as map(*), $publication as xs:
 declare function about:faq-accordion($doc as document-node()) as element(div) {
     <div class="usa-accordion hsg-faq">
     {
-        for $division at $pos in $doc/tei:TEI/tei:text/(tei:front | tei:body | tei:back)/tei:div[@xml:id]
+        for $division in $doc/tei:TEI/tei:text/(tei:front | tei:body | tei:back)/tei:div[@xml:id]
         let $panelId := "faq-" || $division/@xml:id
-        let $expanded := $pos = 1
         let $answer := page:transform($division, map { "mode": "monograph-section" })
         return (
             <h2 class="usa-accordion__heading">
-                <button type="button" class="usa-accordion__button" aria-expanded="{$expanded}" aria-controls="{$panelId}">
+                <button type="button" class="usa-accordion__button" aria-expanded="false" aria-controls="{$panelId}">
                     {normalize-space($division/tei:head[1])}
                 </button>
             </h2>,
-            <div id="{$panelId}" class="usa-accordion__content usa-prose">
-                {if (not($expanded)) then attribute hidden {"hidden"} else ()}
+            <div id="{$panelId}" class="usa-accordion__content usa-prose" hidden="hidden">
                 {$answer/descendant-or-self::section[1]/*[not(contains-token(@class, "tei-head"))]}
             </div>
         )

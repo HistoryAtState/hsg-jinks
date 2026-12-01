@@ -71,15 +71,29 @@ describe("FAQ: accordion landing, section, prev/next, exact-division guard", () 
         });
     });
 
-    it("opens the first answer, and opening another closes it", () => {
+    it("starts with every answer closed, and opening one closes the other (OP#1563)", () => {
         cy.visit("about/faq");
-        cy.get(".hsg-faq .usa-accordion__button").first().should("have.attr", "aria-expanded", "true");
-        cy.get("#faq-state-records").should("be.visible");
+        cy.get(".hsg-faq .usa-accordion__button").each(($button) => {
+            expect($button.attr("aria-expanded")).to.eq("false");
+        });
+        cy.get("#faq-state-records").should("not.be.visible");
         cy.get("#faq-what-is-frus").should("not.be.visible");
 
         cy.contains(".hsg-faq .usa-accordion__button", "Foreign Relations of the United States").click();
         cy.get("#faq-what-is-frus").should("be.visible").find("a").should("exist");
-        cy.get("#faq-state-records").should("not.be.visible");
+        cy.get(".hsg-faq .usa-accordion__button").first().click();
+        cy.get("#faq-state-records").should("be.visible");
+        cy.get("#faq-what-is-frus").should("not.be.visible");
+    });
+
+    it("leaves room between the heading and the accordion (OP#1563)", () => {
+        cy.visit("about/faq");
+        cy.get("main h1").then(($h1) => {
+            cy.get(".hsg-faq").should(($faq) => {
+                const gap = $faq[0].getBoundingClientRect().top - $h1[0].getBoundingClientRect().bottom;
+                expect(gap).to.be.closeTo(16, 1);
+            });
+        });
     });
 
     it("marks each question with a plus, or a minus when open", () => {
@@ -88,15 +102,17 @@ describe("FAQ: accordion landing, section, prev/next, exact-division guard", () 
             const before = getComputedStyle($button[0], "::before");
             return { content: before.content, width: before.width, mask: before.maskImage || before.webkitMaskImage };
         };
-        cy.get(".hsg-faq .usa-accordion__button").first().then(($open) => {
-            const { content, width, mask } = icon($open);
+        cy.get(".hsg-faq .usa-accordion__button").first().then(($closed) => {
+            const { content, width, mask } = icon($closed);
             expect(content).to.equal('""');
             expect(width).to.equal("24px");
-            expect(mask).to.contain("remove.svg");
+            expect(mask).to.contain("add.svg");
         });
-        cy.contains(".hsg-faq .usa-accordion__button", "Foreign Relations of the United States").then(($closed) => {
-            expect(icon($closed).mask).to.contain("add.svg");
-        });
+        cy.get(".hsg-faq .usa-accordion__button").first().click()
+            .should("have.attr", "aria-expanded", "true")
+            .then(($open) => {
+                expect(icon($open).mask).to.contain("remove.svg");
+            });
     });
 
     it("does not flash closed answers open while USWDS loads", () => {
@@ -110,20 +126,20 @@ describe("FAQ: accordion landing, section, prev/next, exact-division guard", () 
             timeout: 20000,
             onBeforeLoad(win) {
                 const poll = win.setInterval(() => {
-                    const open = win.document.getElementById("faq-state-records");
-                    const closed = win.document.getElementById("faq-what-is-frus");
-                    if (open && closed) {
+                    const first = win.document.getElementById("faq-state-records");
+                    const other = win.document.getElementById("faq-what-is-frus");
+                    if (first && other) {
                         win.clearInterval(poll);
                         seen.loading = win.document.documentElement.classList.contains("usa-js-loading");
-                        seen.open = win.getComputedStyle(open).display;
-                        seen.closed = win.getComputedStyle(closed).display;
+                        seen.first = win.getComputedStyle(first).display;
+                        seen.other = win.getComputedStyle(other).display;
                     }
                 }, 20);
             },
         });
-        cy.wrap(seen).should("deep.equal", { loading: true, open: "block", closed: "none" });
+        cy.wrap(seen).should("deep.equal", { loading: true, first: "none", other: "none" });
         cy.get("#faq-what-is-frus").should("not.be.visible");
-        cy.get("#faq-state-records").should("be.visible");
+        cy.get("#faq-state-records").should("not.be.visible");
     });
 
     // These two only read the landing page, so they share one visit.

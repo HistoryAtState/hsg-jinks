@@ -2183,6 +2183,12 @@ table.usa-table :is(td, th) {
    selectors carry the extra .usa-accordion__heading / [aria-expanded] weight
    needed to beat the palette's own .usa-accordion__button rules (gray fill,
    ink text, hover fill) whatever the stylesheet load order. */
+/* Room between the page heading and an FAQ accordion right below it, as
+   between a heading and its first paragraph (OP#1563). */
+h1 + .hsg-faq {
+    margin-top: var(--uswds-space-2);
+}
+
 .hsg-faq .usa-accordion__heading .usa-accordion__button {
     position: relative;
     box-sizing: border-box;
