@@ -38,7 +38,7 @@ const CATEGORIES = [
             ["Principal Officers and Chiefs of Mission", "departmenthistory/people/principals-chiefs"],
             ["Travels of the Secretary of State", "departmenthistory/travels/secretary"],
             ["Travels of the President", "departmenthistory/travels/president"],
-            ["Visits by Foreign Heads of State", "departmenthistory/visits"],
+            ["Visits by Foreign Leaders", "departmenthistory/visits"],
             ["World War I and the Department", "departmenthistory/wwi"],
             ["Buildings of the Department of State", "departmenthistory/buildings"],
             ["U.S. Diplomatic Couriers", "departmenthistory/diplomatic-couriers"],
