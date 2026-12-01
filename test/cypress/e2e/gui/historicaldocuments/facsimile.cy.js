@@ -62,7 +62,7 @@ describe("pg_* facsimile page", { testIsolation: false }, () => {
     it("shows the volume table of contents in the sidebar (OP#1445)", () => {
         // the same sidenav as the volume's document pages; the reference
         // marks no entry current on a page view
-        cy.get('aside nav.toc[aria-label="Side navigation"]').within(() => {
+        cy.get('aside nav.toc[aria-labelledby="volume-toc-heading"]').within(() => {
             cy.get(".usa-sidenav a").should("have.length", 15);
             cy.get(".usa-current").should("not.exist");
         });

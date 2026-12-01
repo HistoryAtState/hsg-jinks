@@ -91,12 +91,13 @@ describe("document page typography", () => {
         });
     });
 
-    it("puts the table of contents on a white panel without a headline", () => {
-        cy.get('aside nav.toc[aria-label="Side navigation"]')
+    it("puts the table of contents on a white panel, headed \"Contents\" above it (OP#1559)", () => {
+        cy.get('aside nav.toc[aria-labelledby="volume-toc-heading"]')
             .should("have.css", "background-color", "rgb(255, 255, 255)")
             .within(() => {
                 cy.get("h1, h2, h3, h4, h5, h6").should("not.exist");
             });
+        cy.get("aside #volume-toc-heading").should("have.text", "Contents");
     });
 
     it("keeps the table of contents clear of the band below on short pages", () => {

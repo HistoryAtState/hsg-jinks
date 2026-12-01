@@ -308,7 +308,7 @@ declare function hsg:volume-toc($context as map(*)) {
  : context document, only the publication id in $context?facsimile. No entry
  : is marked current: the reference's TOC never matches a page id either.
  :)
-declare function hsg:facsimile-toc($context as map(*)) as element(nav)? {
+declare function hsg:facsimile-toc($context as map(*)) as element()* {
     let $publication := $context?facsimile?publication
     return
         if (empty($publication)) then () else
@@ -320,15 +320,19 @@ declare %private function hsg:volume-toc-nav(
     $current as xs:string?,
     $current-is-document as xs:boolean,
     $context as map(*)
-) as element(nav) {
+) as element()+ {
     let $volume := doc($config:data-default || "/" || $publication || "/" || $publication || ".xml")
     let $divisions := hsg:toc-divisions($publication)
-    return
-        <nav aria-label="Side navigation" class="toc">
+    return (
+        (: The headline above the panel (OP#1559), in the style of the other
+           sidebar titles ("Ways to Explore"); it names the navigation. :)
+        <h2 class="hsg-frus__sidebar-title" id="volume-toc-heading">Contents</h2>,
+        <nav aria-labelledby="volume-toc-heading" class="toc">
             <ul class="usa-sidenav">
                 {hsg:toc-entries($volume/tei:TEI, $divisions, $publication, $current, $current-is-document, $context)}
             </ul>
         </nav>
+    )
 };
 
 (:~
