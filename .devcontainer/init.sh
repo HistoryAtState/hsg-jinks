@@ -26,7 +26,9 @@ xst run 'sm:add-group-member("tei","admin")' >/dev/null
 
 # The base image ships roaster 1.13.1; the app runs on 2.1.4, like the
 # production image. A plain install upgrades and is a no-op once installed.
-xst package install gh roaster v2.1.4 --owner eeditiones
+# From the public package registry: GitHub release downloads are rate-limited
+# for unauthenticated requests, and xst does not send a GitHub token yet.
+xst package install registry roaster 2.1.4
 
 # PRODUCTION=true (CI) builds what the production image ships; see README
 # "Production Docker image".
