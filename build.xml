@@ -11,7 +11,7 @@
     <!-- Adjust path below to match location of your npm binary -->
     <property name="npm" value="npm"/>
 
-    <!-- Only calculate git for releases -->
+    <!-- A release (-Drelease=true); the git commit is recorded for every build -->
     <condition property="is-release">
         <equals arg1="${release}" arg2="true"/>
     </condition>
@@ -49,7 +49,7 @@
                 <not><filesmatch file1="repo.xml" file2="repo.xml.tmpl" textfile="true"/></not>
             </condition>
         </fail>
-        <!-- not a release: empty commit attributes (git.revision sets them otherwise) -->
+        <!-- without git: empty commit attributes (git.revision sets them otherwise) -->
         <property name="commit-id" value=""/>
         <property name="commit-time" value=""/>
         <mkdir dir="${app.build.dir}"/>
@@ -240,9 +240,14 @@
         <antcall target="xar"/>
     </target>
 
-    <target name="git.revision" description="Store git revision in ${commit-id}" if="is-release" depends="check-release">
+    <!-- Every build records its commit, not only releases: Last-Modified
+         (modules/last-modified.xqm) is the package's commit time, so a local
+         build's changes reach caches too. Option -C, not a git-dir option: in a
+         worktree .git is a file. Without git the attributes stay empty. -->
+    <target name="git.revision" description="Store git revision in ${commit-id}" depends="check-release">
         <exec executable="git" outputproperty="git.revision" failifexecutionfails="false" errorproperty="">
-            <arg value="--git-dir=${git.repo.path}"/>
+            <arg value="-C"/>
+            <arg value="${basedir}"/>
             <arg value="rev-parse"/>
             <arg value="HEAD"/>
         </exec>
@@ -254,7 +259,8 @@
         </condition>
         <echo>git commit id: ${commit-id}</echo>
         <exec executable="git" outputproperty="git.time" failifexecutionfails="false" errorproperty="">
-            <arg value="--git-dir=${git.repo.path}"/>
+            <arg value="-C"/>
+            <arg value="${basedir}"/>
             <arg value="show"/>
             <arg value="-s"/>
             <arg value="--format=%ct"/>
