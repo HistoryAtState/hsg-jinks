@@ -2229,11 +2229,12 @@ table.usa-table :is(td, th) {
     font-family: var(--uswds-font-heading);
 }
 
-/* Book covers and document scans differ in shape: show them whole on a light
-   tint inside a fixed-height frame, so the cards line up. */
+/* Book covers and document scans differ in shape: show them whole inside a
+   fixed-height frame, so the cards line up; the frame is white like the card
+   (OP#1569). */
 .hsg-news .usa-card__img {
     height: 12rem;
-    background-color: var(--uswds-color-primary-lighter);
+    background-color: var(--uswds-color-white);
 }
 
 .hsg-news .usa-card__img img {
@@ -2271,13 +2272,18 @@ table.usa-table :is(td, th) {
 }
 
 /* The cards show no date (OP#1552): Read More alone, at the right. */
-.hsg-news .usa-card__footer {
+/* Read More alone, at the right (OP#1552, OP#1569). The profile's landing
+   styles space the footer out with ".landing-layout .section-news
+   .usa-card__footer", hence the matching selector here. */
+.landing-layout .section-news.hsg-news .usa-card__footer {
     display: flex;
     justify-content: flex-end;
 }
 
 .hsg-news .hsg-news__more {
     margin: 0;
+    /* its own width on phones too, where USWDS buttons span the container */
+    width: auto;
     background-color: var(--uswds-color-primary-lighter);
     color: var(--uswds-color-primary-dark);
 }

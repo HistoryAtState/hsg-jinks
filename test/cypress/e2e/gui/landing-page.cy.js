@@ -127,6 +127,25 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
       })
     })
 
+    // OP#1569: white behind the image; Read More at the right, at its own
+    // width, on phones as on desktop.
+    ;[390, 1440].forEach((width) => {
+      it(`shows white image frames and a right-aligned Read More at ${width}px`, () => {
+        cy.viewport(width, 900)
+        cy.visit('/')
+        withNews(() => {
+          cy.get('.section-news .usa-card').each(($card) => {
+            expect(getComputedStyle($card.find('.usa-card__img')[0]).backgroundColor).to.eq('rgb(255, 255, 255)')
+            const footer = $card.find('.usa-card__footer')[0]
+            const button = $card.find('a.hsg-news__more')[0].getBoundingClientRect()
+            const edge = footer.getBoundingClientRect().right - parseFloat(getComputedStyle(footer).paddingRight)
+            expect(button.right, 'button right edge').to.be.closeTo(edge, 1)
+            expect(button.width, 'button width').to.be.lessThan(footer.getBoundingClientRect().width / 2)
+          })
+        })
+      })
+    })
+
     it('is a grid without carousel controls or script', () => {
       withNews(() => {
         cy.get('.section-news').should('not.have.attr', 'aria-roledescription')
