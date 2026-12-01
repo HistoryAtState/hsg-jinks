@@ -1494,7 +1494,8 @@ declare function hsg:page-window($current as xs:integer, $last as xs:integer) as
 
 (:~ One document card in a listing: number-prefixed title link, then source,
  : location, date and summary rows. An unpublished ('document-pending')
- : document is shown muted and unlinked -- it has no page of its own yet. :)
+ : document is shown muted, still linked to its placeholder page, with its
+ : placeholder note below the title, as on the reference site (OP#1549). :)
 declare function hsg:doclist-document($target as element(tei:TEI), $publication as xs:string,
         $type as xs:string, $context as map(*)) {
     let $number := hsg:document-number($target)
@@ -1509,6 +1510,9 @@ declare function hsg:doclist-document($target as element(tei:TEI), $publication 
     let $summary := normalize-space(($target//tei:standOff//tei:note[@type='summary'])[1])
     let $source := normalize-space(($target//tei:standOff//tei:note[@type='source'])[1])
     let $pending := ends-with($type, '-pending')
+    let $placeholder :=
+        if (not($pending)) then ()
+        else $target//tei:text/tei:body//tei:note[@rend = 'inline'][not(ancestor::tei:note)]
     let $rows := (
         if ($source eq '') then () else hsg:doclist-row('Source', $source),
         if ($place eq '') then () else hsg:doclist-row('Location', $place),
@@ -1522,12 +1526,16 @@ declare function hsg:doclist-document($target as element(tei:TEI), $publication 
         <li class="hsg-frus__doc-entry{if ($pending) then ' pending' else ''}">
             <h2 class="hsg-frus__doc-title">
                 {
-                    if ($pending or $id = '') then
+                    if ($id = '') then
                         <span>{$title}</span>
                     else
                         <a href="{$context?context-path}/historicaldocuments/{$publication}/{$id}">{$title}</a>
                 }
             </h2>
+            {
+                for $note in $placeholder
+                return <p class="hsg-frus__doc-placeholder">{hsg:note-content($note/node(), $publication, $context)}</p>
+            }
             {if (empty($rows)) then () else <dl class="hsg-frus__doc-meta">{$rows}</dl>}
         </li>
 };
