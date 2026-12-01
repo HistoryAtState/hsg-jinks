@@ -30,6 +30,12 @@ describe("volume front- and back-matter pages", () => {
             .should((text) => {
                 expect(text.replace(/\s+/g, " ")).to.contain("Lieutenant General, USAF");
             });
+        // One flat list (OP#1539): the source groups the entries by initial
+        // letter in items that only wrap a list; those are not entries.
+        cy.get("main ul.index").should("have.length", 1)
+            .children("li").should("have.length.at.least", 50)
+            .first().should("contain.text", "Abrahamson");
+        cy.get("main ul.index ul").should("not.exist");
     });
 
     it("renders the terms register with its entries", () => {
@@ -57,6 +63,8 @@ describe("volume front- and back-matter pages", () => {
             .should("contain.text", "Index")
             .and("contain.text", "Able Archer");
         cy.get("main ul.index > li").should("have.length.at.least", 100);
+        // Sub-entries stay nested below their entry.
+        cy.get("main ul.index > li > ul.index").should("exist");
         cy.get("main div.tei-item").should("not.exist");
     });
 
