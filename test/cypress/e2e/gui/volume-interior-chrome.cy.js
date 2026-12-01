@@ -165,6 +165,16 @@ describe("FRUS cross-reference resolution (PR #32 review)", () => {
         cy.request("historicaldocuments/frus1861/pg_31").its("status").should("eq", 200);
     });
 
+    it("links a footnote of another document as a fragment of that document (OP#1551)", () => {
+        // "#d269-f3" is the footnote marker in d269, not a page of its own.
+        cy.visit("historicaldocuments/frus1977-80v27/d273");
+        cy.get('main a.tei-ref[href$="/historicaldocuments/frus1977-80v27/d269#d269-f3"]').first().click();
+        cy.location("pathname").should("match", /\/frus1977-80v27\/d269$/);
+        cy.location("hash").should("eq", "#d269-f3");
+        cy.get("#d269-f3").should("exist");
+        cy.get('main a[href$="/historicaldocuments/frus1977-80v27/d269-f3"]').should("not.exist");
+    });
+
     it("drops the frus: prefix of cross-volume refs", () => {
         // "frus:frus1981-88v03" in the preface's list of related volumes
         cy.visit("historicaldocuments/frus1981-88v05/preface");
