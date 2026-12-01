@@ -38,7 +38,7 @@ describe("sidebar table of contents", () => {
         it(`${page || "landing"}: renders the volume TOC as a USWDS side navigation`, () => {
             cy.visit(`${VOLUME}${page}`);
             cy.get("nav.toc ul.usa-sidenav").should("exist");
-            cy.get("nav.toc").should("have.attr", "aria-label");
+            cy.get("nav.toc").should("have.attr", "aria-labelledby", "volume-toc-heading");
         });
     });
 
@@ -229,6 +229,37 @@ describe("sidebar table of contents", () => {
                 "not.have.class",
                 "pending",
             );
+        });
+    });
+});
+
+// "Contents" above the volume table of contents (OP#1559), on the landing page
+// and every interior page of the volume; the navigation is named by it.
+describe("volume table of contents headline", () => {
+    [
+        "historicaldocuments/frus1981-88v05",
+        "historicaldocuments/frus1981-88v05/ch1",
+        "historicaldocuments/frus1981-88v05/d1",
+        "historicaldocuments/frus1981-88v05/preface",
+        "historicaldocuments/frus1981-88v05/pg_1",
+    ].forEach((path) => {
+        it(`/${path} heads the table of contents "Contents"`, () => {
+            cy.visit(path);
+            cy.get("aside #volume-toc-heading")
+                .should("have.prop", "tagName", "H2")
+                .and("have.text", "Contents")
+                .next()
+                .should("match", 'nav.toc[aria-labelledby="volume-toc-heading"]');
+        });
+    });
+
+    it("moves below the content with the sidebar on phones", () => {
+        cy.viewport(390, 800);
+        cy.visit("historicaldocuments/frus1981-88v05/d1");
+        cy.get("main").then(($main) => {
+            cy.get("#volume-toc-heading").should(($h) => {
+                expect($h[0].getBoundingClientRect().top).to.be.greaterThan($main[0].getBoundingClientRect().bottom - 1);
+            });
         });
     });
 });
