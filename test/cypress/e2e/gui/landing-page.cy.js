@@ -109,6 +109,12 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
       })
     })
 
+    it('sets the section heading in Merriweather', () => {
+      withNews(() => {
+        cy.get('#latest-news-heading').should('have.css', 'font-family').and('match', /^"?Merriweather/)
+      })
+    })
+
     it('gives every card a cover, a linked heading and a Read More button to the same page, and no date (OP#1552)', () => {
       withNews(() => {
         cy.get('.section-news .usa-card').should('exist').each(($card) => {
