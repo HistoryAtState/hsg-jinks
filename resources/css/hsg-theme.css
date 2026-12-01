@@ -848,6 +848,13 @@ html {
     font-weight: 400;
 }
 
+/* A pending document's placeholder note in a chapter listing (OP#1549). */
+.hsg-frus__doc-entry .hsg-frus__doc-placeholder {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--uswds-color-base-darker);
+}
+
 /* Both sidebars are populated on interior division pages now (left TOC +
    right division asides). The layout grid's middle track is 1fr, but a grid
    item's automatic minimum is its min-content, so wide content in main

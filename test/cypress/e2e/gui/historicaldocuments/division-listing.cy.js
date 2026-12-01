@@ -121,4 +121,22 @@ describe("pending chapter listing", () => {
             .should("contain.text", "will be published once all documents have been cleared")
             .find("a").should("have.attr", "href").and("match", /\/frus1977-80v27\/about-the-digital-edition$/);
     });
+
+    // Reference parity (OP#1549): an unpublished document is listed with a
+    // link to its placeholder page and the placeholder note below its title.
+    it("links each pending document and shows its placeholder note", () => {
+        cy.visit("historicaldocuments/frus1977-80v27/ch1");
+        cy.get(".hsg-frus__doc-entry.pending").first().within(() => {
+            cy.get(".hsg-frus__doc-title a")
+                .should("have.text", "Document 1")
+                .and("have.attr", "href").and("match", /\/frus1977-80v27\/d1$/);
+            cy.get(".hsg-frus__doc-placeholder")
+                .should("contain.text", "will be published once its chapter has been cleared")
+                .find("a").should("have.attr", "href").and("match", /\/frus1977-80v27\/about-the-digital-edition$/);
+        });
+        cy.get(".hsg-frus__doc-entry.pending .hsg-frus__doc-title a").first().click();
+        cy.location("pathname").should("match", /\/frus1977-80v27\/d1$/);
+        cy.get("main").invoke("text").invoke("replace", /\s+/g, " ")
+            .should("contain", "will be published once its chapter has been cleared");
+    });
 });
