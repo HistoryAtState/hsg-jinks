@@ -135,7 +135,7 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
    at its top, per USWDS breakpoint. The banner is 3.05rem on mobile, where
    its text wraps to two lines, and 1.4rem from tablet (40em) on; those are
    exact. The header's are rounded up: 6.05rem on mobile, 4.4rem from tablet
-   and at most 10.77rem from desktop (64em). */
+   and at most 11.25rem from desktop (64em), where the logo grows with the width (OP#1565). */
 :root {
     --hsg-page-header-height: 6.5rem;
     --hsg-banner-height: 3.05rem;
@@ -150,7 +150,7 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 
 @media (min-width: 64em) {
     :root {
-        --hsg-page-header-height: 11rem;
+        --hsg-page-header-height: 11.5rem;
     }
 }
 
@@ -307,14 +307,20 @@ html {
     padding-top: var(--uswds-space-3);
 }
 
-/* Header logo (OP#1565): USWDS's extended header limits the logo to 33% of the
-   header from desktop width up, which made it smaller on desktop (317px wide at
-   1024px) than on tablets (433px). At 50% the logo's own 3rem height cap
-   governs there too, so it is the same size from tablet width up. An intended
-   override of the USWDS default. */
+/* Header logo (OP#1565). From desktop width up, where the full menu shows,
+   the logo may take half the header (USWDS's extended header allows 33%)
+   and up to 5rem in height (the profile caps it at 3rem), with a 1rem top
+   margin instead of 2rem. Below that the menu collapses into the compact
+   navbar and the logo keeps the profile's 3rem cap, so it shrinks to fit.
+   An intended override of the USWDS and profile defaults. */
 @media (min-width: 64em) {
     .usa-header--extended .usa-logo {
         max-width: 50%;
+        margin-top: 1rem;
+    }
+
+    .usa-header--extended .usa-logo__img {
+        max-height: 5rem;
     }
 }
 
