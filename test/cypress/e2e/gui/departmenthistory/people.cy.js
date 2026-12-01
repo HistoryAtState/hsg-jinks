@@ -69,7 +69,7 @@ describe("browsing into a person page", () => {
     it("a non-Secretary's person page shows the computed record and hiatus notice, no biography", () => {
         cy.visit("departmenthistory/people/aaron-david-laurence");
         cy.get("main h1").should("contain.text", "David Laurence Aaron");
-        cy.get(".usa-alert--warning").should("exist");
+        cy.get(".usa-alert--error").should("exist");
         cy.get(".usa-collection__heading").should("contain.text", "Organization for Economic Cooperation and Development");
     });
 });
