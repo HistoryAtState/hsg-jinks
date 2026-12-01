@@ -34,10 +34,9 @@ this template will be used as the default landing page
     [% template styles %]
     [% endtemplate %]
     [% template hero %]
-    [# The hero is the photo band alone (OP#1532): the page opens with
-       Latest News, so its h1 is for screen readers only. #]
+    [# No hero (OP#1561, after OP#1532 kept only its photo band): the page
+       opens with Latest News, so its h1 is for screen readers only. #]
     <h1 class="usa-sr-only">Office of the Historian</h1>
-    <div class="hero-media" role="img" aria-label="[[ $theme?landing?hero?label ]]"/>
     [% endtemplate %]
     [% block landing-intro %]
     [[ uswds:section($context, 'intro', $landing?content, 'uswds-landing.odd', 'section-intro') ]]

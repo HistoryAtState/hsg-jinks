@@ -33,7 +33,7 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
   })
 
   describe('Hero', () => {
-    // OP#1532: no title band, only the photo band.
+    // OP#1532 dropped the title band, OP#1561 the photo band.
     it('has no title band, mission statement or action link', () => {
       cy.get('section.hero-title').should('not.exist')
       cy.get('section.hero').should('not.exist')
@@ -45,16 +45,15 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
         .and('contain', 'Office of the Historian')
     })
 
-    it('shows the capitol dome photo under the breadcrumb band tint', () => {
-      cy.get('div.hero-media[role="img"]')
-        .should('have.attr', 'aria-label', 'The dome of the United States Capitol')
-        .and('be.visible')
-        .then(($hero) => {
-          const style = getComputedStyle($hero[0])
-          // Two layers: the navy tint gradient over the photo.
-          expect(style.backgroundImage).to.match(/^linear-gradient\(.*\), url\(.*capitol-dome-breadcrumb\.jpg.*\)$/)
-          expect(style.backgroundImage).to.contain('0.8)')
+    // OP#1561: no hero image either; Latest News follows the header directly.
+    it('shows no hero image', () => {
+      cy.get('.hero-media').should('not.exist')
+      cy.get('.page-header').then(($header) => {
+        const headerBottom = $header[0].getBoundingClientRect().bottom
+        cy.get('.section-news').should(($news) => {
+          expect($news[0].getBoundingClientRect().top).to.be.closeTo(headerBottom, 1)
         })
+      })
     })
 
     it('has no separate intro band', () => {

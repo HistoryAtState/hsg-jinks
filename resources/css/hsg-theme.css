@@ -43,9 +43,8 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     width: 100%;
 }
 
-/* Tinted photo bands: the breadcrumb band and the landing page's hero
-   (OP#1532) share one navy tint, an 80% layer of the band colour over the
-   photo. Declared on :root so both bands resolve the same values. */
+/* Tinted photo band: the breadcrumb band, an 80% layer of the band colour
+   over the photo. */
 :root {
     --hsg-photo-band-background: var(--uswds-color-primary-darkest);
     --hsg-photo-band-tint: linear-gradient(
@@ -89,13 +88,6 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
-}
-
-/* Landing page hero (OP#1532): the photo band alone, the same capitol dome
-   photo (config.json landing.hero) under the breadcrumb band's tint. */
-.landing-layout .hero-media {
-    background-color: var(--hsg-photo-band-background);
-    background-image: var(--hsg-photo-band-tint), var(--jinks-hero-background-image);
 }
 
 /* USWDS themes the breadcrumb link's :visited/:hover/:active states for its
