@@ -92,9 +92,9 @@
                     <form action="[[ $context-path ]]/search" method="get" class="usa-search usa-search--small" role="search">
                         <label class="usa-sr-only" for="hsg-header-search">[[ hsg:i18n('search.search', 'Search') ]]</label>
                         [% if $context('isStatic') %]
-                        <input id="hsg-header-search" type="search" value="" name="q" placeholder="[[ hsg:i18n-text('search.placeholder', 'Search') ]]" class="usa-input"/>
+                        <input id="hsg-header-search" type="search" value="" name="q" placeholder="[[ hsg:i18n-text('search.placeholder', 'Search…') ]]" class="usa-input"/>
                         [% else %]
-                        <input id="hsg-header-search" type="search" value="[[ page:parameter($context, 'q', '') ]]" name="q" placeholder="[[ hsg:i18n-text('search.placeholder', 'Search') ]]" class="usa-input"/>
+                        <input id="hsg-header-search" type="search" value="[[ page:parameter($context, 'q', '') ]]" name="q" placeholder="[[ hsg:i18n-text('search.placeholder', 'Search…') ]]" class="usa-input"/>
                         [% endif %]
                         <button class="usa-button" type="submit">
                             <img src="[[ $context-path ]]/resources/images/usa-icons-bg/search--white.svg" class="usa-search__submit-icon" alt=""/>
