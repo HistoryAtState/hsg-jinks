@@ -307,6 +307,17 @@ html {
     padding-top: var(--uswds-space-3);
 }
 
+/* Header logo (OP#1565): USWDS's extended header limits the logo to 33% of the
+   header from desktop width up, which made it smaller on desktop (317px wide at
+   1024px) than on tablets (433px). At 50% the logo's own 3rem height cap
+   governs there too, so it is the same size from tablet width up. An intended
+   override of the USWDS default. */
+@media (min-width: 64em) {
+    .usa-header--extended .usa-logo {
+        max-width: 50%;
+    }
+}
+
 /* The office wordmark (flag, seal, white lettering) as the header shows it.
    USWDS sizes the footer logo for a square seal (max-width 5rem). */
 .hsg-footer .usa-footer__logo-img {
