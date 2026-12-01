@@ -2231,6 +2231,12 @@ table.usa-table :is(td, th) {
     margin-top: var(--uswds-space-3);
 }
 
+/* The section heading in the serif heading face (Merriweather), like the
+   cards' headings; size and weight stay as landing-page.css sets them. */
+.hsg-news .section-header h2 {
+    font-family: var(--uswds-font-heading);
+}
+
 /* Book covers and document scans differ in shape: show them whole on a light
    tint inside a fixed-height frame, so the cards line up. */
 .hsg-news .usa-card__img {
