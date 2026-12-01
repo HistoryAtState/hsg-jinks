@@ -363,6 +363,7 @@
             ],
             "class" : "hsg-footer",
             "return-to-top" : true,
+            "brand" : false,
             "contact" : {
                 "links" : [
                     {

@@ -12,6 +12,8 @@
       signup           { enabled } toggles the usa-sign-up block (default off,
                        "stacked" only)
       agency           { name, parent: { label, url } } next to the logo
+      brand            boolean, default true; false leaves out the logo,
+                       agency name and parent agency link in both layouts
       return-to-top     boolean, shows the "Return to top" link
 
     Layouts, both built from the USWDS big footer's parts:
@@ -42,7 +44,7 @@
     <div class="usa-footer__primary-section">
         <div class="grid-container">
             <div class="grid-row grid-gap">
-                [% if $side %]
+                [% if $side and not($theme?footer?brand = false()) %]
                 <div class="usa-footer__brand desktop:grid-col-5">
                     <div class="usa-footer__logo">
                         <img
@@ -64,7 +66,7 @@
                 </div>
                 [% endif %]
                 <div
-                    class="[[ if ($side) then 'desktop:grid-col-7' else if ($theme?footer?signup?enabled) then 'tablet:grid-col-8' else 'grid-col-12' ]]"
+                    class="[[ if ($side and not($theme?footer?brand = false())) then 'desktop:grid-col-7' else if (not($side) and $theme?footer?signup?enabled) then 'tablet:grid-col-8' else 'grid-col-12' ]]"
                 >
                     <nav class="usa-footer__nav" aria-label="Footer navigation">
                         <div class="grid-row grid-gap-4">
@@ -200,6 +202,7 @@
         <div class="grid-container">
             [% if not($side) %]
             <div class="grid-row grid-gap">
+                [% if not($theme?footer?brand = false()) %]
                 <div class="usa-footer__logo grid-row mobile-lg:grid-col-6 mobile-lg:grid-gap-2">
                     <div class="mobile-lg:grid-col-auto">
                         <img
@@ -221,6 +224,7 @@
                         [% endif %]
                     </div>
                 </div>
+                [% endif %]
                 [% if exists($theme?footer?contact) or exists($theme?footer?social) %]
                 <div class="usa-footer__contact-links mobile-lg:grid-col-6">
                     [% if exists($theme?footer?social) %]

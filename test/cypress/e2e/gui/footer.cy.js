@@ -20,8 +20,8 @@ const VOLUME = "historicaldocuments/frus1981-88v05";
 });
 
 // The footer carries real content in the navy design (#1086), in the theme's
-// "side-by-side" layout of the USWDS big footer: wordmark and agency left of
-// the nav, whose collapsible columns end in Contact (Contact Us, mail, the
+// "side-by-side" layout of the USWDS big footer, without its brand section
+// (OP#1566, theme.footer.brand false): the nav, whose collapsible columns end in Contact (Contact Us, mail, the
 // office's own social accounts); the secondary section keeps the policy row. Nothing of the USWDS example survives -- no
 // placeholder text, no dead javascript:void(0) links, no sign-up form.
 describe("footer content", () => {
@@ -42,23 +42,21 @@ describe("footer content", () => {
             ).should("exist");
         });
 
-        it("puts the wordmark and agency beside the nav", () => {
-            cy.get("footer.usa-footer .usa-footer__primary-section .usa-footer__brand").within(() => {
-                cy.get(".usa-footer__logo-img").should("exist");
-                cy.get(".usa-footer__logo-heading").should("contain.text", "Office of the Historian");
+        it("has no logo, agency name or parent agency link (OP#1566)", () => {
+            cy.get("footer.usa-footer").within(() => {
+                cy.get(".usa-footer__brand, .usa-footer__logo, .usa-footer__logo-img").should("not.exist");
+                cy.get(".usa-footer__logo-heading, .usa-footer__agency-parent").should("not.exist");
             });
-            cy.get("footer.usa-footer .usa-footer__brand")
-                .then(($b) => $b[0].getBoundingClientRect())
-                .then((brand) => {
-                    cy.get("footer.usa-footer .usa-footer__nav").then(($n) => {
-                        const nav = $n[0].getBoundingClientRect();
-                        expect(brand.right).to.be.at.most(nav.left);
-                        expect(Math.abs(brand.top - nav.top)).to.be.below(40);
-                    });
+        });
+
+        it("gives the nav the full width of the footer", () => {
+            cy.get("footer.usa-footer .usa-footer__primary-section .grid-container").then(($c) => {
+                const box = $c[0].getBoundingClientRect();
+                const pad = parseFloat(getComputedStyle($c[0]).paddingLeft) + parseFloat(getComputedStyle($c[0]).paddingRight);
+                cy.get("footer.usa-footer .usa-footer__nav").should(($n) => {
+                    expect($n[0].getBoundingClientRect().width).to.be.closeTo(box.width - pad, 40);
                 });
-            cy.get("footer.usa-footer .usa-footer__secondary-section .usa-footer__logo").should(
-                "not.exist"
-            );
+            });
         });
 
         it("carries the policy links in the bottom required-links row", () => {
@@ -132,16 +130,6 @@ describe("footer content", () => {
             );
         });
 
-        it("closes with the wordmark and the parent bureau", () => {
-            cy.get("footer.usa-footer .usa-footer__logo-img")
-                .should("have.attr", "alt")
-                .and("contain", "Office of the Historian");
-            cy.get("footer.usa-footer .usa-footer__agency-parent").should(
-                "contain.text",
-                "United States Department of State"
-            );
-        });
-
         it("sits on the navy ground of the design", () => {
             // The design's #173a57, snapped to the palette's primary-darkest (OP#1426).
             cy.get("footer.usa-footer").should(
@@ -166,15 +154,8 @@ describe("footer content", () => {
     describe("at other widths", () => {
         beforeEach(() => cy.visit(`${VOLUME}/ch1`));
 
-        it("puts the wordmark above the nav while the columns need the full width", () => {
+        it("keeps the column headings on one row at tablet width", () => {
             cy.viewport(800, 900);
-            cy.get("footer.usa-footer .usa-footer__brand")
-                .then(($b) => $b[0].getBoundingClientRect())
-                .then((brand) => {
-                    cy.get("footer.usa-footer .usa-footer__nav").then(($n) => {
-                        expect(brand.bottom).to.be.at.most($n[0].getBoundingClientRect().top);
-                    });
-                });
             cy.get("footer.usa-footer .usa-footer__primary-link").then(($h) => {
                 const tops = [...$h].map((el) => Math.round(el.getBoundingClientRect().top));
                 expect(new Set(tops).size, "all column headings on one row").to.equal(1);
@@ -256,9 +237,5 @@ describe("footer on a phone", () => {
             "border-top-style",
             "none"
         );
-    });
-
-    it("shows the wordmark unfiltered", () => {
-        cy.get("footer.usa-footer .usa-footer__logo-img").should("have.css", "filter", "none");
     });
 });

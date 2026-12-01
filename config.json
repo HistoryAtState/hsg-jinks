@@ -32,6 +32,7 @@
       "class" : "hsg-footer",
       "layout" : "side-by-side",
       "return-to-top" : true,
+      "brand" : false,
       "columns" : [
         {
           "heading" : "Learn more",
