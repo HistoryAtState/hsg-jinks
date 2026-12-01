@@ -2,6 +2,8 @@ xquery version "3.1";
 
 module namespace config="http://e-editiones.org/tei-publisher/odd-global";
 
+declare namespace tei="http://www.tei-c.org/ns/1.0";
+
 
 (:
     Determine the application root collection from the current module load path.
@@ -136,26 +138,65 @@ declare function config:volume-id($parameters as map(*)?, $node as node()?) as x
  :
  : Page-break ids carry no underscore ("pg747"); the public page URL does
  : ("pg_747", see hsgapi:view-interior), so page targets are mapped to it.
+ :
+ : Any other id that is not a division of its own ("#d368-f2", a footnote
+ : marker; "#in12", an index entry) is a fragment of the division holding it:
+ : "d368#d368-f2" (OP#1551), as hsg-shell's toc:href resolved it.
  :)
 declare function config:frus-ref-uri($parameters as map(*)?, $node as element()) as xs:string? {
     let $volume := config:volume-id($parameters, $node)
     let $target := replace(string($node/@target), "^frus:", "")
-    let $page := function($id as xs:string) {
-        replace($id, "^pg([0-9]+|[IVXLCDMivxlcdm]+)$", "pg_$1")
-    }
     let $path :=
         if ($volume = "") then
             ()
         else if (starts-with($target, "#")) then
-            $volume || "/" || $page(substring($target, 2))
+            $volume || "/" || config:frus-id-path($volume, substring($target, 2))
         else if (starts-with($target, "frus") and contains($target, "#")) then
-            substring-before($target, "#") || "/" || $page(substring-after($target, "#"))
+            let $other := substring-before($target, "#")
+            return $other || "/" || config:frus-id-path($other, substring-after($target, "#"))
         else if (starts-with($target, "frus")) then
             $target
         else
             ()
     return
         $path ! ($parameters?context-path || "/historicaldocuments/" || .)
+};
+
+(:~
+ : The path below a volume for an id in it: a page id as the public page
+ : ("pg747" -> "pg_747"), a division id as itself, and any other id as a
+ : fragment of the division holding it ("d368-f2" -> "d368#d368-f2"). Ids
+ : shaped like a document or chapter ("d5", "ch3") are divisions and skip
+ : the lookup: they are most same-volume targets, and an index page can carry
+ : thousands. An id not found in the volume is kept as it is.
+ :)
+declare %private function config:frus-id-path($volume as xs:string, $id as xs:string) as xs:string {
+    if (matches($id, "^pg([0-9]+|[IVXLCDMivxlcdm]+)$")) then
+        replace($id, "^pg", "pg_")
+    else if (matches($id, "^(d|ch)[0-9]+$")) then
+        $id
+    else
+        let $division := config:division-holding($volume, $id)
+        return
+            if (empty($division) or $division = $id) then $id
+            else $division || "#" || $id
+};
+
+(:~
+ : The id of the division page an element of a volume is rendered on: its
+ : file's frus-division-id, or for an attachment, which is rendered inside
+ : its parent document, the parent's. Empty when the volume has no element
+ : with that id, or it sits in a file that is no division (the volume root).
+ :)
+declare %private function config:division-holding($volume as xs:string, $id as xs:string) as xs:string? {
+    let $collection := $config:data-default || "/" || $volume
+    let $element :=
+        if (xmldb:collection-available($collection)) then head(collection($collection)/id($id)) else ()
+    let $header := root($element)/tei:TEI/tei:teiHeader
+    let $parent := head($header//tei:relatedItem[@type = "attachment-source"]/@target)
+    return
+        if (exists($parent)) then replace($parent, "\.xml$", "")
+        else head($header//tei:bibl[@type = "frus-division-id"])[. != ""]/string()
 };
 
 (:~
