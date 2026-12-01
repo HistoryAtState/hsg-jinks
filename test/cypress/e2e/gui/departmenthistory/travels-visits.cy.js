@@ -25,12 +25,12 @@ describe("travels: browse by president/secretary, and by destination", () => {
         cy.get("main h1").should("contain.text", "Belgium");
         cy.get("table thead th").should("contain.text", "Name");
         cy.get("table thead th").should("not.contain.text", "Country");
-        cy.get(".usa-alert--warning").should("exist");
+        cy.get(".usa-alert--error").should("exist");
     });
 
     it("a past administration's own listing does not carry the hiatus notice", () => {
         cy.visit("departmenthistory/travels/president/nixon-richard-m");
-        cy.get(".usa-alert--warning").should("not.exist");
+        cy.get(".usa-alert").should("not.exist");
     });
 
     it("secretary index > secretary > trip table", () => {
