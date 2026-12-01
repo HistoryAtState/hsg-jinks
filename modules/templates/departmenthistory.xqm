@@ -1504,9 +1504,9 @@ declare function dh:visits-table($visits as element(visit)*, $suppressFrom as xs
 
 declare function dh:visits-listing-title($key as xs:string) as xs:string {
     if (dh:visits-is-year($key)) then
-        "Visits By Foreign Leaders in " || $key
+        "Visits by Foreign Leaders in " || $key
     else
-        "Visits By Foreign Leaders of " || normalize-space(dh:visits-by-country($key)[last()]/from)
+        "Visits by Foreign Leaders of " || normalize-space(dh:visits-by-country($key)[last()]/from)
 };
 
 declare function dh:visits-listing-table($key as xs:string) as element(table) {

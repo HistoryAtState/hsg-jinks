@@ -25,6 +25,8 @@ describe("department history page headings", () => {
         ["departmenthistory/travels/president", "Travels Abroad of the President"],
         ["departmenthistory/travels/secretary", "Travels Abroad of the Secretary of State"],
         ["departmenthistory/visits", "Visits by Foreign Leaders"],
+        ["departmenthistory/visits/1990", "Visits by Foreign Leaders in 1990"],
+        ["departmenthistory/visits/albania", "Visits by Foreign Leaders of Albania"],
     ].forEach(([path, expected]) => {
         it(`/${path} is headed "${expected}"`, () => {
             cy.visit(path);

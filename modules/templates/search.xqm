@@ -622,7 +622,7 @@ declare %private function srch:render-hit($hit as element(), $match as map(*)) a
             case element(persName) return
                 $card(string-join(($hit/forename, $hit/surname, $hit/genName), " "), ())
             case element(visit) return
-                $card("Visits By Foreign Leaders: " || string-join($hit/visitor, ", "), ())
+                $card("Visits by Foreign Leaders: " || string-join($hit/visitor, ", "), ())
             case element(trips) return
                 let $expanded := util:expand($hit)
                 let $count := count($expanded//exist:match/ancestor::trip)
