@@ -16,7 +16,8 @@ xquery version "3.1";
  : draw on any of them (every section module imports hsg.xqm, and templates
  : may call any module listed in config.json), so a narrower date could miss a
  : change. A package date is the commit time in its repo.xml, which a release
- : build fills in; without one, the time repo.xml was stored, i.e. the install.
+ : build fills in. A package without one (a local, non-release build) adds no
+ : date: the time it was installed says nothing about its content.
  :)
 module namespace lm="https://history.state.gov/ns/site/hsg/last-modified";
 
@@ -97,12 +98,8 @@ declare function lm:site-last-modified() as xs:dateTime? {
 
 declare function lm:package-date($root as xs:string) as xs:dateTime? {
     if (doc-available($root || "/repo.xml")) then
-        let $commitTime := doc($root || "/repo.xml")/repo:meta/@commit-time[. castable as xs:integer]
-        return
-            if (exists($commitTime)) then
-                $lm:EPOCH + xs:dayTimeDuration("PT" || $commitTime || "S")
-            else
-                xmldb:last-modified($root, "repo.xml")
+        doc($root || "/repo.xml")/repo:meta/@commit-time[. castable as xs:integer]
+        ! ($lm:EPOCH + xs:dayTimeDuration("PT" || . || "S"))
     else
         ()
 };
