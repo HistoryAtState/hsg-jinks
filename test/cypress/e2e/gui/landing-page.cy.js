@@ -109,13 +109,14 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
       })
     })
 
-    it('gives every card a cover, a linked heading and a Read More button to the same page', () => {
+    it('gives every card a cover, a linked heading and a Read More button to the same page, and no date (OP#1552)', () => {
       withNews(() => {
         cy.get('.section-news .usa-card').should('exist').each(($card) => {
           cy.wrap($card).find('.usa-card__img img').should('have.attr', 'src').and('not.be.empty')
           cy.wrap($card).find('h3.usa-card__heading a').invoke('attr', 'href').then((href) => {
             expect(href).to.not.be.empty
             cy.wrap($card).find('a.hsg-news__more').should('have.attr', 'href', href).and('contain.text', 'Read More')
+            cy.wrap($card).find('.usa-card__footer').invoke('text').invoke('trim').should('eq', 'Read More')
           })
         })
       })

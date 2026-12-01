@@ -43,12 +43,3 @@ declare function hsg-landing:href($context as map(*), $link as xs:string) {
         $link
 };
 
-(:~ The topic's creation date for the card footer. :)
-declare function hsg-landing:date($topic as element(topic)) {
-    let $datetime := $topic/created-datetime[. castable as xs:dateTime]
-    return
-        if ($datetime) then
-            <span class="card-date">{format-dateTime(xs:dateTime($datetime), "[MNn] [D], [Y]")}</span>
-        else
-            ()
-};
