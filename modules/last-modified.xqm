@@ -11,7 +11,8 @@ xquery version "3.1";
  : the handler raises is answered without it.
  :
  : The date is the same for every page: the latest of the app's own package
- : date and the package dates of all data packages the app reads. A page can
+ : date, the package dates of all data packages the app reads and the
+ : editorial date ($lm:EDITORIAL_DATE_TIME). A page can
  : draw on any of them (every section module imports hsg.xqm, and templates
  : may call any module listed in config.json), so a narrower date could miss a
  : change. A package date is the commit time in its repo.xml, which a release
@@ -39,6 +40,11 @@ declare variable $lm:PAGE_APIS := (
 );
 
 declare variable $lm:EPOCH := xs:dateTime("1970-01-01T00:00:00Z");
+
+(: The editorial date: the earliest Last-Modified of every page, as hsg-shell's
+ : $config:EDITORIAL_DATE_TIME. Moving it forward makes caches refetch every
+ : page requested after it, e.g. once a site-wide change is published. :)
+declare variable $lm:EDITORIAL_DATE_TIME := xs:dateTime("2026-12-01T12:00:00Z");
 
 (: the key roaster reads a response map's headers from; roaster.xqm does not re-export it :)
 declare variable $lm:RESPONSE_HEADERS := xs:QName("router:RESPONSE_HEADERS");
@@ -68,11 +74,13 @@ declare function lm:is-page-route($operationId as xs:string) as xs:boolean {
 };
 
 (:~
- : The latest package date of the app and its data packages, to the second:
- : HTTP dates carry no fractions, so If-Modified-Since compares in seconds.
+ : The latest package date of the app and its data packages, but never
+ : before the editorial date, to the second: HTTP dates carry no fractions,
+ : so If-Modified-Since compares in seconds.
  :)
 declare function lm:site-last-modified() as xs:dateTime? {
     let $dates := (
+        $lm:EDITORIAL_DATE_TIME,
         lm:package-date($config:app-root),
         for $package in $lm:PACKAGES
         return lm:package-date("/db/apps/" || $package)
