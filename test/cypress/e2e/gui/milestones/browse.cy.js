@@ -20,8 +20,8 @@ describe("Milestones section landing page", () => {
         // 19 eras plus the "All" entry (folded in from the reference site's
         // separate aside#sections, per the departmenthistory sidebar.html
         // precedent).
-        cy.get("nav[aria-label='Side navigation'] .usa-sidenav__item").should("have.length", 20);
-        cy.get("nav[aria-label='Side navigation']").contains("a", "All").should("have.attr", "href").and("match", /\/milestones\/all$/);
+        cy.get("nav[aria-labelledby='milestones-toc-heading'] .usa-sidenav__item").should("have.length", 20);
+        cy.get("nav[aria-labelledby='milestones-toc-heading']").contains("a", "All").should("have.attr", "href").and("match", /\/milestones\/all$/);
     });
 
     it("links to the all-milestones listing", () => {
@@ -34,7 +34,7 @@ describe("Milestones section landing page", () => {
 describe("Browsing an era from the landing page", () => {
     it("index > era (via sidebar) > article, with prev/next moving within the era", () => {
         cy.visit("milestones");
-        cy.get("nav[aria-label='Side navigation']").contains("a", "1914–1920").click();
+        cy.get("nav[aria-labelledby='milestones-toc-heading']").contains("a", "1914–1920").click();
         cy.location("pathname").should("match", /milestones\/1914-1920$/);
         cy.get(".usa-alert--error").should("contain.text", "the full notice");
         cy.get("main .usa-sidenav__item, main ul li").should("exist");
@@ -55,7 +55,7 @@ describe("Browsing an era from the landing page", () => {
 
     it("highlights the current article in the era TOC sidebar", () => {
         cy.visit("milestones/1914-1920/haiti");
-        cy.get("nav[aria-label='Side navigation'] .usa-current").should("contain.text", "U.S. Invasion and Occupation of Haiti");
+        cy.get("nav[aria-labelledby='milestones-toc-heading'] .usa-current").should("contain.text", "U.S. Invasion and Occupation of Haiti");
     });
 
     it("breadcrumb moves back up through era to the section landing", () => {
