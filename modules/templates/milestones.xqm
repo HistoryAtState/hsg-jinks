@@ -108,11 +108,11 @@ declare function ms:eras() as map(*)* {
  : show" convention departmenthistory's own sidebar.html already
  : established (see its own doc comment on `aside#sections`).
  :)
-declare function ms:era-sidebar($context as map(*)) as element(nav) {
+declare function ms:era-sidebar($context as map(*)) as element()+ {
     let $current := $context?request?parameters?eraId
-    return
-        <nav aria-label="Side navigation" class="toc">
-            <h2><pb-i18n key="milestones.title">Milestones</pb-i18n></h2>
+    return (
+        ms:sidebar-heading(),
+        <nav aria-labelledby="milestones-toc-heading" class="toc">
             <ul class="usa-sidenav">
             {
                 for $era in ms:eras()
@@ -131,6 +131,7 @@ declare function ms:era-sidebar($context as map(*)) as element(nav) {
             }
             </ul>
         </nav>
+    )
 };
 
 declare function ms:era-select($context as map(*)) as element(select) {
@@ -217,13 +218,23 @@ declare function ms:article-trail($context as map(*)) as map(*)+ {
     ))
 };
 
-declare function ms:article-sidebar($context as map(*)) as element(nav) {
+declare function ms:article-sidebar($context as map(*)) as element()+ {
     let $article := ms:current-article($context)
-    return
-        <nav aria-label="Side navigation" class="toc">
-            <h2><pb-i18n key="document.contents">Contents</pb-i18n></h2>
+    return (
+        ms:sidebar-heading(),
+        <nav aria-labelledby="milestones-toc-heading" class="toc">
             {ms:era-toc($context, $article?doc, $article?eraId, $article?division/@xml:id/string())}
         </nav>
+    )
+};
+
+(:~
+ : The headline above the left sidebar's panel on every Milestones page
+ : (OP#1570), as above a FRUS volume's table of contents (OP#1559): in the
+ : sidebar title style, naming the navigation below it.
+ :)
+declare %private function ms:sidebar-heading() as element(h2) {
+    <h2 class="hsg-frus__sidebar-title" id="milestones-toc-heading">Contents</h2>
 };
 
 (:~

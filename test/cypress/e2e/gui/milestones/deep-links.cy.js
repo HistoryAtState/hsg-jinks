@@ -15,14 +15,14 @@ describe("Direct arrival at an era or article page", () => {
     it("lands fully oriented on a valid article, with no prior browsing", () => {
         cy.visit("milestones/1914-1920/haiti");
         cy.get("nav[aria-label='breadcrumb']").should("contain.text", "U.S. Invasion and Occupation of Haiti");
-        cy.get("nav[aria-label='Side navigation'] .usa-current").should("exist");
+        cy.get("nav[aria-labelledby='milestones-toc-heading'] .usa-current").should("exist");
         cy.get(".usa-alert--error").should("exist");
     });
 
     it("the foreword front-matter div is reachable as an ordinary deep link", () => {
         cy.visit("milestones/1914-1920/foreword");
         cy.get("main h1").should("contain.text", "World War One and Wilsonian Diplomacy");
-        cy.get("nav[aria-label='Side navigation'] .usa-current").should("exist");
+        cy.get("nav[aria-labelledby='milestones-toc-heading'] .usa-current").should("exist");
     });
 });
 
