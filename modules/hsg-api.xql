@@ -365,7 +365,7 @@ declare variable $hsgapi:LISTING-DIVISION-TYPES := ("chapter", "chapter-pending"
  : (OP#1337 review): a partially-published volume serves ALL its division
  : pages, pending ones included (frus1977-80v27's pending chapters are
  : listed, marked and clickable on the reference); only a volume with no
- : published content at all (frus1981-88v16, 'being-cleared') 404s its
+ : published content at all ('being-cleared') 404s its
  : interior. A missing status fails closed, like hsg-shell.
  :)
 declare %private function hsgapi:volume-published($publicationId as xs:string) as xs:boolean {
