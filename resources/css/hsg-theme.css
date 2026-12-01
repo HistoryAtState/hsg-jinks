@@ -2244,17 +2244,10 @@ table.usa-table :is(td, th) {
     color: var(--uswds-color-text);
 }
 
+/* The cards show no date (OP#1552): Read More alone, at the right. */
 .hsg-news .usa-card__footer {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--uswds-space-1);
-}
-
-.hsg-news .card-date {
-    font-family: var(--jinks-heading-font-family);
-    font-size: 0.875rem;
-    white-space: nowrap;
+    justify-content: flex-end;
 }
 
 .hsg-news .hsg-news__more {
