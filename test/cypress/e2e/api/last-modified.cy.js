@@ -56,6 +56,15 @@ describe("Last-Modified and 304 Not Modified", () => {
         });
     });
 
+    // The editorial date ($lm:EDITORIAL_DATE_TIME) is the earliest
+    // Last-Modified of every page: newer package dates still win.
+    it("never dates a page before the editorial date", () => {
+        get("/about").then((response) => {
+            expect(Date.parse(response.headers["last-modified"]))
+                .to.be.at.least(Date.parse("2026-12-01T12:00:00Z"));
+        });
+    });
+
     it("ignores an unparseable If-Modified-Since", () => {
         get("/about", { "If-Modified-Since": "yesterday" }).then((response) => {
             expect(response.status).to.eq(200);
