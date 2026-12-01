@@ -2,11 +2,11 @@
 <div class="usa-navbar">
         [% if $theme?logo?image %]
         <div class="usa-logo">
-            <a class="usa-logo__text" href="[[ head(($context?defaults?site-root, $context-path)) ]]"><img class="usa-logo__img" src="[[ head(($context?defaults?site-root, $context-path)) ]]/resources/css/[[ $theme?logo?image ]]" alt="[[ $context?description ]]"/></a>
+            <a class="usa-logo__text" href="[[ head(($context?defaults?site-root, $context-path)) ]]/"><img class="usa-logo__img" src="[[ head(($context?defaults?site-root, $context-path)) ]]/resources/css/[[ $theme?logo?image ]]" alt="[[ $context?description ]]"/></a>
         </div>
         [% else %]
         <div class="usa-logo">
-            <a class="usa-logo__text" href="[[ head(($context?defaults?site-root, $context-path)) ]]">[[ $context?description ]]</a>
+            <a class="usa-logo__text" href="[[ head(($context?defaults?site-root, $context-path)) ]]/">[[ $context?description ]]</a>
         </div>
         [% endif %]
         <button type="button" class="usa-menu-btn">Menu</button>
