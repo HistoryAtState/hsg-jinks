@@ -1813,9 +1813,8 @@ declare %private function hsg:nav-target($base as xs:string, $rel as xs:string?)
 };
 
 (:~ Resolve a "../a/b.xml"-style relative path against a base collection path,
- : returning the absolute database path. Used to follow relatedItem targets;
- : public because hsgapi:docs-on-page resolves attachment-source targets the
- : same way (OP#1335). :)
+ : returning the absolute database path. Used to follow relatedItem targets
+ : (fn:resolve-uri raises FORG0002 on a database path). :)
 declare function hsg:resolve-relative($base as xs:string, $rel as xs:string) as xs:string {
     let $baseParts := tokenize($base, '/')[. != '']
     let $relParts := tokenize($rel, '/')[. != '']
@@ -1825,6 +1824,41 @@ declare function hsg:resolve-relative($base as xs:string, $rel as xs:string) as 
             else ($acc, $part)
         })
     return '/' || string-join($combined, '/')
+};
+
+(:~
+ : Whether a node sits in an attachment's file. Attachments, and only
+ : they, carry a relatedItem type="attachment-source" pointing at the file
+ : they are attached to; frus-attachment-label is empty on most of them, so
+ : it cannot tell. An attachment has no page of its own: it is rendered
+ : inside its document. Public for hsgapi:is-attachment and search results.
+ :)
+declare function hsg:is-attachment($node as node()?) as xs:boolean {
+    exists(root($node)/tei:TEI/tei:teiHeader//tei:relatedItem[@type = 'attachment-source'])
+};
+
+(:~
+ : The file whose page renders a division file: the file itself, or for an
+ : attachment the document it belongs to, followed up through nested
+ : attachments (d161-a4-a1-a1 to d161-a4-a1 to d161-a4 to d161). Empty when
+ : an attachment-source target does not resolve. Public for
+ : hsgapi:docs-on-page (OP#1335) and search results.
+ :)
+declare function hsg:attachment-owner($tei as element(tei:TEI)?) as element(tei:TEI)? {
+    hsg:attachment-owner($tei, 20)
+};
+
+(:~ hsg:attachment-owner with a bound on the nesting depth, in case the
+ : attachment-source chain loops. :)
+declare %private function hsg:attachment-owner($tei as element(tei:TEI)?, $depth as xs:integer) as element(tei:TEI)? {
+    let $target := head($tei/tei:teiHeader//tei:relatedItem[@type = 'attachment-source']/@target)
+    return
+        if (empty($target)) then
+            $tei
+        else if ($depth le 0) then
+            ()
+        else
+            hsg:attachment-owner(doc(hsg:resolve-relative(util:collection-name($tei), $target))/tei:TEI, $depth - 1)
 };
 
 (:~

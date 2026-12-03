@@ -545,6 +545,27 @@ declare %private function srch:frus-title($doc as element(tei:div)) as xs:string
             $headingString
 };
 
+(:~
+ : Link of a FRUS division hit. The indexed hsg-url is the division's own
+ : URL, but an attachment has no page of its own (hsgapi:is-attachment): it
+ : is rendered as a section of its document, so the link goes to that
+ : document's page with the hit's id as the fragment, through any nested
+ : attachments. Keyword and vector hits both come through here.
+ :)
+declare %private function srch:frus-href($hit as element(tei:div), $indexed as xs:string?) as xs:string? {
+    if (hsg:is-attachment($hit)) then
+        let $owner := hsg:attachment-owner(root($hit)/tei:TEI)
+        let $volume := normalize-space(head($owner//tei:bibl[@type = 'frus-volume-id']))
+        let $document := normalize-space(head($owner//tei:bibl[@type = 'frus-division-id']))
+        return
+            if ($volume ne "" and $document ne "") then
+                "/historicaldocuments/" || $volume || "/" || $document || "#" || $hit/@xml:id
+            else
+                $indexed
+    else
+        $indexed
+};
+
 (:~ One label/value row of a result card's metadata list. :)
 declare %private function srch:meta-row($label as xs:string, $value as item()*) as element()+ {
     <dt>{$label}</dt>,
@@ -634,7 +655,7 @@ declare %private function srch:render-hit($hit as element(), $match as map(*)) a
                 return $card("Travels: " || string-join($hit/trip[1]/name, ", "), srch:meta-row("Matching Trips", $count))
             case element(tei:div) return
                 if (ft:field($hit, "hsg-publication") = "frus" or starts-with(base-uri($hit), $srch:FRUS_COL)) then
-                    map:merge((map { "title": srch:frus-title($hit), "href": $href }, srch:frus-card($hit, $match)))
+                    map:merge((map { "title": srch:frus-title($hit), "href": srch:frus-href($hit, $href) }, srch:frus-card($hit, $match)))
                 else
                     $card(
                         normalize-space(string-join(($hit/tei:head)[1]//text()[not(./ancestor::tei:note)])),

@@ -442,19 +442,14 @@ declare %private function hsgapi:view-facsimile($request as map(*), $publication
  : of a document starting exactly at the top of the next page.)
  :
  : Attachments carry the pbs of the pages inside them but have no page of
- : their own (see hsgapi:is-attachment), so they resolve to their parent
- : document. Returned newest-print-order first, i.e. by document number.
+ : their own (see hsgapi:is-attachment), so they resolve to the document
+ : they belong to, through any nested attachments (hsg:attachment-owner).
+ : Returned newest-print-order first, i.e. by document number.
  :)
 declare %private function hsgapi:docs-on-page($volume-collection as xs:string, $facs as xs:string) as array(*) {
     let $entries :=
         for $tei in collection($volume-collection)/tei:TEI[descendant::tei:pb[@facs = $facs]]
-        let $owner :=
-            if (hsgapi:is-attachment($tei)) then
-                let $target := ($tei//tei:relatedItem[@type = 'attachment-source']/@target)[1]
-                let $path := hsg:resolve-relative(util:collection-name(root($tei)), $target)
-                return doc($path)/tei:TEI
-            else
-                $tei
+        let $owner := hsg:attachment-owner($tei)
         let $type := normalize-space(($owner//tei:bibl[@type = 'frus-division-type'])[1])
         where starts-with($type, 'document')
         let $id := normalize-space(($owner//tei:bibl[@type = 'frus-division-id'])[1])
@@ -506,13 +501,14 @@ declare function hsgapi:is-exact-division($doc as node()*, $divisionId as xs:str
 };
 
 (:~
- : An attachment is encoded with a non-empty frus-attachment-label. Its number
- : is read from frus-division-n like any document's ("185.1" for d185's first
- : attachment).
+ : An attachment is recognized by its attachment-source relatedItem (see
+ : hsg:is-attachment), not by its frus-attachment-label, which most
+ : attachments leave empty: checking the label served those as pages of
+ : their own. Its number is read from frus-division-n like any document's
+ : ("185.1" for d185's first attachment).
  :)
 declare function hsgapi:is-attachment($doc as node()?) as xs:boolean {
-    exists($doc) and
-    normalize-space(root($doc)//tei:bibl[@type='frus-attachment-label']) != ''
+    exists($doc) and hsg:is-attachment($doc)
 };
 
 declare function hsgapi:attachment-parent($doc as node()?) as xs:string {
