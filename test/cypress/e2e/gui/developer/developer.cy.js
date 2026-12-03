@@ -43,7 +43,8 @@ describe("Ebook Catalog API documentation page", () => {
     it("breadcrumb links back to the Developer Resources landing page", () => {
         cy.visit("developer/catalog");
         cy.get("nav[aria-label='breadcrumb']").first().within(() => {
-            cy.contains("a", "Developer Resources").click();
+            cy.contains("li[aria-current='page']", /^\s*Catalog\s*$/).should("exist");
+            cy.contains("a", /^\s*Developer\s*$/).click();
         });
         cy.location("pathname").should("match", /\/developer$/);
     });

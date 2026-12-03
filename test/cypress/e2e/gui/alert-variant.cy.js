@@ -6,7 +6,7 @@ describe("warning boxes", () => {
         "milestones",
         "departmenthistory/people/principals-chiefs",
         "departmenthistory/travels/president",
-        "about/content-warning",
+        // about/content-warning is a plain paragraph, as in production
     ].forEach((path) => {
         it(`/${path} shows its notice in the red variant`, () => {
             cy.visit(path);

@@ -42,7 +42,7 @@ describe("tags section landing and full taxonomy", () => {
 
     it("/tags/all renders the whole taxonomy as one nested list, every entry linking to its own tag page", () => {
         cy.visit("tags/all");
-        cy.get("main h1").should("contain.text", "Full Taxonomy");
+        cy.get("main h1").should("have.text", "All Tags");
         // Data-derived count (the taxonomy package can grow) -- lower bound only.
         cy.get("main li").should("have.length.at.least", 500);
         cy.contains("main a", "Reagan, Ronald").should("have.attr", "href").and("match", /\/tags\/reagan-ronald$/);
@@ -54,7 +54,7 @@ describe("tags section landing and full taxonomy", () => {
         // The literal /tags/all route, not tagapi:view's browse template --
         // confirmed by the page title, not just the URL, since a
         // mis-routed request would still show a 200 at this same path.
-        cy.get("main h1").should("contain.text", "Full Taxonomy");
+        cy.get("main h1").should("have.text", "All Tags");
     });
 });
 
@@ -84,6 +84,10 @@ describe("tag browse page: direct hits, dig-deeper, and empty states", () => {
         cy.visit("tags/presidents");
         cy.get("main h1").should("contain.text", "Presidents");
         cy.contains("main p", "Please dig deeper");
+        // Production's sentence, counts computed live (data-derived, so only
+        // their presence is checked)
+        cy.contains("main p", "Please dig deeper").invoke("text").should("match",
+            /No resources have been specifically identified as \u201cPresidents,\u201d\s+but \d+ resources beneath this level in the taxonomy have been tagged\s+with \d+ distinct tags\./);
         // The drill-down's own count for reagan-ronald must equal the
         // number of resources actually listed on /tags/reagan-ronald
         // itself (#1178's own acceptance criterion).

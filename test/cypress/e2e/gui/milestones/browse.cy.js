@@ -12,7 +12,8 @@ describe("Milestones section landing page", () => {
     it("shows the full retirement notice and a data-driven era selector", () => {
         cy.visit("milestones");
         cy.get("main h1").should("contain.text", "Milestones in the History of U.S. Foreign Relations");
-        cy.get(".usa-alert--error").should("contain.text", "Why retire");
+        cy.get(".usa-alert--error").should("contain.text", "Why retire “Milestones”?");
+        cy.contains("main p", "“Milestones in the History of U.S. Foreign Relations” provides").should("exist");
         // Frozen/retired publication (see CLAUDE.md "Cypress assertions on
         // data-package counts"): exactly 19 eras is expected to stay stable,
         // unlike the actively-growing HistoryAtState/* packages.
@@ -60,7 +61,7 @@ describe("Browsing an era from the landing page", () => {
 
     it("breadcrumb moves back up through era to the section landing", () => {
         cy.visit("milestones/1914-1920/haiti");
-        cy.get("nav[aria-label='breadcrumb']").contains("a", "1914–1920").click();
+        cy.get("nav[aria-label='breadcrumb']").contains("a", "1914-1920").click();
         cy.location("pathname").should("match", /milestones\/1914-1920$/);
         cy.get("nav[aria-label='breadcrumb']").contains("a", "Milestones").click();
         cy.location("pathname").should("match", /milestones$/);

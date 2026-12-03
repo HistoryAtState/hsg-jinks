@@ -189,10 +189,13 @@ declare function ms:all-trail($context as map(*)) as map(*)+ {
     hsg:section-trail("milestones", (map { "label": "All" }))
 };
 
+(:~
+ : The era crumb is the era's id ("1750-1775", hyphenated), as production's
+ : breadcrumb-title for milestones uses the document id, not the TEI short
+ : title with its en dash. Same for ms:article-trail.
+ :)
 declare function ms:era-trail($context as map(*)) as map(*)+ {
-    let $eraId := $context?request?parameters?eraId
-    let $doc := ms:era-doc($eraId)
-    return hsg:section-trail("milestones", (map { "label": ms:era-short-title($doc) }))
+    hsg:section-trail("milestones", (map { "label": $context?request?parameters?eraId }))
 };
 
 (:~
@@ -213,7 +216,7 @@ declare %private function ms:current-article($context as map(*)) as map(*) {
 declare function ms:article-trail($context as map(*)) as map(*)+ {
     let $article := ms:current-article($context)
     return hsg:section-trail("milestones", (
-        map { "label": ms:era-short-title($article?doc), "href": "/milestones/" || $article?eraId },
+        map { "label": $article?eraId, "href": "/milestones/" || $article?eraId },
         map { "label": normalize-space($article?division/tei:head[1]) }
     ))
 };

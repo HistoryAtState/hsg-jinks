@@ -16,6 +16,10 @@
         }
     }
     ---
+    [% template! title %]
+    <title>Tags - Office of the Historian</title>
+    [% endtemplate %]
+
     [% template breadcrumb %]
     [[ hsg:breadcrumbs($context, hsg:section-trail("tags", (map{"label": tags:taxonomy-label($context?request?parameters?tagId)}))) ]]
     [% endtemplate %]

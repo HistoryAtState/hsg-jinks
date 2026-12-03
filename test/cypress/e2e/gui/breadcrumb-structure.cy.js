@@ -9,7 +9,9 @@ const PAGES = [
     // (volume, chapter, document, front matter), facsimile, frus-history,
     // serial set, quarterly release
     { path: "historicaldocuments", current: "Historical Documents" },
-    { path: "historicaldocuments/about-frus" },
+    { path: "historicaldocuments/about-frus", current: "About the Foreign Relations Series" },
+    { path: "historicaldocuments/other-electronic-resources", current: "Other Electronic Resources" },
+    { path: "historicaldocuments/pre-1861/serial-set", current: "U.S. foreign relations materials in the pre-1861 U.S. Congressional Serial Set" },
     { path: "historicaldocuments/frus1981-88v05" },
     { path: "historicaldocuments/frus1981-88v05/ch1" },
     { path: "historicaldocuments/frus1981-88v05/d57", current: "Document 57" },
@@ -20,7 +22,7 @@ const PAGES = [
     { path: "historicaldocuments/pre-1861/serial-set/browse", current: "Browse" },
     { path: "historicaldocuments/pre-1861/serial-set/browse?region=Africa", current: "Africa" },
     { path: "historicaldocuments/quarterly-releases/2017-q1", current: "2017 Quarter 1" },
-    { path: "about", current: "About Us" },
+    { path: "about", current: "About" },
     { path: "about/faq/what-is-frus" },
     { path: "conferences/2010-southeast-asia/photos" },
     { path: "countries", current: "Countries" },
@@ -29,13 +31,15 @@ const PAGES = [
     { path: "departmenthistory/people/madison-james", current: "James Madison" },
     { path: "departmenthistory/short-history/foundations" },
     { path: "departmenthistory/travels/president/belgium", current: "Belgium" },
-    { path: "developer/catalog", current: "Ebook Catalog API" },
+    { path: "developer", current: "Developer" },
+    { path: "developer/catalog", current: "Catalog" },
     { path: "education/modules/documents-intro" },
+    { path: "milestones/1750-1775", current: "1750-1775" },
     { path: "milestones/1914-1920/haiti" },
     { path: "open/frus-latest" },
     { path: "search", current: "Search" },
     { path: "search/tips", current: "Tips" },
-    { path: "tags/all", current: "Full Taxonomy" },
+    { path: "tags/all", current: "All Tags" },
 ];
 
 describe("breadcrumb structure", () => {

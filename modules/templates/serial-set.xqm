@@ -172,7 +172,7 @@ declare function sset:browse-trail($context as map(*)) as map(*)+ {
     let $subject := $context?request?parameters?subject
     return hsg:section-trail("historicaldocuments", (
         hsg:crumb-i18n("menu.pre-1861", "Pre-1861 U.S. foreign relations materials", "/historicaldocuments/pre-1861"),
-        hsg:crumb-i18n("menu.serial-set", "U.S. Congressional Serial Set", "/historicaldocuments/pre-1861/serial-set"),
+        hsg:crumb-i18n("breadcrumb.serial-set", "U.S. foreign relations materials in the pre-1861 U.S. Congressional Serial Set", "/historicaldocuments/pre-1861/serial-set"),
         $region ! hsg:crumb(., $sset:browse-path || "?region=" || encode-for-uri(.)),
         $subject ! hsg:crumb(., ()),
         if (empty(($region, $subject))) then hsg:crumb("Browse", ()) else ()

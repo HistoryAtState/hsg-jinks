@@ -21,6 +21,10 @@
        Events section only when any event is still to come, then Recent
        Events, each event's stored full-description fragment rendered as-is
        (fh:events). #]
+    [% template! title %]
+    <title>Recent Events - Office of the Historian</title>
+    [% endtemplate %]
+
     [% template breadcrumb %]
     [[ hsg:breadcrumbs($context, hsg:section-trail("historicaldocuments", (hsg:crumb-i18n("menu.frus-history", "History of the Foreign Relations Series", "/historicaldocuments/frus-history"), hsg:crumb("Events", ())))) ]]
     [% endtemplate %]

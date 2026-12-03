@@ -168,7 +168,7 @@ describe("FAQ: accordion landing, section, prev/next, exact-division guard", () 
     it("breadcrumb links back through the FAQ TOC", () => {
         cy.visit("about/faq/what-is-frus");
         cy.get("nav[aria-label='breadcrumb']").first().within(() => {
-            cy.contains("a", "About Us");
+            cy.contains("a", /^\s*About\s*$/);
             cy.contains("li", "Where can I find information");
         });
         cy.get("nav[aria-label='breadcrumb']").first().contains("a", "Frequently Asked Questions").click();
@@ -188,7 +188,10 @@ describe("FAQ: accordion landing, section, prev/next, exact-division guard", () 
 describe("HAC: TOC, nested meeting-notes subchapters, video embed, exact-division guard", () => {
     it("TOC lists top-level sections plus a Meeting Notes chapter", () => {
         cy.visit("about/hac");
-        cy.get("main h1").should("contain.text", "Historical Advisory Committee");
+        // The TEI title, as production heads the page; the page title and
+        // breadcrumb keep the short "Historical Advisory Committee".
+        cy.get("main h1").should("have.text", "Advisory Committee on Historical Diplomatic Documentation");
+        cy.get("nav[aria-label='breadcrumb'] li[aria-current='page']").should("contain.text", "Historical Advisory Committee");
         cy.contains(".usa-sidenav a", "Members").should("have.attr", "href").and("match", /\/about\/hac\/members$/);
         cy.contains(".usa-sidenav a", "Meeting Notes").should("exist");
     });
@@ -244,7 +247,9 @@ describe("Static pages: contact-us, the-historian, reports, content-warning", ()
     it("Content Warning page shows the notice", () => {
         cy.visit("about/content-warning");
         cy.get("main h1").should("contain.text", "Content Warning");
-        cy.get(".usa-alert").should("exist");
+        // A plain paragraph, as in production, not an alert box.
+        cy.get("main .usa-alert").should("not.exist");
+        cy.contains("main p", "may contain offensive language").should("exist");
     });
 });
 

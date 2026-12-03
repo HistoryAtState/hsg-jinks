@@ -74,11 +74,11 @@ declare variable $hsg:BREADCRUMB-HOME := true();
  : i18n key render as plain text, as they always have.
  :)
 declare variable $hsg:SECTION-CRUMBS := map {
-    "about": map { "i18n": "breadcrumb.about", "label": "About Us" },
+    "about": map { "i18n": "breadcrumb.about", "label": "About" },
     "conferences": map { "i18n": "breadcrumb.conferences", "label": "Conferences" },
     "countries": map { "i18n": "breadcrumb.countries", "label": "Countries" },
     "departmenthistory": map { "i18n": "breadcrumb.departmenthistory", "label": "Department History" },
-    "developer": map { "i18n": "breadcrumb.developer", "label": "Developer Resources" },
+    "developer": map { "i18n": "breadcrumb.developer", "label": "Developer" },
     "education": map { "label": "Education" },
     "historicaldocuments": map { "i18n": "breadcrumb.historicaldocuments", "label": "Historical Documents" },
     "milestones": map { "i18n": "milestones.title", "label": "Milestones" },
@@ -132,7 +132,9 @@ declare function hsg:i18n-text($key as xs:string, $fallback as xs:string?) as xs
  : inserts as HTML, so the translation may carry markup (the italic Foreign
  : Relations; pb-i18n renders text only, tei-publisher-components#406).
  : data-i18n has no fallback, it shows a missing key as is, so any other key
- : stays pb-i18n, which shows the English label.
+ : stays pb-i18n, which shows the English label. The span carries the
+ : English translation itself, so the page reads the same before the
+ : script runs (and to clients that run none).
  :)
 declare function hsg:crumb-i18n($key as xs:string, $label as xs:string?, $href as xs:string?) as map(*) {
     let $translation := fold-left(tokenize($key, '\.'), $hsg:i18n, function($maybe-translation-map, $next) {
@@ -142,7 +144,7 @@ declare function hsg:crumb-i18n($key as xs:string, $label as xs:string?, $href a
         if (empty($translation)) then
             <pb-i18n key="{$key}">{$label}</pb-i18n>
         else
-            <span data-i18n="{$key}">{$label}</span>
+            <span data-i18n="{$key}">{hsg:i18n($key, $label)}</span>
     return
         hsg:crumb($element, $href)
 };

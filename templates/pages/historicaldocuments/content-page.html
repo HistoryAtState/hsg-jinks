@@ -17,7 +17,9 @@
     }
     ---
     [% template! title %]
-    <title>[[ normalize-space(string-join(((if ($context?page-id = 'about-frus') then 'About the Foreign Relations Series - Historical Documents' else hsg:content-title($context, $context?page-id)) || ' - Office of the Historian') ! string(.), ' ')) ]]</title>
+    [# Production adds the section to the title of About FRUS and Pre-1861
+       only; Citing FRUS and Other Electronic Resources go without it. #]
+    <title>[[ normalize-space(string-join(((if ($context?page-id = 'about-frus') then 'About the Foreign Relations Series' else hsg:content-title($context, $context?page-id)) || (if ($context?page-id = ('about-frus', 'pre-1861')) then ' - Historical Documents' else '') || ' - Office of the Historian') ! string(.), ' ')) ]]</title>
     [% endtemplate %]
 
     [% template breadcrumb %]

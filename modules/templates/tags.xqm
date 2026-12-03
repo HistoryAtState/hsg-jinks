@@ -287,13 +287,18 @@ declare function tags:show-tag($context as map(*)) as element(div) {
                         else ()
                     )
                 else if (exists($children[?count gt 0])) then
-                    (
-                        <p>No resources have been specifically identified as "{$entry/tei:catDesc/tei:term/string()}",
-                        but resources beneath this level in the taxonomy have been tagged. Please dig deeper:</p>,
+                    (: Production's sentence, with its counts computed live:
+                       the resources tagged beneath this entry and the
+                       distinct tags they carry (hsg-shell tags:show-tag). :)
+                    let $below := $terms[. = $entry//tei:category/@xml:id]
+                    return (
+                        <p>No resources have been specifically identified as &#x201C;{$entry/tei:catDesc/tei:term/string()},&#x201D;
+                        but {count($below/root(.)/tei:TEI)} resources beneath this level in the taxonomy have been tagged
+                        with {count(distinct-values($below))} distinct tags. Please dig deeper:</p>,
                         tags:drill-down-html($children, (), $context)
                     )
                 else
-                    <p>No resources have been tagged "{$entry/tei:catDesc/tei:term/string()}".</p>
+                    <p>No resources have been tagged {$entry/tei:catDesc/tei:term/string()}.</p>
             }
         </div>
 };

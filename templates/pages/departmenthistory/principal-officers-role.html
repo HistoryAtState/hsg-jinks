@@ -16,6 +16,10 @@
         }
     }
     ---
+    [% template! title %]
+    <title>[[ dh:principal-officers-role-title($context) ]] - Principal Officers - People - Department History - Office of the Historian</title>
+    [% endtemplate %]
+
     [% template breadcrumb %]
     [[ hsg:breadcrumbs($context, dh:principal-officers-trail($context)) ]]
     [% endtemplate %]

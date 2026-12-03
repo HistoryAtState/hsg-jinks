@@ -64,6 +64,14 @@ describe("curriculum modules listing", { testIsolation: false }, () => {
             .and("have.class", "usa-current");
     });
 
+    it("heads each module with its introduction's TEI short title, as production does", () => {
+        cy.contains(".usa-collection__heading a", /^\s*A Journey Shared\s*$/).should("exist");
+        cy.contains(".usa-collection__heading a", /^\s*Terrorism: A War Without Borders\s*$/).should("exist");
+        cy.contains(".usa-collection__heading a", "Diplomacy and the Threat to our Health and Environment").should("exist");
+        // the sidebar keeps the module record's longer title, as production's does
+        cy.contains("aside h3 + ul.usa-sidenav a", "A Journey Shared: The United States and China").should("exist");
+    });
+
     it("sidebar module order matches the main listing order (#1169 ordering-bug regression)", () => {
         cy.get(".usa-collection__heading a").then(($links) => {
             const listingOrder = [...$links].map((a) => a.getAttribute("href"));

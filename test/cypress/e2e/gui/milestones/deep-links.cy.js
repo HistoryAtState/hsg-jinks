@@ -7,7 +7,7 @@
 describe("Direct arrival at an era or article page", () => {
     it("lands fully oriented on a valid era, with no prior browsing", () => {
         cy.visit("milestones/1914-1920");
-        cy.get("nav[aria-label='breadcrumb']").should("contain.text", "1914–1920");
+        cy.get("nav[aria-label='breadcrumb']").should("contain.text", "1914-1920");
         cy.get(".usa-alert--error").should("exist");
         cy.contains("a", "U.S. Invasion and Occupation of Haiti").should("exist");
     });

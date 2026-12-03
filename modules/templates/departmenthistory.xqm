@@ -965,7 +965,7 @@ declare function dh:principal-officers-role-content($context as map(*)) as eleme
 
 declare function dh:principal-officers-trail($context as map(*)) as map(*)+ {
     let $roleId := $context?request?parameters?roleId
-    let $trail := (map { "label": "People", "href": "/departmenthistory/people" }, map { "label": "Principal Officers", "href": "/departmenthistory/people/principalofficers" })
+    let $trail := (map { "label": "People", "href": "/departmenthistory/people" }, map { "label": "Principal Officers By Title", "href": "/departmenthistory/people/principalofficers" })
     return
         if (empty($roleId)) then
             hsg:section-trail("departmenthistory", $trail)
@@ -1069,6 +1069,20 @@ declare function dh:chief-role-label($roleTitleId as xs:string) as xs:string {
  : contemporary-territory-id is only shown when it differs from the
  : mission's, flagging a historical-territory rename.
  :)
+(:~
+ : A POCOM date in words, as hsg-shell's app:date-to-english: "May 4,
+ : 1935" for a full date, "May 1935" for a year and month, anything else
+ : (a bare year, empty) as it is.
+ :)
+declare function dh:date-to-english($date as xs:string) as xs:string {
+    if ($date castable as xs:date) then
+        format-date(xs:date($date), '[MNn] [D], [Y0001]', 'en', (), 'US')
+    else if (matches($date, '^\d{4}-\d{2}$')) then
+        format-date(xs:date($date || '-01'), '[MNn] [Y0001]', 'en', (), 'US')
+    else
+        $date
+};
+
 declare function dh:mission-chiefs-list($context as map(*), $chiefsAndNotes as element()*, $currentTerritoryId as xs:string?) as element(ul) {
     <ul class="usa-collection">
     {
@@ -1080,6 +1094,16 @@ declare function dh:mission-chiefs-list($context as map(*), $chiefsAndNotes as e
                 let $position-label := dh:chief-role-label($chief/role-title-id)
                 let $start-date := ($chief/started/date, $chief/arrived/date, $chief/appointed/date)[normalize-space(.) != ''][1]
                 let $end-date := normalize-space($chief/ended/date)
+                let $dates :=
+                    if (exists($currentTerritoryId)) then
+                        (: country missions: full dates, as hsg-shell's
+                           pocom:chiefs-by-country-id writes them; an open
+                           end leaves the dash :)
+                        let $start-english := dh:date-to-english(normalize-space($start-date))
+                        let $end-english := dh:date-to-english($end-date)
+                        return if ($start-english = $end-english) then $start-english else $start-english || '&#8211;' || $end-english
+                    else
+                        substring(normalize-space($start-date), 1, 4) || '&#8211;' || (if ($end-date != '') then substring($end-date, 1, 4) else 'present')
                 let $contemporary-territory := normalize-space($chief/contemporary-territory-id)
                 let $territory-note :=
                     if ($contemporary-territory != '' and $contemporary-territory != $currentTerritoryId) then
@@ -1092,7 +1116,7 @@ declare function dh:mission-chiefs-list($context as map(*), $chiefsAndNotes as e
                                 <a href="{$context?context-path}/departmenthistory/people/{$chief/person-id}">{dh:person-name-birth-death($person)}</a>
                             </h3>
                             <p class="usa-collection__meta">
-                                {$position-label}{$territory-note}, {substring(normalize-space($start-date), 1, 4)}&#8211;{if ($end-date != '') then substring($end-date, 1, 4) else 'present'}
+                                {$position-label}{$territory-note}, {$dates}
                             </p>
                         </div>
                     </li>
@@ -1166,9 +1190,22 @@ declare function dh:chiefs-listing-content($context as map(*)) as element()+ {
         else
             let $mission := dh:chiefs-country-doc($id)
             return (
+                <h2>Chiefs of Mission</h2>,
                 dh:mission-chiefs-list($context, $mission/chiefs/*, $mission/territory-id/string()),
                 dh:mission-other-list($context, $mission/other-nominees/chief, "Other Nominees")
             )
+};
+
+(:~
+ : The page's h1: an organization's plural name, or "Chiefs of Mission for
+ : <Country>", as production heads them. The breadcrumb and <title> use
+ : the bare name (dh:chiefs-listing-title).
+ :)
+declare function dh:chiefs-listing-heading($context as map(*)) as xs:string {
+    if (exists(dh:chiefs-org-doc($context?request?parameters?roleOrCountryId))) then
+        dh:chiefs-listing-title($context)
+    else
+        "Chiefs of Mission for " || dh:chiefs-listing-title($context)
 };
 
 declare function dh:chiefs-listing-title($context as map(*)) as xs:string {
@@ -1576,6 +1613,7 @@ declare function dh:visits-listing-trail($context as map(*)) as map(*)+ {
     let $key := $context?request?parameters?countryOrYear
     return hsg:section-trail("departmenthistory", (
         map { "label": "Visits by Foreign Leaders", "href": "/departmenthistory/visits" },
-        map { "label": dh:visits-listing-title($key) }
+        (: the year or the country alone, as production's breadcrumb :)
+        map { "label": if (dh:visits-is-year($key)) then $key else normalize-space(dh:visits-by-country($key)[last()]/from) }
     ))
 };

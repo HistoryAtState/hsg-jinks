@@ -3,10 +3,7 @@
 // another spec already asserts the heading of are left out: buildings,
 // buildings/section2 and section3, short-history and its foundations and
 // origins chapters, and wwi.
-//
-// hsg-shell heads the Secretaries list "Biographies of the Secretaries of
-// State"; hsg-jinks keeps that only in the page <title> (page-titles.cy.js).
-// The shorter heading was accepted with OP#1318.
+
 
 const shouldBeHeaded = (expected) =>
     cy.get("main h1").filter(":visible").first().should(($h1) => {
@@ -21,7 +18,15 @@ describe("department history page headings", () => {
         ["departmenthistory/buildings/section1", "The Period of the Continental Congress"],
         ["departmenthistory/diplomatic-couriers", "U.S. Diplomatic Couriers"],
         ["departmenthistory/people/principals-chiefs", "Principal Officers and Chiefs of Mission"],
-        ["departmenthistory/people/secretaries", "Secretaries of State"],
+        ["departmenthistory/people/secretaries", "Biographies of the Secretaries of State"],
+        ["departmenthistory/people/by-name", "Principal Officers and Chiefs of Mission Alphabetical Listing"],
+        ["departmenthistory/people/by-name/a", "Principal Officers and Chiefs of Mission, by Name: A"],
+        ["departmenthistory/people/by-year", "Principal Officers and Chiefs of Mission Chronological Listing"],
+        ["departmenthistory/people/by-year/1800", "Principal Officers and Chiefs of Mission, by Year: 1800"],
+        ["departmenthistory/people/principalofficers", "Principal Officers By Title"],
+        ["departmenthistory/people/chiefsofmission/by-country", "Chiefs of Mission By Country"],
+        ["departmenthistory/people/chiefsofmission/by-organization", "Chiefs of Mission to International Organizations"],
+        ["departmenthistory/people/chiefsofmission/japan", "Chiefs of Mission for Japan"],
         ["departmenthistory/travels/president", "Travels Abroad of the President"],
         ["departmenthistory/travels/secretary", "Travels Abroad of the Secretary of State"],
         ["departmenthistory/visits", "Visits by Foreign Leaders"],

@@ -16,12 +16,16 @@
         }
     }
     ---
+    [% template! title %]
+    <title>[[ dh:chiefs-listing-title($context) ]] - Chiefs of Mission - People - Department History - Office of the Historian</title>
+    [% endtemplate %]
+
     [% template breadcrumb %]
     [[ hsg:breadcrumbs($context, dh:chiefs-listing-trail($context)) ]]
     [% endtemplate %]
 
     <div class="usa-prose">
-        <h1>[[ dh:chiefs-listing-title($context) ]]</h1>
+        <h1>[[ dh:chiefs-listing-heading($context) ]]</h1>
         [% include "templates/pages/departmenthistory/hiatus-notice.html" %]
         [[ dh:chiefs-listing-content($context) ]]
     </div>

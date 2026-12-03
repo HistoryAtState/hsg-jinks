@@ -27,19 +27,27 @@ declare function about:monograph-doc($publication as xs:string) as document-node
 };
 
 (:~
- : Display title per publication -- hardcoded, not read from the TEI
- : document's own titleStmt: hsg-shell's $config:PUBLICATIONS map carries its
- : own fixed "title" string per publication ("FAQ - About Us", "Historical
- : Advisory Committee - About Us") independent of the TEI, and the two do
- : genuinely differ here -- HAC's own titleStmt/title is the legal-document
- : name "Advisory Committee on Historical Diplomatic Documentation", not the
- : common name the reference site displays as the page heading.
+ : Short title per publication, for the page title and the breadcrumb:
+ : hardcoded, as hsg-shell's $config:PUBLICATIONS map carries its own fixed
+ : "title" string per publication ("FAQ - About Us", "Historical Advisory
+ : Committee - About Us") independent of the TEI.
  :)
 declare function about:monograph-title($publication as xs:string) as xs:string {
     switch ($publication)
         case "faq" return "Frequently Asked Questions"
         case "hac" return "Historical Advisory Committee"
         default return $publication
+};
+
+(:~
+ : The landing page's heading: the TEI document's complete title, as
+ : hsg-shell's pages:navigation-title shows it. For HAC that is "Advisory
+ : Committee on Historical Diplomatic Documentation", not the short title
+ : the page title and breadcrumb use.
+ :)
+declare function about:monograph-heading($publication as xs:string) as xs:string {
+    let $titles := about:monograph-doc($publication)/tei:TEI/tei:teiHeader/tei:fileDesc/tei:titleStmt/tei:title
+    return normalize-space(($titles[@type = 'complete'], $titles)[1])
 };
 
 (:~

@@ -25,8 +25,9 @@
     [% endtemplate %]
 
     <div class="usa-prose">
-        <h1>[[ $context?request?parameters?year ]]</h1>
+        <h1>Principal Officers and Chiefs of Mission, by Year: [[ $context?request?parameters?year ]]</h1>
         [% include "templates/pages/departmenthistory/hiatus-notice.html" %]
+        <p>Note: Career Foreign Service appointees are asterisked.</p>
         [[ dh:people-list($context, dh:people-active-in-year(xs:integer($context?request?parameters?year)), xs:integer($context?request?parameters?year)) ]]
         [[ dh:people-by-year-prev-next($context, xs:integer($context?request?parameters?year)) ]]
     </div>

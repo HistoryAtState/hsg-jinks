@@ -21,11 +21,11 @@
     [% endtemplate %]
 
     [% template breadcrumb %]
-    [[ hsg:breadcrumbs($context, hsg:section-trail("tags", (map{"label": "Full Taxonomy"}))) ]]
+    [[ hsg:breadcrumbs($context, hsg:section-trail("tags", (map{"label": "All Tags"}))) ]]
     [% endtemplate %]
 
     <div class="usa-prose">
-        <h1>Full Taxonomy</h1>
+        <h1>All Tags</h1>
         [[ tags:all-taxonomy-html($context) ]]
     </div>
 

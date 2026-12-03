@@ -37,11 +37,11 @@
 
     <div class="usa-prose">
         [% if $context?request?parameters?kind = 'country' %]
-        <h1>Chiefs of Mission, Listed Alphabetically by Country</h1>
+        <h1>Chiefs of Mission By Country</h1>
         [% include "templates/pages/departmenthistory/hiatus-notice.html" %]
         [[ dh:chiefs-by-country-list($context) ]]
         [% else %]
-        <h1>Chiefs of Mission, Listed by International Organization</h1>
+        <h1>Chiefs of Mission to International Organizations</h1>
         [% include "templates/pages/departmenthistory/hiatus-notice.html" %]
         [[ dh:chiefs-by-organization-list($context) ]]
         [% endif %]

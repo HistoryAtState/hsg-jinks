@@ -154,6 +154,9 @@ declare %private function edu:availability-text-detail($module as element(module
  : (modules/templates/departmenthistory.xqm). Teaser text is the first
  : paragraph of the module's own TEI introduction, joined by
  : tei-document-name (same join hsg-shell's edu:list-modules-full performed).
+ : The heading is the introduction's TEI short title, as production shows
+ : it; the sidebar keeps the module record's longer title, as production's
+ : sidebar does.
  :)
 declare function edu:list-modules-full($context as map(*)) as element(ul) {
     <ul class="usa-collection">
@@ -165,7 +168,7 @@ declare function edu:list-modules-full($context as map(*)) as element(ul) {
             <li class="usa-collection__item">
                 <div class="usa-collection__body">
                     <h3 class="usa-collection__heading">
-                        <a href="{$context?context-path}/education/modules/{$module/tei-document-name}">{$module/title/string()}</a>
+                        <a href="{$context?context-path}/education/modules/{$module/tei-document-name}">{normalize-space($intro//tei:title[@type = 'short'][1])}</a>
                     </h3>
                     {if ($teaser != '') then <p class="usa-collection__description">{$teaser}</p> else ()}
                     <p class="usa-collection__meta">
