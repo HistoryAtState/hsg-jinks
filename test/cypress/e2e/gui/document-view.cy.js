@@ -71,9 +71,9 @@ describe("document view", () => {
             // two strings are identical for all 694 volumes (titleStmt and
             // seriesStmt/title[@type='complete'] carry the same text), and the
             // reference site has no overline at all.
-            it("shows the volume title once, above the document", () => {
+            it("carries the volume title once, above the document, for print", () => {
                 cy.get("main .hsg-navigation-title")
-                    .should("be.visible")
+                    .should("exist")
                     .invoke("text")
                     .then((t) => t.replace(/\s+/g, " ").trim())
                     .should("eq", VOLUME_TITLE);

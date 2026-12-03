@@ -2435,3 +2435,15 @@ main {
         overflow-x: auto;
     }
 }
+
+/* The volume title above an interior page's content (.hsg-navigation-title
+   on chapters, documents and sections; .hsg-frus__overline on division
+   listings) is shown in print only. On screen the breadcrumb and the
+   left sidebar's Contents already name the volume, and the title was an
+   h2 before the page's h1. */
+@media screen {
+    .hsg-navigation-title,
+    .hsg-frus__overline {
+        display: none;
+    }
+}

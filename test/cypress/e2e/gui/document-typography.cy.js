@@ -1,6 +1,5 @@
 // Document page type and left sidebar (OP#1462, Figma node 4298:27011): the
-// volume title above the content is a small semi-bold overline in the
-// secondary blue, the division title a 28px semi-bold Merriweather (the
+// volume title above the content is shown in print only, the division title a 28px semi-bold Merriweather (the
 // variable cut from profile-theme-uswds, which has the 500 weight), and the
 // table of contents is the USWDS side navigation on white as the design kit
 // draws it (Figma node 4290:19930): no "Contents" headline, top-level entries
@@ -23,15 +22,8 @@ describe("document page typography", () => {
         });
     });
 
-    it("sets the volume title as a small semi-bold overline in the secondary blue", () => {
-        cy.get("main .hsg-navigation-title")
-            .should("have.css", "font-weight", "500")
-            .and("have.css", "color", "rgb(0, 129, 161)")
-            .and("have.css", "font-family")
-            .and("match", /^"?Merriweather Variable/);
-        cy.get("main .hsg-navigation-title")
-            .invoke("css", "font-size")
-            .then((size) => expect(parseFloat(size)).to.be.closeTo(15.7, 0.5));
+    it("shows the volume title in print only, not on screen", () => {
+        cy.get("main .hsg-navigation-title").should("exist").and("not.be.visible");
     });
 
     it("sets the division title at 28px, semi-bold", () => {

@@ -37,6 +37,10 @@ describe("print view of a document page", { testIsolation: false }, () => {
         });
     }
 
+    it("shows the volume title above the document", () => {
+        cy.get("main .hsg-navigation-title").should("be.visible");
+    });
+
     it("shows the navy logo", () => {
         cy.get(".page-header .usa-logo__img")
             .should("be.visible")
@@ -65,5 +69,10 @@ describe("screen view of a document page", () => {
         cy.visit("historicaldocuments/frus1981-88v05/d1");
         cy.get(".page-header").should("be.visible");
         cy.get(".hsg-frus__pager").should("be.visible");
+    });
+
+    it("leaves the volume title to the breadcrumb and Contents", () => {
+        cy.visit("historicaldocuments/frus1981-88v05/d1");
+        cy.get("main .hsg-navigation-title").should("exist").and("not.be.visible");
     });
 });
