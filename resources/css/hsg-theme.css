@@ -2447,3 +2447,19 @@ main {
         display: none;
     }
 }
+
+/* The main column and both sidebars start at the same height: the first
+   thing in each sits at the top of its column. Without this a FRUS
+   document's h1 and a volume landing's administration tags started 24px
+   low (their own top margins), sidebar headings about 20px low, and the
+   in-page navigation 16px low (its top padding). */
+.sticky-layout > :is(main, aside) > :first-child,
+.sticky-layout > :is(main, aside) > :first-child > :first-child,
+.sticky-layout > :is(main, aside) > :first-child > :first-child > :first-child,
+.hsg-frus__prose h1.tei-head:first-child {
+    margin-top: 0;
+}
+
+.sticky-layout > aside .usa-in-page-nav__nav {
+    padding-top: 0;
+}
