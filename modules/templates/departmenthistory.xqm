@@ -419,10 +419,10 @@ declare function dh:secretaries($context as map(*)) as element(ol) {
  :
  : Deliberately simplified against hsg-shell's pocom-html.xqm
  : (format-roles/format-role/sort-roles, ~250 lines): every role this person
- : held renders as its own chronological entry with a plain start-end year
- : range, rather than grouping concurrent appointments into one entry with an
- : auto-generated cross-accreditation summary, and country/org role dates use
- : a single started/ended range rather than the full
+ : held renders as its own entry, in the form production's by-name and
+ : by-year listings use (dh:person-roles), rather than grouping concurrent
+ : appointments into one entry with an auto-generated cross-accreditation
+ : summary, and role dates are a year range rather than the full
  : Appointed/Entry-on-Duty/Assumed-Charge/Presentation-of-Credentials/
  : Termination label set that varies by role class. Both are real gaps versus
  : the reference site, tracked here rather than silently matched -- fixing
@@ -456,42 +456,85 @@ declare %private function dh:territory-label($territoryId as xs:string) as xs:st
     )
 };
 
+declare variable $dh:GSH_TERRITORIES_COL := "/db/apps/gsh/data/territories";
+
 (:~
- : Every role a person held, across all three POCOM position collections,
- : in chronological order: one person-id lookup in each of the three
- : collections.
+ : Every role a person held, as production's by-name and by-year listings
+ : (hsg-shell's pocom:format-index) list them: every element in POCOM with
+ : this person-id, except concurrent-appointments, so other nominees and
+ : other appointees count too. Each map has the role's "title", its "years"
+ : (start and end year, either may be missing) and the "summary" shown
+ : beside the title.
+ :
+ : Ported from format-index as it is, not as its comments describe it:
+ : - title: the role-title-id's singular label, then ", " and the short
+ :   name of the contemporary territory, if any (gsh territories first,
+ :   countries-old as the fallback);
+ : - start date: appointed, then arrived, then (principal officers and
+ :   international organizations only) started; the first that is set;
+ : - end date: ended, except for Career Ambassador, which has none;
+ : - summary: "start-end", one year when both are the same or only one is
+ :   known, else the role's own note (production's test for "no castable
+ :   date" is always true on a role with several date elements, so the
+ :   note shows whenever there are no years; it can be empty), else "no
+ :   date on record". A missing end
+ :   date is not "present": the database is not kept up to date (see the
+ :   hiatus notice);
+ : - order: by the first known year, roles with none last, ties in
+ :   order of the record's path (collection, then file name), which is
+ :   the order production's database returns them in; this instance
+ :   returns collections in load order instead.
+ : Dates are range-indexed as xs:date, so they are tested with string(),
+ : never compared with '' directly.
  :)
 declare function dh:person-roles($personId as xs:string) as map(*)* {
-    (: One person-id lookup per collection, then up to the position. Filtering
-       each position's entries separately ran ~300 range-index lookups per person. :)
-    let $principal-roles :=
-        for $principal in collection($dh:POCOM_COL || "/positions-principals")/principal-position/principals/principal[person-id = $personId]
-        let $position := $principal/ancestor::principal-position
-        return map {
-            "title": normalize-space($position/names/singular),
-            "start": $principal/started/date/string(),
-            "end": $principal/ended/date/string()
-        }
-    let $country-roles :=
-        for $chief in collection($dh:POCOM_COL || "/missions-countries")/country-mission/chiefs/chief[person-id = $personId]
-        let $mission := $chief/ancestor::country-mission
-        let $role-title := collection($dh:POCOM_COL || "/roles-country-chiefs")/role[id = $chief/role-title-id]/names/singular
-        return map {
-            "title": normalize-space($role-title) || " to " || dh:country-label($mission/territory-id),
-            "start": $chief/started/date/string(),
-            "end": $chief/ended/date/string()
-        }
-    let $org-roles :=
-        for $chief in collection($dh:POCOM_COL || "/missions-orgs")/org-mission/chiefs/chief[person-id = $personId]
-        let $org := $chief/ancestor::org-mission
-        return map {
-            "title": normalize-space($org/names/singular),
-            "start": $chief/started/date/string(),
-            "end": $chief/ended/date/string()
-        }
-    for $role in ($principal-roles, $country-roles, $org-roles)
-    order by $role?start
-    return $role
+    (: Filtered in a where clause: a parent:: or self:: test in a
+       predicate on this path, and root() on the result, each cost eXist
+       ~15 ms a person (6 s for the "s" listing) :)
+    for $role in collection($dh:POCOM_COL)//person-id[. = $personId]/..
+    where not($role/self::concurrent-appointments)
+    let $collection := util:collection-name($role)
+    let $role-class :=
+        if (ends-with($collection, '/positions-principals')) then 'principal-position'
+        else if (ends-with($collection, '/missions-orgs')) then 'org-mission'
+        else 'country-mission'
+    let $role-title-id := string($role/role-title-id)
+    let $territory-id := normalize-space($role/contemporary-territory-id)
+    let $title := string-join((
+        collection($dh:POCOM_COL)//id[. = $role-title-id]/../names/singular ! normalize-space(.),
+        if ($territory-id != '') then
+            (
+                collection($dh:GSH_TERRITORIES_COL)/territory[id = $territory-id]/short-form-name,
+                collection($dh:GSH_COUNTRIES_COL)/country[id = $territory-id]/label
+            )[1] ! normalize-space(.)
+        else ()
+    ), ', ')
+    let $start-date :=
+        if ($role-class = ('principal-position', 'org-mission')) then
+            ($role/appointed/date, $role/arrived/date, $role/started/date)[string(.) != ''][1]
+        else
+            ($role/appointed/date, $role/arrived/date)[string(.) != ''][1]
+    let $end-date := if ($role-title-id = 'career-ambassador') then () else $role/ended/date
+    let $years :=
+        for $date in ($start-date, $end-date) ! string(.)
+        return
+            if ($date castable as xs:date) then year-from-date(xs:date($date))
+            else if (matches($date, '^\d{4}-\d{2}$')) then xs:integer(substring($date, 1, 4))
+            else ()
+    let $summary :=
+        if (exists($years)) then
+            if (min($years) ne max($years)) then min($years) || '&#8211;' || max($years)
+            else string(min($years))
+        else if (exists($role/note)) then
+            normalize-space(string-join($role/note/text(), '; '))
+        else
+            'no date on record'
+    stable order by $years[1] empty greatest, $collection, util:document-name($role)
+    return map {
+        "title": $title,
+        "years": $years,
+        "summary": $summary
+    }
 };
 
 declare function dh:person-service-record($personId as xs:string) as element(ul) {
@@ -499,40 +542,48 @@ declare function dh:person-service-record($personId as xs:string) as element(ul)
 };
 
 (:~
- : $highlightYear marks whichever role(s) were active in that year (#1138's
- : by-year listing) with a semantic class -- the ticket's own rework note,
- : replacing hsg-shell's bold-inline-style highlighting. () for #1137's
- : by-name listing and #1141's person page, which don't highlight anything;
- : the 1-arg overload above is their entry point, so neither call site
- : changed when this parameter was added.
+ : $highlightYear marks whichever role(s) span that year (#1138's by-year
+ : listing, production's bold entries) with a semantic class -- the
+ : ticket's own rework note, replacing hsg-shell's bold-inline-style
+ : highlighting. () for #1137's by-name listing and #1141's person page,
+ : which don't highlight anything.
  :)
 declare function dh:person-service-record($personId as xs:string, $highlightYear as xs:integer?) as element(ul) {
     <ul class="usa-collection">
     {
         for $role in dh:person-roles($personId)
-        let $start-year := if (normalize-space($role?start) != '') then substring($role?start, 1, 4) else '?'
-        let $end-year := if (normalize-space($role?end) != '') then substring($role?end, 1, 4) else 'present'
         let $is-current :=
-            exists($highlightYear)
-            and $start-year castable as xs:integer and xs:integer($start-year) <= $highlightYear
-            and ($end-year = 'present' or (xs:integer($end-year) >= $highlightYear))
+            exists($highlightYear) and exists($role?years)
+            and $highlightYear ge min($role?years) and $highlightYear le max($role?years)
         return
             <li class="usa-collection__item{if ($is-current) then ' usa-collection__item--current' else ()}">
                 <div class="usa-collection__body">
                     <h3 class="usa-collection__heading">{$role?title}</h3>
-                    <p class="usa-collection__meta">{$start-year}&#8211;{$end-year}</p>
+                    {if ($role?summary != '') then <p class="usa-collection__meta">{$role?summary}</p> else ()}
                 </div>
             </li>
     }
     </ul>
 };
 
+(:~
+ : Name with life dates as production writes them (hsg-shell's
+ : pocom:person-name-birth-death): "c. " before a low-precision birth
+ : year, "?" for an unknown birth, an empty death for a living person,
+ : "?" only when the death is marked unknown: "(1938–)", "(?–)".
+ :)
 declare function dh:person-name-birth-death($person as element(person)?) as xs:string {
-    let $birth := normalize-space($person/birth)
-    let $death := normalize-space($person/death)
-    return dh:person-name($person)
-        || ' (' || (if ($birth != '') then $birth else '?')
-        || '&#8211;' || (if ($death != '') then $death else '?') || ')'
+    let $birth :=
+        $person/birth ! (
+            if (normalize-space(.) != '') then
+                (if (@precision = 'low') then 'c. ' else '') || normalize-space(.)
+            else '?'
+        )
+    let $death :=
+        $person/death ! (
+            if (@type = 'unknown' and normalize-space(.) = '') then '?' else normalize-space(.)
+        )
+    return dh:person-name($person) || ' (' || string-join($birth) || '&#8211;' || string-join($death) || ')'
 };
 
 (:~
@@ -747,43 +798,23 @@ declare function dh:people-by-year-max() as xs:integer {
 };
 
 (:~
- : Whether $role (a <principal> or <chief>) was active during $year: started
- : by that year and either still ongoing (no end date) or ended no earlier
- : than that year.
- :)
-declare %private function dh:role-active-in-year($role as element(), $year as xs:integer) as xs:boolean {
-    let $start := normalize-space($role/started/date)
-    let $end := normalize-space($role/ended/date)
-    return
-        $start != '' and xs:integer(substring($start, 1, 4)) <= $year
-        and ($end = '' or xs:integer(substring($end, 1, 4)) >= $year)
-};
-
-(:~
- : Every person holding a role -- any of the three POCOM position families
- : -- active during $year. Three full collection scans per request (no
- : index to narrow by date range, see dh:PEOPLE_BY_YEAR_MIN), ~0.15 s.
+ : Everyone with a dated event in $year, as production selects them
+ : (hsg-shell's pocom:year): any POCOM record with one date on or after
+ : January 1 of the year and one before January 1 of the next. Roles
+ : with no started date count too, so 1778 lists Benjamin Franklin
+ : (appointed 1778, no started date). Both comparisons use the
+ : range index on date. Ordered by id, as production does.
  :)
 declare function dh:people-active-in-year($year as xs:integer) as element(person)* {
-    let $personIds := distinct-values((
-        for $position in collection($dh:POCOM_COL || "/positions-principals")/principal-position
-        for $principal in $position/principals/principal
-        where dh:role-active-in-year($principal, $year)
-        return $principal/person-id,
-
-        for $mission in collection($dh:POCOM_COL || "/missions-countries")/country-mission
-        for $chief in $mission/chiefs/chief
-        where dh:role-active-in-year($chief, $year)
-        return $chief/person-id,
-
-        for $org in collection($dh:POCOM_COL || "/missions-orgs")/org-mission
-        for $chief in $org/chiefs/chief
-        where dh:role-active-in-year($chief, $year)
-        return $chief/person-id
-    ))
-    (: one range-index lookup for all ids instead of one per id :)
+    let $year-start := xs:date(format-number($year, '0000') || '-01-01')
+    let $year-end := xs:date(format-number($year + 1, '0000') || '-01-01')
+    let $roles-in-year :=
+        collection($dh:POCOM_COL)//*[date >= $year-start]/..
+            intersect
+        collection($dh:POCOM_COL)//*[date < $year-end]/..
+    let $personIds := distinct-values($roles-in-year/person-id)
     for $person in collection($dh:POCOM_COL || "/people")/person[id = $personIds]
-    order by $person/persName/surname, $person/persName/forename
+    order by $person/id
     return $person
 };
 
