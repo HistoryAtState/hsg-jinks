@@ -91,10 +91,39 @@ describe("tag browse page: direct hits, dig-deeper, and empty states", () => {
         // The drill-down's own count for reagan-ronald must equal the
         // number of resources actually listed on /tags/reagan-ronald
         // itself (#1178's own acceptance criterion).
-        cy.contains(".tags-drilldown a", "Reagan, Ronald").find(".usa-tag").invoke("text").then((countText) => {
-            const drilldownCount = parseInt(countText, 10);
+        cy.contains(".tags-drilldown a", "Reagan, Ronald").find(".tags-drilldown__count").invoke("text").then((countText) => {
+            const drilldownCount = parseInt(countText.replace(/\D/g, ""), 10);
             cy.visit("tags/reagan-ronald");
             cy.get("main .usa-collection__item").its("length").should("eq", drilldownCount);
+        });
+    });
+
+    it("drill-down counts are gray pills set apart from the name, read as \", N resources\"", () => {
+        cy.visit("tags/presidents");
+        cy.get(".tags-drilldown .usa-tag").should("not.exist");
+        cy.get(".tags-drilldown__count").should("have.length.at.least", 10);
+        cy.contains(".tags-drilldown a", "Reagan, Ronald").find(".tags-drilldown__count").as("count");
+        // A pill: the radius is at least half the height (99rem in the CSS).
+        cy.get("@count").then(($c) => {
+            expect(parseFloat($c.css("border-radius"))).to.be.at.least($c[0].getBoundingClientRect().height / 2);
+        });
+        cy.get("@count")
+            .should("have.css", "background-color", "rgb(230, 230, 230)")
+            .and("have.css", "color", "rgb(27, 27, 27)")
+            .and("have.css", "text-transform", "none")
+            .and("have.css", "font-variant-numeric", "tabular-nums")
+            .and("have.css", "margin-left", "8px");
+        cy.get("@count").invoke("css", "min-width").then((w) => expect(parseFloat(w)).to.be.at.least(28));
+        // Visible text is the number alone; screen readers hear ", N resources".
+        cy.get("@count").invoke("text").should("match", /^, \d+ resources?$/);
+        cy.get("@count").find(".usa-sr-only").should("have.length", 2);
+        // The visible digits sit after a gap, not glued to the name.
+        cy.contains(".tags-drilldown a", "Reagan, Ronald").then(($a) => {
+            const range = document.createRange();
+            range.selectNodeContents($a[0].firstChild);
+            const nameRight = range.getBoundingClientRect().right;
+            const pillLeft = $a[0].querySelector(".tags-drilldown__count").getBoundingClientRect().left;
+            expect(pillLeft - nameRight).to.be.at.least(6);
         });
     });
 

@@ -2543,3 +2543,22 @@ main :is(.usa-paragraph, .usa-collection__item) {
 .sticky-layout > aside :is(nav, .hsg-panel) + :is(nav.hsg-sidebar-panel, nav.hsg-frus__registers) {
     margin-top: var(--uswds-space-3);
 }
+
+/* Tag drill-down counts (/tags/presidents and the like): a soft gray pill
+   set a little apart from the tag name. min-width and centering keep
+   one- and two-digit counts the same rounded size down the list. */
+.tags-drilldown__count {
+    display: inline-block;
+    min-width: 1.75rem;
+    margin-left: var(--uswds-space-1);
+    padding: 0.125rem 0.5rem;
+    border-radius: 99rem;
+    background-color: var(--uswds-color-base-lighter);
+    color: var(--uswds-color-base-darkest);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    vertical-align: 0.0625rem;
+}

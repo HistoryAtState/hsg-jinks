@@ -303,6 +303,12 @@ declare function tags:show-tag($context as map(*)) as element(div) {
         </div>
 };
 
+(:~
+ : The count after each name is a gray pill of its own class, not
+ : usa-tag (a status label: uppercase, dark fill, no gap). Screen readers
+ : hear ", N resources" rather than a digit run into the name. A zero
+ : still shows as "0", as before.
+ :)
 declare %private function tags:drill-down-html($children as map(*)*, $heading as xs:string?, $context as map(*)) as element(div) {
     <div class="tags-drilldown">
         { if (exists($heading)) then <h2>{$heading}</h2> else () }
@@ -313,7 +319,7 @@ declare %private function tags:drill-down-html($children as map(*)*, $heading as
                     <li class="usa-sidenav__item">
                         <a href="{$context?context-path}/tags/{$child?entry/@xml:id}">
                             {$child?entry/tei:catDesc/tei:term/string()}
-                            <span class="usa-tag">{$child?count}</span>
+                            <span class="tags-drilldown__count"><span class="usa-sr-only">, </span>{$child?count}<span class="usa-sr-only">{if ($child?count = 1) then " resource" else " resources"}</span></span>
                         </a>
                     </li>
             }
