@@ -22,23 +22,24 @@ declare variable $countries:WWDAI_ARTICLES := "/db/apps/wwdai/articles";
  : reimplemented "group by first letter of title" two different ways for the
  : two collections. Here it's one scan, parameterized by collection.
  :
- : Sort-title strips a leading "The " so e.g. "The Bahamas" alphabetizes
- : under B (reproducing ch:load-countries), and keeps a leading "*" marker on
- : former countries (reference-site convention: an asterisk after the title
- : denotes a former, dissolved/superseded country) -- ported as data-derived
- : caller-facing text, not re-derived structurally, since the TEI carries no
- : dedicated field for "former country" (it's expressed in the title text
- : itself in the small number of rdcr articles that need it).
+ : On /countries/all, a leading "The " moves to the end, so e.g. "The
+ : Bahamas" files under B as "Bahamas, The". A trailing "*" (the reference
+ : site's marker for a former, dissolved or superseded country; the TEI has
+ : no field for it, the title text carries it) stays last: "The Congo Free
+ : State*" becomes "Congo Free State, The*", as ch:load-countries in
+ : hsg-shell does. /countries/archives/all lists titles as they are, "The
+ : Netherlands" under T, as archives:list does.
  :
  : @param $collection absolute collection path, e.g. "/db/apps/rdcr/articles"
+ : @param $invert move a leading "The " to the end of the title
  :)
-declare function countries:index-groups($collection as xs:string) as map(*)* {
+declare function countries:index-groups($collection as xs:string, $invert as xs:boolean) as map(*)* {
     let $articles :=
         for $doc in collection($collection)/tei:TEI
         let $short := normalize-space($doc//tei:titleStmt/tei:title[@type = 'short'])
         let $sort-title :=
-            if (starts-with($short, 'The ')) then
-                substring-after($short, 'The ') || ', The'
+            if ($invert and starts-with($short, 'The ')) then
+                replace($short, '^(The) (.+?)(\*?)$', '$2, $1$3')
             else
                 $short
         return map {
@@ -61,11 +62,11 @@ declare function countries:index-groups($collection as xs:string) as map(*)* {
 };
 
 declare function countries:country-groups() as map(*)* {
-    countries:index-groups($countries:RDCR_ARTICLES)
+    countries:index-groups($countries:RDCR_ARTICLES, true())
 };
 
 declare function countries:archive-groups() as map(*)* {
-    countries:index-groups($countries:WWDAI_ARTICLES)
+    countries:index-groups($countries:WWDAI_ARTICLES, false())
 };
 
 (:~

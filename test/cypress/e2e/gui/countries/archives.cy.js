@@ -40,3 +40,26 @@ describe("archives index headings", () => {
         });
     });
 });
+
+// Index labels as production shows them: /countries/all moves a leading
+// "The" to the end, after the name and before a former country's asterisk;
+// /countries/archives/all lists archive titles as they are.
+describe("index labels", () => {
+    it("/countries/all puts \", The\" before a former country's asterisk", () => {
+        cy.visit("countries/all");
+        cy.contains("main li a", "Congo Free State, The*").should("exist");
+        cy.contains("main li a", "Bahamas, The").should("exist");
+        cy.contains("main li a", "Congo Free State*, The").should("not.exist");
+    });
+
+    it("/countries/archives/all keeps \"The\" in front, filed under T", () => {
+        cy.visit("countries/archives/all");
+        cy.contains("main h3", /^T$/).next("ul").contains("a", /^The Netherlands$/).should("exist");
+        cy.contains("main li a", "Netherlands, The").should("not.exist");
+    });
+
+    it("/countries/archives links \"contact us\" to the About contact page", () => {
+        cy.visit("countries/archives");
+        cy.contains("main a", "contact us").should("have.attr", "href").and("match", /\/about\/contact-us$/);
+    });
+});
