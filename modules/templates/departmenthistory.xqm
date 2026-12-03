@@ -667,18 +667,24 @@ declare function dh:people-list($context as map(*), $people as element(person)*,
 };
 
 (:~
- : Letter pills for the by-name index and every listing page's own
- : navigation -- only letters with people, not a fixed A-Z run (matches
- : hsg-shell's pocom:letters; #1140's country/org index pages have their own
- : separate concerns and don't reuse this).
+ : Letter pills for the by-name index -- only letters with people, not a
+ : fixed A-Z run (matches hsg-shell's pocom:letters; #1140's country/org
+ : index pages have their own separate concerns and don't reuse this).
+ : The letter pages themselves only link to the previous and next letter,
+ : as production does.
+ :
+ : The row wraps like production's nav-pills: usa-button-group alone is
+ : flex-wrap nowrap from 30em up, so 25 letters ran past the right edge
+ : at 1024 and 1440px, and below 30em it stacks one full-width button per
+ : line. flex-row, flex-wrap and width-auto override both.
  :)
-declare function dh:people-by-name-nav($context as map(*), $current as xs:string?) as element(ul) {
-    <ul class="usa-button-group">
+declare function dh:people-by-name-nav($context as map(*)) as element(ul) {
+    <ul class="usa-button-group flex-row flex-wrap">
     {
         for $letter in dh:people-letters()
         return
             <li class="usa-button-group__item">
-                <a class="usa-button usa-button--outline{if ($letter = $current) then ' usa-current' else ()}" href="{$context?context-path}/departmenthistory/people/by-name/{$letter}">{upper-case($letter)}</a>
+                <a class="usa-button usa-button--outline width-auto" href="{$context?context-path}/departmenthistory/people/by-name/{$letter}">{upper-case($letter)}</a>
             </li>
     }
     </ul>

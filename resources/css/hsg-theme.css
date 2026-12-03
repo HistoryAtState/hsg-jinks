@@ -2406,3 +2406,31 @@ main .usa-alert--error {
     margin-top: var(--uswds-space-2);
     margin-bottom: var(--uswds-space-3);
 }
+
+/* Nothing runs past the screen at phone width. body clips horizontal
+   overflow, so whatever runs past the edge is cut off, not scrollable.
+   - The footer nav's grid-gap row has negative side margins that reach
+     16px past the edge on a phone; clipping the nav keeps its content
+     in place.
+   - Wide tables and code samples scroll inside their own box.
+   - Long URLs and other unbroken strings wrap. */
+.hsg-footer .usa-footer__nav {
+    overflow-x: clip;
+}
+
+main pre {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+main {
+    overflow-wrap: break-word;
+}
+
+@media (max-width: 39.99em) {
+    main table.usa-table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
