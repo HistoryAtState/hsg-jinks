@@ -1,43 +1,6 @@
 <!--
-    Section side navigation for Historical Documents, the single source for
-    every page in the section (OP#1214): the landing, administration and stub
-    pages include it in their left aside, and volume interior pages include
-    it in their right aside (wrapped in panel chrome; their left holds the
-    volume TOC). Link list is reference parity with hsg-shell's generated
-    aside#sections for /historicaldocuments (urls.xml section nav), plus an
-    entry for the section landing itself.
-
-    All targets now resolve locally (the last gap, the Vietnam sources
-    guide, landed with OP#1301). Links stay context-path-relative, the same
-    policy the Department History sidebar settled in #1132, rather than
-    pointing at the production site.
+    Left sidebar of the Historical Documents pages: the list of the site section they
+    belong to, from the site menu (hsg:section-nav, OP#1571). Pages inside
+    a publication show the publication's contents above it.
 -->
-<h2 class="usa-in-page-nav__heading">
-    <pb-i18n key="historicaldocuments.title">Historical Documents</pb-i18n>
-</h2>
-<ul class="usa-in-page-nav__list">
-    <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-        <a href="[[ $context?context-path ]]/historicaldocuments">Foreign Relations of the United States</a>
-    </li>
-    <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-        <a href="[[ $context?context-path ]]/historicaldocuments/about-frus">About the <em>Foreign Relations</em> Series</a>
-    </li>
-    <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-        <a href="[[ $context?context-path ]]/historicaldocuments/status-of-the-series">Status of the <em>Foreign Relations</em> Series</a>
-    </li>
-    <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-        <a href="[[ $context?context-path ]]/historicaldocuments/frus-history">History of the <em>Foreign Relations</em> Series</a>
-    </li>
-    <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-        <a href="[[ $context?context-path ]]/historicaldocuments/ebooks"><em>Foreign Relations</em> Ebooks</a>
-    </li>
-    <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-        <a href="[[ $context?context-path ]]/historicaldocuments/other-electronic-resources">Other Electronic Resources</a>
-    </li>
-    <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-        <a href="[[ $context?context-path ]]/historicaldocuments/guide-to-sources-on-vietnam-1969-1975">Guide to Sources on Vietnam, 1969-1975</a>
-    </li>
-    <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-        <a href="[[ $context?context-path ]]/historicaldocuments/citing-frus">Citing the <em>Foreign Relations</em> series</a>
-    </li>
-</ul>
+[[ hsg:section-nav($context) ]]

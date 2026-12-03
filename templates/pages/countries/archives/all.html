@@ -42,21 +42,7 @@
         ]]
     </div>
 
-    [% template after %]
-    <h2 class="usa-in-page-nav__heading">Archives</h2>
-    <ul class="usa-in-page-nav__list">
-        <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-            <a href="[[ $context?context-path ]]/countries/archives">World Wide Diplomatic Archives
-                Index</a>
-        </li>
-    </ul>
-    <h3 class="usa-in-page-nav__heading">Related Resources</h3>
-    <ul class="usa-in-page-nav__list">
-        <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-            <a href="[[ $context?context-path ]]/countries/all">
-                <pb-i18n key="breadcrumb.countries">Countries</pb-i18n>
-            </a>
-        </li>
-    </ul>
+    [% template before %]
+    [[ hsg:section-nav($context) ]]
     [% endtemplate %]
 </template>

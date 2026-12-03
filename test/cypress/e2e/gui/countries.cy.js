@@ -20,14 +20,15 @@ describe("the countries section", () => {
     });
 
     it("follows Related Resources into the matching archives article and back", () => {
+        // OP#1571: only article pages have a right sidebar, a "Related
+        // Resources" panel linking to the same country in the other
+        // publication (when it exists), then that publication's index.
         cy.visit("countries/japan");
-        cy.get("aside.after").contains("a", "World Wide Diplomatic Archives Index").click();
-        cy.location("pathname").should("match", /countries\/archives$/);
-
-        cy.contains("a", "all countries").click();
-        cy.location("pathname").should("match", /countries\/archives\/all$/);
-
-        cy.contains("a", "Japan").click();
+        cy.get("aside.after nav.hsg-sidebar-panel #related-resources-heading").should("have.text", "Related Resources");
+        cy.get("aside.after #related-resources-heading + ul a").should("have.length", 2);
+        cy.get("aside.after #related-resources-heading + ul a").first()
+            .should("have.text", "World Wide Diplomatic Archives Index: Japan")
+            .click();
         cy.location("pathname").should("match", /countries\/archives\/japan$/);
         cy.get("main h1").should("contain.text", "World Wide Diplomatic Archives Index: Japan");
         cy.get("nav[aria-label='breadcrumb']").first().within(() => {
@@ -36,8 +37,26 @@ describe("the countries section", () => {
             cy.contains("li", "World Wide Diplomatic Archives Index: Japan");
         });
 
-        cy.get("aside.after").contains("a", "Countries").click();
+        cy.get("aside.after #related-resources-heading + ul a").first()
+            .should("have.attr", "href").and("match", /\/countries\/japan$/);
+        cy.get("aside.after #related-resources-heading + ul a").last()
+            .should("have.text", "Guide to Country Recognition and Relations")
+            .click();
         cy.location("pathname").should("match", /countries$/);
+    });
+
+    it("reaches the archives article via the archives index and its all-countries list", () => {
+        cy.visit("countries/japan");
+        cy.get("aside.after #related-resources-heading + ul a").last()
+            .should("have.text", "World Wide Diplomatic Archives Index")
+            .click();
+        cy.location("pathname").should("match", /countries\/archives$/);
+
+        cy.contains("a", "all countries").click();
+        cy.location("pathname").should("match", /countries\/archives\/all$/);
+
+        cy.contains("a", "Japan").click();
+        cy.location("pathname").should("match", /countries\/archives\/japan$/);
     });
 });
 

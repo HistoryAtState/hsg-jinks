@@ -34,4 +34,8 @@
         <p>[[ sset:filtered-count($context) ]] sources, in chronological order.</p>
         [[ sset:filtered-table($context) ]]
     </div>
+
+    [% template before %]
+    [[ hsg:section-nav($context) ]]
+    [% endtemplate %]
 </template>

@@ -17,7 +17,6 @@ const HIDDEN = {
     "right sidebar": "aside.after",
     "page links": "main a.hsg-facs-link",
     "previous/next links": ".hsg-frus__pager",
-    "historical documents navigation": ".hsg-historicaldocuments-nav",
     "page footer": "footer.usa-footer",
     "mobile footer": "footer.mobile-footer",
 };

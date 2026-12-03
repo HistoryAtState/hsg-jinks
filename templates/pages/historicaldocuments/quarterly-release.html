@@ -31,4 +31,8 @@
     <div class="section-landing usa-prose">
         [[ hsg:content-page($context, "quarterly-releases/" || $context?release-id) ]]
     </div>
+
+    [% template before %]
+    [[ hsg:section-nav($context) ]]
+    [% endtemplate %]
 </template>

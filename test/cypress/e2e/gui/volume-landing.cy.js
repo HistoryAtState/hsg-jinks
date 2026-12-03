@@ -4,7 +4,8 @@
 // modules/templates/hsg.xqm, after Figma node 4298-66032: a white card with
 // the administration tags, title, cover, the editor/publisher metadata list,
 // and the "Open" call to action; the volume TOC in the left sidebar, the same
-// one its child pages show; a right-hand sidebar with "Ways to Explore"
+// one its child pages show, above the Historical Documents section list
+// (OP#1571); a right-hand sidebar with "Ways to Explore"
 // (search within the volume, ebook downloads), tags and administrations.
 
 const VOLUME = "historicaldocuments/frus1981-88v05";
@@ -51,7 +52,7 @@ describe("volume landing page", { testIsolation: false }, () => {
     });
 
     it("lists the compilation with nested chapters and document ranges in the sidebar TOC", () => {
-        cy.get("pb-page > aside.before .usa-sidenav").within(() => {
+        cy.get("pb-page > aside.before nav.toc .usa-sidenav").within(() => {
             cy.get("a[href$='/comp']").should("contain.text", "Documents 1–309");
             cy.get(".usa-sidenav__sublist > li").should("have.length.at.least", 6);
             cy.get(".usa-sidenav__sublist a[href$='/ch1']").should("contain.text", "Documents 1–50");
@@ -84,11 +85,11 @@ describe("volume landing page", { testIsolation: false }, () => {
     it("shows the same TOC as its child pages", () => {
         const hrefs = ($as) => [...$as].map((el) => el.getAttribute("href"));
         cy.visit(VOLUME);
-        cy.get("pb-page > aside.before .usa-sidenav a").then(($as) => {
+        cy.get("pb-page > aside.before nav.toc .usa-sidenav a").then(($as) => {
             const landing = hrefs($as);
             expect(landing).to.have.length.at.least(10);
             cy.visit(`${VOLUME}/ch1`);
-            cy.get("pb-page > aside.before .usa-sidenav a").then(($child) => {
+            cy.get("pb-page > aside.before nav.toc .usa-sidenav a").then(($child) => {
                 expect(hrefs($child)).to.deep.equal(landing);
             });
         });

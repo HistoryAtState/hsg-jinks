@@ -77,7 +77,15 @@ declare function edu:modules-sidebar($context as map(*)) as element(ul) {
         for $module in edu:published-modules()
         return
             <li class="usa-sidenav__item">
-                <a href="{$context?context-path}/education/modules/{$module/tei-document-name}">{$module/title/string()}</a>
+                <a href="{$context?context-path}/education/modules/{$module/tei-document-name}">
+                {
+                    (: the module being read is the current entry (OP#1571) :)
+                    if (ends-with(replace(request:get-uri(), '/+$', ''), '/education/modules/' || $module/tei-document-name)) then
+                        (attribute class { "usa-current" }, attribute aria-current { "page" })
+                    else (),
+                    $module/title/string()
+                }
+                </a>
             </li>
     }
     </ul>

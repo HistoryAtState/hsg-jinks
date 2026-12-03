@@ -46,4 +46,9 @@
         [% endif %]
         [% endlet %]
     </div>
+
+    [# The section list, below the volume contents on volume pages (OP#1571). #]
+    [% template before %]
+    [[ hsg:section-nav($context) ]]
+    [% endtemplate %]
 </template>

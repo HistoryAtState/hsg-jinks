@@ -44,8 +44,6 @@
 
     [% template before %]
     [% include "templates/pages/education/sidebar-modules.html" %]
-
-    <h2>Education</h2>
-    [[ edu:section-nav($context, true()) ]]
+    [[ hsg:section-nav($context) ]]
     [% endtemplate %]
 </template>

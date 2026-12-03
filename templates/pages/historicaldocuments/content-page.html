@@ -38,4 +38,8 @@
     <div class="section-landing usa-prose">
         [[ hsg:content-page($context, $context?page-id) ]]
     </div>
+
+    [% template before %]
+    [[ hsg:section-nav($context) ]]
+    [% endtemplate %]
 </template>

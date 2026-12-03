@@ -29,7 +29,12 @@ describe("the quarterly releases index", () => {
         });
         // the 2017-q2 entry also announces the Iran retrospective volume
         cy.get("main a[href$='historicaldocuments/frus1951-54Iran']").should("exist");
-        cy.get(".hsg-historicaldocuments-nav .hsg-historicaldocuments-nav-card").should("have.length", 8);
+        // the page is the current entry of the Historical Documents section
+        // list (OP#1571), which replaced the card band
+        cy.get("aside.before .hsg-section-nav #section-nav-heading").should("have.text", "Historical Documents");
+        cy.get("aside.before .hsg-section-nav a[aria-current='page']")
+            .should("have.attr", "href").and("match", /historicaldocuments\/quarterly-releases$/);
+        cy.get(".hsg-historicaldocuments-nav").should("not.exist");
     });
 });
 

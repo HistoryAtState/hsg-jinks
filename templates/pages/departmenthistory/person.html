@@ -39,7 +39,10 @@
         <aside id="metagrid-wrapper"/>
     </div>
 
+    [# A Secretary's biography marks "Biographies of the Secretaries of
+       State" in the section list, anyone else's record "Principal Officers
+       and Chiefs of Mission" (OP#1571). #]
     [% template before %]
-    [% include "templates/pages/departmenthistory/sidebar.html" %]
+    [[ hsg:section-nav($context, if (dh:person-has-bio($context?request?parameters?personId)) then "departmenthistory/people/secretaries" else "departmenthistory/people/principals-chiefs") ]]
     [% endtemplate %]
 </template>

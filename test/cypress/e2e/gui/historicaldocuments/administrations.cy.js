@@ -35,9 +35,12 @@ describe("the administrations grid", { testIsolation: false }, () => {
         cy.get("main .hsg-admin-cards a[href$='historicaldocuments/cleveland-24']").should("exist");
     });
 
-    it("has the section navigation in the left sidebar", () => {
-        cy.get("aside.before ul.usa-in-page-nav__list > li").should("have.length", 8);
-        cy.get("aside.before .usa-in-page-nav__list a[href$='historicaldocuments/about-frus']").should("exist");
+    it("has the section navigation in the left sidebar, the landing page current (OP#1571)", () => {
+        cy.get("aside.before .hsg-section-nav #section-nav-heading").should("have.text", "Historical Documents");
+        cy.get("aside.before .hsg-section-nav ul.usa-sidenav > li").should("have.length", 10);
+        cy.get("aside.before .hsg-section-nav a[href$='historicaldocuments/about-frus']").should("exist");
+        cy.get("aside.before .hsg-section-nav a[aria-current='page']")
+            .should("have.attr", "href").and("match", /historicaldocuments$/);
     });
 });
 

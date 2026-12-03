@@ -4,6 +4,11 @@
 // usa-collection, and per-module detail pages, plus the #1169 sidebar/
 // listing ordering-bug fix and 404 handling for unknown/in-preparation ids.
 //
+// Sidebar (OP#1571): the landing page shows only the "More Resources"
+// section list, "Educational Resources" current. The listing and module
+// pages show a "Curriculum Modules" panel (#edu-modules-heading, the full
+// module list, the current module marked) above that section list.
+//
 // The module record collection (modules.xml, 8 records: 7 published, 1
 // in-preparation) is frozen archival data, not one of the growing
 // HistoryAtState/* data packages CLAUDE.md's "have.length.at.least"
@@ -31,14 +36,14 @@ describe("education landing page", { testIsolation: false }, () => {
         cy.get("main ol li").last().should("contain.text", "2002");
     });
 
-    it("shows the site-wide About panel (5 links) and the Education panel (1 link), not the module list (PR #17 review)", () => {
-        cy.contains("aside h2", "About").next("ul.usa-sidenav").find("a").should("have.length", 5);
-        cy.contains("aside h2", "About").next("ul.usa-sidenav").find("a").eq(0).should("have.text", "Contact Us");
-        cy.contains("aside h2", "About").next("ul.usa-sidenav").find("a").eq(4).should("have.text", "Recent Publications");
-        cy.contains("aside h2", "Education").next("ul.usa-sidenav").find("a").should("have.length", 1)
-            .and("have.text", "Curriculum Modules")
-            .and("have.attr", "href").and("match", /\/education\/modules$/);
-        cy.get("aside h3").should("not.exist");
+    it("shows only the More Resources section list, Educational Resources current, not the module list (OP#1571)", () => {
+        cy.get("aside.before nav.hsg-sidebar-panel").should("have.length", 1)
+            .and("have.class", "hsg-section-nav");
+        cy.get("#section-nav-heading").should("have.text", "More Resources");
+        cy.contains("aside.before .hsg-section-nav a", "Educational Resources")
+            .should("have.attr", "aria-current", "page")
+            .and("have.class", "usa-current");
+        cy.get("#edu-modules-heading").should("not.exist");
     });
 });
 
@@ -56,12 +61,18 @@ describe("curriculum modules listing", { testIsolation: false }, () => {
         });
     });
 
-    it("shows the Education/Curriculum Modules sidebar heading pair and marks the section-nav link current (PR #17 review)", () => {
-        cy.get("aside h2").should("have.length", 2).and("contain.text", "Education");
-        cy.get("aside h3").should("have.text", "Curriculum Modules");
-        cy.contains("aside h2 + ul a", "Curriculum Modules")
-            .should("have.attr", "aria-current", "page")
+    it("shows the Curriculum Modules panel above the More Resources section list, Educational Resources current (OP#1571)", () => {
+        cy.get("aside.before nav.hsg-sidebar-panel").should("have.length", 2);
+        cy.get("aside.before nav.hsg-sidebar-panel").first()
+            .find("h2.hsg-sidebar-panel__title#edu-modules-heading").should("have.text", "Curriculum Modules");
+        cy.get("aside.before nav.hsg-sidebar-panel").last().should("have.class", "hsg-section-nav")
+            .find("#section-nav-heading").should("have.text", "More Resources");
+        // the listing page sits under "Educational Resources", so the entry is current but not the page itself
+        cy.contains("aside.before .hsg-section-nav a", "Educational Resources")
+            .should("have.attr", "aria-current", "true")
             .and("have.class", "usa-current");
+        // no module is current on the listing page
+        cy.get("#edu-modules-heading + ul.usa-sidenav a.usa-current").should("not.exist");
     });
 
     it("heads each module with its introduction's TEI short title, as production does", () => {
@@ -69,16 +80,15 @@ describe("curriculum modules listing", { testIsolation: false }, () => {
         cy.contains(".usa-collection__heading a", /^\s*Terrorism: A War Without Borders\s*$/).should("exist");
         cy.contains(".usa-collection__heading a", "Diplomacy and the Threat to our Health and Environment").should("exist");
         // the sidebar keeps the module record's longer title, as production's does
-        cy.contains("aside h3 + ul.usa-sidenav a", "A Journey Shared: The United States and China").should("exist");
+        cy.contains("#edu-modules-heading + ul.usa-sidenav a", "A Journey Shared: The United States and China").should("exist");
     });
 
     it("sidebar module order matches the main listing order (#1169 ordering-bug regression)", () => {
         cy.get(".usa-collection__heading a").then(($links) => {
             const listingOrder = [...$links].map((a) => a.getAttribute("href"));
-            // The modules-list sidebar sits under its own "Curriculum Modules"
-            // h3, distinct from the single-link "Education" section-nav panel
-            // that also renders on this page.
-            cy.get("aside h3 + ul.usa-sidenav a").then(($sidebarLinks) => {
+            // The module list sits in its own "Curriculum Modules" panel,
+            // distinct from the "More Resources" section list below it.
+            cy.get("#edu-modules-heading + ul.usa-sidenav a").then(($sidebarLinks) => {
                 const sidebarOrder = [...$sidebarLinks].map((a) => a.getAttribute("href"));
                 expect(sidebarOrder).to.deep.equal(listingOrder);
             });
@@ -96,21 +106,26 @@ describe("curriculum module detail pages", () => {
         });
     });
 
-    it("shows the intro TEI's complete title as the page heading and breadcrumb leaf, and does not mark the section-nav current (PR #17 review)", () => {
+    it("shows the intro TEI's complete title as the page heading and breadcrumb leaf, and marks only this module current in the Curriculum Modules panel (PR #17 review, OP#1571)", () => {
         cy.visit("education/modules/documents-intro");
         cy.get("main h1").should("contain.text", "Introduction to Curriculum Packet on");
         cy.get("main h1").should("contain.text", "Documents on Diplomacy");
         cy.get("nav[aria-label=breadcrumb] li[aria-current=page]").should("contain.text", "Introduction to Curriculum Packet on");
-        cy.contains("aside h2 + ul a", "Curriculum Modules").should("not.have.attr", "aria-current");
+        cy.get("#edu-modules-heading + ul.usa-sidenav a.usa-current").should("have.length", 1)
+            .and("have.attr", "aria-current", "page")
+            .and("have.attr", "href").and("match", /\/education\/modules\/documents-intro$/);
+        cy.contains("aside.before .hsg-section-nav a", "Educational Resources")
+            .should("have.attr", "aria-current", "true");
     });
 
-    it("navigates from the landing page, via the Education sidebar link and the full listing, into a module page", () => {
+    it("navigates from the landing page, via the link to the full listing, into a module page", () => {
         cy.visit("education");
-        // The landing page sidebar only links to the listing (its brief
-        // module list is plain text, not links, matching the reference
-        // site); the listing page is where individual modules become
-        // clickable, both from the main usa-collection and its own sidebar.
-        cy.contains("aside h2 + ul a", "Curriculum Modules").click();
+        // The landing page's brief module list is plain text, not links,
+        // matching the reference site, and its sidebar is the section list
+        // only (OP#1571); the main column links to the full listing, where
+        // individual modules become clickable, both from the main
+        // usa-collection and the Curriculum Modules panel.
+        cy.get("main a[href$='/education/modules']").first().click();
         cy.location("pathname").should("match", /education\/modules$/);
         cy.get(".usa-collection__heading a").first().click();
         cy.location("pathname").should("match", /education\/modules\/[a-z-]+$/);

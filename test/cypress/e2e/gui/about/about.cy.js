@@ -13,20 +13,19 @@ describe("About Us section landing page", { testIsolation: false }, () => {
 
     it("lists links to every about/* subsection", () => {
         cy.get("main h1").should("contain.text", "About Us");
-        // The section navigation uses the USWDS in-page navigation markup.
-        cy.get("aside.before ul.usa-in-page-nav__list").should("exist");
-        cy.contains("aside.before .usa-in-page-nav__list a", "Frequently Asked Questions").should("have.attr", "href").and("match", /\/about\/faq$/);
-        cy.contains("aside.before .usa-in-page-nav__list a", "Historical Advisory Committee").should("have.attr", "href").and("match", /\/about\/hac$/);
+        // The About Us section list, from the site menu (OP#1571).
+        cy.get("aside.before .hsg-section-nav .hsg-sidebar-panel__title").should("have.text", "About Us");
+        cy.contains("aside.before .hsg-section-nav a", "Frequently Asked Questions").should("have.attr", "href").and("match", /\/about\/faq$/);
+        cy.contains("aside.before .hsg-section-nav a", "Historical Advisory Committee").should("have.attr", "href").and("match", /\/about\/hac$/);
     });
 
-    it("sidebar order and labels match the reference site's aside#sections exactly", () => {
-        // https://history.state.gov/about (read-only mirror: /exist/apps/hsg-shell/about)
-        // lists these 7 entries in this order, with no separate "Overview"
-        // self-link -- confirmed live, not just against controller.xql's
-        // route order.
-        cy.get("aside.before .usa-in-page-nav__list a").then(($links) => {
+    it("sidebar lists the About Us menu's entries in its order, Overview current", () => {
+        // The reference site's aside#sections order (7 entries), after the
+        // section landing's own "Overview" entry, as in the menu.
+        cy.get("aside.before .hsg-section-nav a").then(($links) => {
             const labels = [...$links].map((el) => el.textContent.trim());
             expect(labels).to.deep.equal([
+                "Overview",
                 "Contact Us",
                 "Frequently Asked Questions",
                 "The Historian",
@@ -36,6 +35,7 @@ describe("About Us section landing page", { testIsolation: false }, () => {
                 "Content Warning",
             ]);
         });
+        cy.get("aside.before .hsg-section-nav a[aria-current]").should("have.text", "Overview");
     });
 
     it("offers no brochure download (OP#1530)", () => {

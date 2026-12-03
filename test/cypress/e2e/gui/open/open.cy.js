@@ -21,12 +21,18 @@ describe("Open Government Initiative landing page", () => {
             .and("match", /\/open\/frus-latest$/);
     });
 
-    it("lists both datasets in the sidebar", () => {
+    it("lists the section in the sidebar, Open Government Initiative current (OP#1571)", () => {
+        // The sidebar is the More Resources section list since OP#1571; the
+        // two datasets are linked from the main column (previous test).
         cy.visit("open");
-        cy.get("aside.before ul.usa-in-page-nav__list").within(() => {
-            cy.contains("a", "Bibliographic Metadata of the").should("have.attr", "href").and("match", /\/open\/frus-metadata$/);
-            cy.contains("a", "Latest Volumes of").should("have.attr", "href").and("match", /\/open\/frus-latest$/);
-        });
+        cy.get("aside.before .hsg-section-nav #section-nav-heading").should("have.text", "More Resources");
+        cy.get("aside.before .hsg-section-nav a[aria-current]").should("have.length", 1)
+            .and("have.attr", "aria-current", "page")
+            .and("contain.text", "Open Government Initiative");
+        cy.visit("open/frus-latest");
+        cy.get("aside.before .hsg-section-nav a[aria-current]").should("have.length", 1)
+            .and("have.attr", "aria-current", "true")
+            .and("contain.text", "Open Government Initiative");
     });
 });
 

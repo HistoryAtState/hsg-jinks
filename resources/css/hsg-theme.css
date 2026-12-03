@@ -1434,163 +1434,6 @@ table.usa-table :is(td, th) {
     vertical-align: top;
 }
 
-/* Historical Documents nav band (OP#1400): a dark card grid of links back
-   into the section, mounted by templates/layouts/historicaldocuments-content.html
-   below every Historical Documents page's own content, full-bleed like the
-   real footer it sits beside (both wrapped in .hsg-historicaldocuments-footer
-   by that layout). The footer row of the layout grid spans the whole width,
-   so taking that area is enough. */
-.sticky-layout > .hsg-historicaldocuments-footer {
-    grid-area: footer;
-}
-
-/* Flag-photo watermark tinted navy via background-blend-mode: multiply,
-   the technique landing-page.css's #bottom also uses (not shared - that
-   file is vendored); no separate background-color fallback is needed since
-   the gradient here is a flat colour, not a two-stop fade. Horizontal
-   spacing comes from the inner .grid-container's own gutter, not padding
-   here, to avoid doubling up with how the header/footer box their content. */
-.hsg-historicaldocuments-nav {
-    background-image:
-        url("../images/us-flag-texture.jpg"),
-        linear-gradient(color-mix(in srgb, var(--uswds-color-primary-darkest) 80%, transparent), color-mix(in srgb, var(--uswds-color-primary-darkest) 80%, transparent));
-    background-blend-mode: multiply;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    color: var(--uswds-color-base-lighter);
-    padding-block: var(--uswds-space-4);
-}
-
-@media (min-width: 40em) {
-    .hsg-historicaldocuments-nav {
-        padding-block: var(--uswds-space-8);
-    }
-}
-
-/* Figma sets this heading at 45.6px in Garamond: USWDS's 2xl heading size
-   (40px) with Garamond's normalization (x1.14). This app's heading font is
-   Merriweather, so it takes the same token with Merriweather's (x0.975),
-   39px (OP#1469); below tablet width the xl size, as .usa-prose h2, so
-   the heading stays on one line. font-weight is explicit since a bare h2
-   here otherwise inherits bold. */
-.hsg-historicaldocuments-nav h2 {
-    color: inherit;
-    font-family: var(--uswds-font-heading);
-    font-weight: 400;
-    font-size: 1.95rem;
-    line-height: 1.2;
-    border-bottom: 1px solid var(--uswds-color-primary-lighter);
-    padding-bottom: var(--uswds-space-2);
-    margin-top: 0;
-    margin-bottom: var(--uswds-space-3);
-}
-
-@media (min-width: 40em) {
-    .hsg-historicaldocuments-nav h2 {
-        font-size: 2.44rem;
-    }
-}
-
-/* Unlike .hsg-admin-cards above, this list is a fixed 8 items
-   (hsg:historicaldocuments-nav-cards), so the grid is pinned to an exact
-   column count per breakpoint: one column on phones, as USWDS card groups
-   stack, 2 from mobile-lg, 4 on desktop. minmax(0, 1fr) keeps a long word
-   in a card heading from widening its column past the band (OP#1469). */
-.hsg-historicaldocuments-nav-cards {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--uswds-space-2);
-    padding-left: 0;
-    list-style: none;
-    margin-bottom: 0;
-    /* .usa-card-group's negative inline margin offsets the cards' own
-       margins; these cards have none (the gap spaces them), so it would
-       push the grid past the heading on both sides (OP#1469). */
-    margin-inline: 0;
-}
-
-@media (min-width: 30em) {
-    .hsg-historicaldocuments-nav-cards {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 64em) {
-    .hsg-historicaldocuments-nav-cards {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-/* The grid gap spaces the cards; the list's child selector outweighs
-   USWDS's margin on the last card (.usa-card:last-child, 2rem from tablet
-   width up), which made the last row taller than its cards. */
-.hsg-historicaldocuments-nav-cards > .hsg-historicaldocuments-nav-card {
-    margin-bottom: 0;
-    max-width: none;
-    width: auto;
-}
-
-/* background-color is flat/opaque like Figma's own cards, which carry no
-   stroke of their own; this repo adds a faint border since without the
-   watermark's tonal variation behind it, an opaque card alone reads as a
-   hard-edged block. color is set explicitly because usa-card__body's own
-   default (dark, body-text) colour otherwise breaks inheritance from the
-   band's text colour above, and covers both the heading link and the
-   arrow's currentColor. */
-.hsg-historicaldocuments-nav-card .usa-card__container {
-    min-height: 8rem;
-    margin: 0;
-    background-color: var(--uswds-color-primary-darkest);
-    border: 1px solid color-mix(in srgb, var(--uswds-color-base-lighter) 25%, transparent);
-    color: var(--uswds-color-base-lighter);
-}
-
-/* Figma's card (4982:65461): 128px high, 24px padding all round, the
-   heading (Merriweather Bold 16px) at the top and the arrow at the bottom.
-   The cards of a row share its height; a longer label grows the row. */
-.hsg-historicaldocuments-nav-card .usa-card__header {
-    padding: var(--uswds-space-3) var(--uswds-space-3) 0;
-}
-
-.hsg-historicaldocuments-nav-card .usa-card__heading {
-    font-size: 1rem;
-    line-height: 1.4;
-}
-
-.hsg-historicaldocuments-nav-card .usa-card__body {
-    display: flex;
-    align-items: flex-end;
-    padding: var(--uswds-space-2) var(--uswds-space-3) var(--uswds-space-3);
-}
-
-/* Figma's arrow (images/hsg-card-arrow.svg) as a mask, so it takes the
-   card's text colour rather than its own low-contrast blue (OP#1400). */
-.hsg-historicaldocuments-nav-card__arrow {
-    display: block;
-    width: 24.75px;
-    height: 11.05px;
-    background-color: currentColor;
-    mask: url("../images/hsg-card-arrow.svg") no-repeat center / contain;
-}
-
-.hsg-historicaldocuments-nav-card .usa-card__heading a {
-    color: inherit;
-    text-decoration: none;
-}
-
-.hsg-historicaldocuments-nav-card .usa-card__heading a:hover {
-    text-decoration: underline;
-}
-
-/* The highlighted "All Historical Documents" card - a light CTA variant
-   among the otherwise dark cards, per the Figma design. */
-.hsg-historicaldocuments-nav-card--highlight .usa-card__container {
-    background-color: var(--uswds-color-primary-lighter);
-    border-color: var(--uswds-color-primary-lighter);
-    color: var(--uswds-color-ink);
-}
-
 /* ==========================================================================
    Upstream frus.odd list/dateline design (OP#1317). The former item/label/
    opener ODD guards are retired; FRUS description lists now render as
@@ -2346,7 +2189,6 @@ h1 + .hsg-faq {
     .sticky-layout > :is(.before-top, .before, .content-top, .after-top, .after),
     .hsg-facs-link,
     .hsg-frus__pager,
-    .hsg-historicaldocuments-nav,
     .usa-footer,
     .mobile-footer {
         display: none !important;
@@ -2485,8 +2327,7 @@ main :is(.usa-paragraph, .usa-collection__item) {
     nav.toc > h2,
     .usa-in-page-nav__heading,
     .hsg-sidebar-title,
-    .hsg-sidebar-title-second-level,
-    .hsg-education-sidebar > :is(h2, h3)
+    .hsg-sidebar-title-second-level
 ) {
     margin: 0;
     padding: 0.625rem 0.875rem;
@@ -2535,7 +2376,7 @@ main :is(.usa-paragraph, .usa-collection__item) {
     nav.toc > ul.usa-sidenav,
     ul.usa-in-page-nav__list,
     ul.hsg-list-group,
-    .hsg-education-sidebar > ul.usa-sidenav
+    .hsg-sidebar-panel > ul.usa-sidenav
 ),
 .sticky-layout > aside :is(.tags-panel, .hsg-frus__administrations, .hsg-panel, nav.hsg-frus__registers) > p,
 .sticky-layout > aside .hsg-frus__ways-to-explore > :not(h2) {
@@ -2592,7 +2433,7 @@ main :is(.usa-paragraph, .usa-collection__item) {
    indentation alone. Links are dark gray whether visited or not and turn
    blue and underlined, on a light gray row, on hover and focus (OP#1560).
    The current entry is bold in primary-dark with the blue bar. */
-.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li {
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-sidebar-panel > ul.usa-sidenav) li {
     margin: 0;
     padding: 0;
     border: 0;
@@ -2600,17 +2441,17 @@ main :is(.usa-paragraph, .usa-collection__item) {
     list-style: none;
 }
 
-.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) > li:first-child {
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-sidebar-panel > ul.usa-sidenav) > li:first-child {
     border-top: 0;
 }
 
-.sticky-layout > aside :is(nav.toc, .hsg-sidebar-panel, .hsg-education-sidebar) .usa-sidenav__sublist {
+.sticky-layout > aside :is(nav.toc, .hsg-sidebar-panel) .usa-sidenav__sublist {
     margin: 0;
     padding: 0;
     border: 0;
 }
 
-.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-sidebar-panel > ul.usa-sidenav) li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
     display: block;
     padding: 0.5rem 0.875rem;
     border: 0;
@@ -2624,25 +2465,25 @@ main :is(.usa-paragraph, .usa-collection__item) {
     text-decoration: none;
 }
 
-.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li :is(a:hover, a:focus):not(.usa-button):not(.uswds-button) {
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-sidebar-panel > ul.usa-sidenav) li :is(a:hover, a:focus):not(.usa-button):not(.uswds-button) {
     background-color: var(--uswds-color-base-lightest);
     color: var(--uswds-color-primary);
     text-decoration: underline;
 }
 
-.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li .usa-sidenav__sublist li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-sidebar-panel > ul.usa-sidenav) li .usa-sidenav__sublist li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
     padding-left: 1.875rem;
 }
 
-.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li .usa-sidenav__sublist .usa-sidenav__sublist li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-sidebar-panel > ul.usa-sidenav) li .usa-sidenav__sublist .usa-sidenav__sublist li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
     padding-left: 2.875rem;
 }
 
-.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li .usa-sidenav__sublist .usa-sidenav__sublist .usa-sidenav__sublist li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-sidebar-panel > ul.usa-sidenav) li .usa-sidenav__sublist .usa-sidenav__sublist .usa-sidenav__sublist li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
     padding-left: 3.875rem;
 }
 
-.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li :is(a.usa-current, a[aria-current]):not(.usa-button):not(.uswds-button) {
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-sidebar-panel > ul.usa-sidenav) li :is(a.usa-current, a[aria-current]):not(.usa-button):not(.uswds-button) {
     font-weight: 700;
     color: var(--uswds-color-primary-dark);
     box-shadow: inset 4px 0 0 var(--uswds-color-primary);

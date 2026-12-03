@@ -34,10 +34,16 @@ describe("the pre-1861 page", { testIsolation: false }, () => {
         cy.get("main a[href='https://founders.archives.gov/']").should("exist");
     });
 
-    it("has the Historical Documents nav card band", () => {
-        // The section navigation is a card band below the content since
-        // OP#1400, not a left sidebar.
-        cy.get(".hsg-historicaldocuments-nav", { timeout: 15000 })
-            .find(".hsg-historicaldocuments-nav-card").should("have.length", 8);
+    it("lists the page in the Historical Documents section list, marked current (OP#1571)", () => {
+        // The section list in the left sidebar replaced the card band
+        // below the content (OP#1400) in OP#1571.
+        cy.get("aside.before .hsg-section-nav #section-nav-heading", { timeout: 15000 })
+            .should("have.text", "Historical Documents");
+        cy.get("aside.before .hsg-section-nav a[aria-current]").should("have.length", 1)
+            .and("have.class", "usa-current")
+            .and("have.attr", "aria-current", "page");
+        cy.get("aside.before .hsg-section-nav a[aria-current]")
+            .should("have.attr", "href").and("match", /historicaldocuments\/pre-1861$/);
+        cy.get(".hsg-historicaldocuments-nav").should("not.exist");
     });
 });

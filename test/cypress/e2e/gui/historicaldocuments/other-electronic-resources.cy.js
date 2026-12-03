@@ -32,10 +32,10 @@ describe("the other-electronic-resources page", { testIsolation: false }, () => 
         cy.get("main ul a[href$='/historicaldocuments/pre-1861']", { timeout: 15000 }).should("exist");
     });
 
-    it("has the Historical Documents nav card band", () => {
-        // The section navigation is a card band below the content since
-        // OP#1400, not a left sidebar.
-        cy.get(".hsg-historicaldocuments-nav", { timeout: 15000 })
-            .find(".hsg-historicaldocuments-nav-card").should("have.length", 8);
+    it("lists the Historical Documents section in the left sidebar, this page marked (OP#1571)", () => {
+        cy.get("aside.before .hsg-section-nav .hsg-sidebar-panel__title", { timeout: 15000 })
+            .should("have.text", "Historical Documents");
+        cy.get("aside.before .hsg-section-nav a[aria-current]").should("have.text", "Other Electronic Resources");
+        cy.get(".hsg-historicaldocuments-nav").should("not.exist");
     });
 });

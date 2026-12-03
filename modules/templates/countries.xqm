@@ -104,3 +104,38 @@ declare function countries:article-trail($context as map(*)) as map(*)* {
         ))
     else ()
 };
+
+(:~
+ : The "Related Resources" panel on a country's article: a link to the
+ : same country's page in the other publication, when it has one (the
+ : Guide's Afghanistan article links to Afghanistan in the World Wide
+ : Diplomatic Archives Index, and back), then the other publication's
+ : index (OP#1571). The section's own pages are in the left sidebar.
+ :)
+declare function countries:related-resources($context as map(*), $kind as xs:string) as element(nav) {
+    let $id := ($context?request?parameters?countryId, $context?request?parameters?archiveId)[1]
+    let $other := if ($kind = "country") then $countries:WWDAI_ARTICLES else $countries:RDCR_ARTICLES
+    let $other-path := if ($kind = "country") then "/countries/archives/" else "/countries/"
+    let $other-doc := if ($id) then doc($other || "/" || $id || ".xml")[doc-available($other || "/" || $id || ".xml")] else ()
+    return
+        <nav class="hsg-sidebar-panel" aria-labelledby="related-resources-heading">
+            <h2 class="hsg-sidebar-panel__title" id="related-resources-heading">Related Resources</h2>
+            <ul class="usa-sidenav hsg-sidebar-panel__list">
+            {
+                if (exists($other-doc)) then
+                    <li class="usa-sidenav__item">
+                        <a href="{$context?context-path}{$other-path}{$id}">{countries:article-heading($other-doc)}</a>
+                    </li>
+                else (),
+                <li class="usa-sidenav__item">
+                {
+                    if ($kind = "country") then
+                        <a href="{$context?context-path}/countries/archives">World Wide Diplomatic Archives Index</a>
+                    else
+                        <a href="{$context?context-path}/countries">Guide to Country Recognition and Relations</a>
+                }
+                </li>
+            }
+            </ul>
+        </nav>
+};

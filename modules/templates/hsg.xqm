@@ -602,45 +602,6 @@ declare function hsg:administration-cards($context as map(*)) {
 };
 
 (:~
- : Cards for the "Historical documents" nav band mounted by
- : templates/layouts/historicaldocuments-content.html (OP#1400). Same 8
- : destinations as templates/pages/historicaldocuments/sidebar.html's
- : usa-sidenav list -- kept as a second hardcoded copy here because sidebar.html
- : itself is plain hardcoded markup with no shared data source; if either
- : list changes, check the other. Order matches the Figma design, which
- : differs slightly from sidebar.html's order. The last card links back to
- : the section root (sidebar.html's "Foreign Relations of the United
- : States" target) under the new design's "All Historical Documents" label
- : and gets a highlight modifier class for its CTA treatment.
- :)
-declare function hsg:historicaldocuments-nav-cards($context as map(*)) {
-    let $root := $context?context-path || "/historicaldocuments"
-    for $item in (
-        map { "label": "About the Foreign Relations Series", "href": $root || "/about-frus" },
-        map { "label": "Status of the Foreign Relations Series", "href": $root || "/status-of-the-series" },
-        map { "label": "History of the Foreign Relations Series", "href": $root || "/frus-history" },
-        map { "label": "Other Electronic Resources", "href": $root || "/other-electronic-resources" },
-        map { "label": "Guide to Sources on Vietnam, 1969-1975", "href": $root || "/guide-to-sources-on-vietnam-1969-1975" },
-        map { "label": "Citing the Foreign Relations series", "href": $root || "/citing-frus" },
-        map { "label": "Foreign Relations Ebooks", "href": $root || "/ebooks" },
-        map { "label": "All Historical Documents", "href": $root, "highlight": true() }
-    )
-    return
-        <li class="usa-card hsg-historicaldocuments-nav-card{if ($item?highlight) then ' hsg-historicaldocuments-nav-card--highlight' else ''}">
-            <div class="usa-card__container">
-                <div class="usa-card__header">
-                    <h3 class="usa-card__heading">
-                        <a href="{$item?href}">{$item?label}</a>
-                    </h3>
-                </div>
-                <div class="usa-card__body">
-                    <span class="hsg-historicaldocuments-nav-card__arrow" aria-hidden="true"></span>
-                </div>
-            </div>
-        </li>
-};
-
-(:~
  : Administration page heading, reference parity with hsg-shell's
  : frus:administration-name: "Ronald Reagan Administration (1981-1989)" with
  : the term-of-office dates, not the coverage dates the landing cards show.
@@ -1901,4 +1862,120 @@ declare function hsg:content-page($context as map(*), $page as xs:string) {
 declare function hsg:content-title($context as map(*), $page as xs:string) as xs:string? {
     let $doc := doc($config:app-root || "/data/content/" || $page || ".xml")
     return normalize-space(head($doc//tei:titleStmt/tei:title))
+};
+
+(:~
+ : Section navigation (OP#1571): the list of the site section a page belongs
+ : to, for the left sidebar. A section is a top-level menu entry; its list
+ : is that entry's dropdown, in the menu's order and wording (italics
+ : included), so the sidebar always agrees with the menu. Two adjustments:
+ :
+ : - A page the menu files under More Resources but whose address is inside
+ :   another section (A Short History, under /departmenthistory) is listed
+ :   in that section, where its address puts it.
+ : - Pages with no menu entry of their own are added after the menu's
+ :   entries ($hsg:SECTION-EXTRAS).
+ :
+ : The current entry is the one whose address is the longest prefix of the
+ : page's, so a page with no entry of its own marks the entry it sits under
+ : (a person page under Department History marks Overview). Home and search
+ : belong to no section and get nothing.
+ :)
+declare variable $hsg:SECTION-EXTRAS := map {
+    "historicaldocuments": (
+        map { "id": "pre-1861", "url": "historicaldocuments/pre-1861" },
+        map { "id": "other-electronic-resources", "url": "historicaldocuments/other-electronic-resources" },
+        map { "id": "vietnam-guide", "url": "historicaldocuments/guide-to-sources-on-vietnam-1969-1975" },
+        map { "id": "citing-frus", "url": "historicaldocuments/citing-frus" }
+    )
+};
+
+(:~
+ : Pages that belong under a section entry their address doesn't fall
+ : under: the Principal Officers and Chiefs of Mission listings (by name,
+ : by year, by title, by country) are part of that publication, whose
+ : entry is /departmenthistory/people/principals-chiefs.
+ :)
+declare variable $hsg:SECTION-PARENTS := map {
+    "departmenthistory/people/by-name": "departmenthistory/people/principals-chiefs",
+    "departmenthistory/people/by-year": "departmenthistory/people/principals-chiefs",
+    "departmenthistory/people/principalofficers": "departmenthistory/people/principals-chiefs",
+    "departmenthistory/people/chiefsofmission": "departmenthistory/people/principals-chiefs"
+};
+
+(:~ The page's path below the app root, without a leading or trailing slash. :)
+declare function hsg:page-path($context as map(*)) as xs:string {
+    let $uri := (request:get-attribute("javax.servlet.forward.request_uri"), request:get-uri())[1]
+    let $app := "/" || tokenize($config:app-root, "/")[last()] || "/"
+    let $path :=
+        if (contains($uri, $app)) then substring-after($uri, $app) else replace($uri, "^/", "")
+    return replace($path, "/+$", "")
+};
+
+declare function hsg:section-nav($context as map(*)) as element(nav)? {
+    hsg:section-nav($context, ())
+};
+
+(:~
+ : The section list with the current entry named by the page: $current is
+ : the address (below the app root) of the entry to mark, for a page that
+ : belongs under an entry its own address doesn't fall under (a Secretary's
+ : biography under /departmenthistory/people/{id} marks "Biographies of the
+ : Secretaries of State").
+ :)
+declare function hsg:section-nav($context as map(*), $current as xs:string?) as element(nav)? {
+    let $page := hsg:page-path($context)
+    let $parent :=
+        for $prefix in map:keys($hsg:SECTION-PARENTS)
+        where $page = $prefix or starts-with($page, $prefix || "/")
+        return $hsg:SECTION-PARENTS($prefix)
+    let $path := ($current, $parent, $page)[1]
+    let $sections := $context?menu?items?*[exists(.?subitems)]
+    let $all-entries :=
+        for $section in $sections
+        for $entry in ($section?subitems?*, $hsg:SECTION-EXTRAS($section?id))
+        return map { "section": $section?id, "id": $entry?id, "url": $entry?url }
+    (: a section's own entries are those whose address is in its URL space;
+       More Resources keeps the ones in no other section's space :)
+    let $space := function($url as xs:string) {
+        let $first := tokenize($url, "/")[1]
+        return
+            if (exists($sections[.?id = $first])) then $first
+            else if ($first = "countries") then "countries"
+            else "resources"
+    }
+    let $section-of-page := $space($path)
+    let $section := $sections[.?id = $section-of-page]
+    where exists($section) and $path ne "" and not(starts-with($path, "search"))
+    (: the section's own entries in the menu's order, then entries other
+       sections list but whose address is in this one :)
+    let $own := $all-entries[.?section = $section-of-page][$space(.?url) = $section-of-page]
+    let $borrowed :=
+        for $entry in $all-entries[.?section ne $section-of-page][$space(.?url) = $section-of-page]
+        where not($entry?url = $own ! .?url)
+        group by $url := $entry?url
+        return $entry[1]
+    let $ordered := ($own, $borrowed)
+    let $matches := $ordered[$path = .?url or starts-with($path, concat(.?url, "/"))]
+    let $current := ($matches[string-length(.?url) = max($matches ! string-length(.?url))])[1]
+    let $heading-id := "section-nav-heading"
+    return
+        <nav class="hsg-sidebar-panel hsg-section-nav" aria-labelledby="{$heading-id}">
+            <h2 class="hsg-sidebar-panel__title" id="{$heading-id}">{hsg:i18n("menu." || $section?id, $section?id)}</h2>
+            <ul class="usa-sidenav hsg-sidebar-panel__list">
+            {
+                for $entry in $ordered
+                let $is-current := $entry?url = $current?url
+                return
+                    <li class="usa-sidenav__item">
+                        <a href="{$context?context-path}/{$entry?url}">
+                        {
+                            if ($is-current) then (attribute class { "usa-current" }, attribute aria-current { if ($entry?url = $page) then "page" else "true" }) else (),
+                            hsg:i18n("menu." || $entry?id, $entry?id)
+                        }
+                        </a>
+                    </li>
+            }
+            </ul>
+        </nav>
 };
