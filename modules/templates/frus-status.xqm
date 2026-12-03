@@ -53,16 +53,17 @@ declare function status:report($context as map(*)) as element()* {
     let $planned := $changes[@status eq "planned"]/root(.)/tei:TEI
     let $being-digitized := $revisions[@status eq "being-digitized"]/root(.)/tei:TEI
     return (
-        if (exists($published-last-year)) then
-            <div>
-                <h2>Published in {$last-year}</h2>
-                {status:list-published-volumes($context, $published-last-year, $last-year)}
-            </div>
-        else (),
+        (: Newest first: this year's releases above last year's. :)
         if (exists($published-this-year)) then
             <div>
                 <h2>Published in {$this-year}</h2>
-                {status:list-published-volumes($context, $published-this-year, $this-year)}
+                {status:list-published-volumes($context, status:newest-first($published-this-year, $this-year), $this-year)}
+            </div>
+        else (),
+        if (exists($published-last-year)) then
+            <div>
+                <h2>Published in {$last-year}</h2>
+                {status:list-published-volumes($context, status:newest-first($published-last-year, $last-year), $last-year)}
             </div>
         else (),
         if (exists($anticipated-this-year)) then
@@ -106,25 +107,32 @@ declare function status:report($context as map(*)) as element()* {
 };
 
 (:~
- : Volumes published in a given year, ordered by publication date then id,
- : each with its publication date -- or, for an incrementally published
- : volume (one with chapter-level change entries), a disc sub-list of the
- : chapters published in that year. Port of fh:list-published-volumes.
+ : Order the volumes published in a year newest first: by the latest
+ : release date the volume has in that year (its own publication, or its
+ : latest chapter release for an incrementally published volume), ties
+ : by volume id.
+ :)
+declare %private function status:newest-first($volumes as element(tei:TEI)*, $year as xs:string) as element(tei:TEI)* {
+    for $vol in $volumes
+    let $releases := $vol//tei:revisionDesc//tei:change[@status eq "published"][starts-with(@when, $year)]
+    order by max($releases/@when/string()) descending empty least, $vol/@xml:id/string()
+    return $vol
+};
+
+(:~
+ : Volumes published in a given year, as ordered by the caller (newest
+ : first), each with its publication date; or, for an incrementally
+ : published volume (one with chapter-level change entries), a disc
+ : sub-list of the chapters published in that year. Port of
+ : fh:list-published-volumes.
  :)
 declare %private function status:list-published-volumes($context as map(*),
-        $volumes as element(tei:TEI)*, $year as xs:string?) as element(ol) {
+        $volumes as element(tei:TEI)*, $year as xs:string) as element(ol) {
     <ol>{
         for $vol in $volumes
         let $vol-id := $vol/@xml:id/string()
         let $vol-title := status:short-title($vol)
         let $vol-published := ($vol//tei:change[@corresp eq "#" || $vol-id])[1]
-        let $vol-published-date := status:published-date-to-english($vol-published/@when/string())
-        let $chapters := $vol//tei:change[starts-with(@corresp, "#ch")]
-        let $published-chapters := $chapters[@status eq "published"]
-        let $chapters-to-list :=
-            if (exists($year)) then $published-chapters[starts-with(@when, $year)]
-            else $published-chapters
-        order by $vol-published/@when, $vol-id
         return
             <li>
                 <a href="{$context?context-path}/historicaldocuments/{$vol-id}">{$vol-title}</a>
@@ -132,24 +140,46 @@ declare %private function status:list-published-volumes($context as map(*),
                     (: Only the suffix varies: a volume published in one go
                        shows its publication date, an incrementally published
                        one the chapter sub-list instead. :)
-                    if (empty($chapters)) then
-                        if (exists($vol-published-date)) then " (" || $vol-published-date || ")" else ()
+                    if (empty($vol//tei:change[starts-with(@corresp, "#ch")])) then
+                        status:date-suffix($vol-published/@when/string())
                     else
-                        <ul>{
-                            for $chapter in $chapters-to-list
-                            let $div-id := substring-after($chapter/@corresp, "#")
-                            let $division := status:division($vol-id, $div-id)
-                            let $published-date := status:published-date-to-english($chapter/@when/string())
-                            where exists($division)
-                            return
-                                <li>
-                                    <a href="{$context?context-path}/historicaldocuments/{$vol-id}/{$div-id}">{status:division-title($division)}</a>
-                                    {if (exists($year) and exists($published-date)) then " (" || $published-date || ")" else ()}
-                                </li>
-                        }</ul>
+                        status:chapter-releases($context, $vol, $year)
                 }
             </li>
     }</ol>
+};
+
+(:~
+ : The chapters of a volume released in a given year, newest first (ties
+ : in document order), each linked to its chapter page and followed by its
+ : release date. Empty when the volume released no chapter that year.
+ :)
+declare %private function status:chapter-releases($context as map(*), $vol as element(tei:TEI),
+        $year as xs:string) as element(ul)? {
+    let $vol-id := $vol/@xml:id/string()
+    let $items :=
+        for $chapter at $pos in $vol//tei:change[starts-with(@corresp, "#ch")][@status eq "published"][starts-with(@when, $year)]
+        let $div-id := substring-after($chapter/@corresp, "#")
+        let $division := status:division($vol-id, $div-id)
+        where exists($division)
+        order by $chapter/@when/string() descending, $pos
+        return
+            <li>
+                <a href="{$context?context-path}/historicaldocuments/{$vol-id}/{$div-id}">{status:division-title($division)}</a>
+                {status:date-suffix($chapter/@when/string())}
+            </li>
+    return
+        if (exists($items)) then <ul>{$items}</ul> else ()
+};
+
+(:~
+ : " (December 1)" for a release date, the month and day in a time
+ : element carrying the full date; empty when @when is not a full date.
+ :)
+declare %private function status:date-suffix($when as xs:string?) as item()* {
+    let $english := status:published-date-to-english($when)
+    return
+        if (exists($english)) then (" (", <time datetime="{$when}">{$english}</time>, ")") else ()
 };
 
 (:~

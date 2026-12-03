@@ -65,6 +65,43 @@ describe("the status of the series page", { testIsolation: false }, () => {
             });
     });
 
+    // Newest first. Which "Published in" years show, and what they list,
+    // depends on the current year and the data, so these hold for any
+    // data: no sections, one, or two. Release dates are read from the
+    // time elements' datetime (ISO dates, so string order is date order).
+    it("lists the later Published in year first", () => {
+        cy.get("main h1", { timeout: 15000 }).should("exist");
+        cy.get("main").then(($main) => {
+            const years = $main.find("h2").toArray()
+                .map((h2) => h2.textContent.match(/^Published in (\d{4})$/))
+                .filter((m) => m)
+                .map((m) => Number(m[1]));
+            expect(years, "Published in years").to.deep.equal([...years].sort((a, b) => b - a));
+        });
+    });
+
+    it("lists volumes and their chapters newest first within a year", () => {
+        cy.get("main h1", { timeout: 15000 }).should("exist");
+        const descending = (dates, label) =>
+            expect(dates, label).to.deep.equal([...dates].sort().reverse());
+        cy.get("main").then(($main) => {
+            $main.find("h2").filter((i, h2) => /^Published in \d{4}$/.test(h2.textContent))
+                .each((i, h2) => {
+                    const $entries = Cypress.$(h2).next("ol").children("li");
+                    // A volume's date: its own, or its latest chapter's.
+                    const latest = $entries.toArray().map((li) =>
+                        Cypress.$(li).find("time").toArray()
+                            .map((t) => t.getAttribute("datetime")).sort().pop());
+                    descending(latest, h2.textContent);
+                    $entries.each((j, li) => {
+                        const chapters = Cypress.$(li).find("ul > li > time").toArray()
+                            .map((t) => t.getAttribute("datetime"));
+                        descending(chapters, `${h2.textContent}, entry ${j + 1} chapters`);
+                    });
+                });
+        });
+    });
+
     it("lists the page in the Historical Documents section list, marked current (OP#1571)", () => {
         // The section list in the left sidebar replaced the card band
         // below the content (OP#1400) in OP#1571.
