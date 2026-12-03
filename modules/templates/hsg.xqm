@@ -1573,8 +1573,8 @@ declare %private function hsg:prev-next-targets($context as map(*)) as map(*) {
             else
                 ($notesStmt/tei:relatedItem[@type='prev']/@target)[1]
         return map {
-            "prev": hsg:nav-target($base, $prevTarget),
-            "next": hsg:nav-target($base, ($notesStmt/tei:relatedItem[@type='next']/@target)[1])
+            "prev": hsg:nav-target($base, $prevTarget, 'prev'),
+            "next": hsg:nav-target($base, ($notesStmt/tei:relatedItem[@type='next']/@target)[1], 'next')
         }
 };
 
@@ -1790,14 +1790,28 @@ declare function hsg:facsimile-page($context as map(*)) {
 
 (:~ Resolve one relatedItem target (a file path relative to the current
  : division's own file) to the linked division's id, publication and a short
- : label. :)
-declare %private function hsg:nav-target($base as xs:string, $rel as xs:string?) as map(*)? {
-    if (empty($rel) or normalize-space($rel) = '') then ()
+ : label. The data's prev/next chain runs through attachments, which have no
+ : page of their own (hsg:is-attachment), so an attachment target is passed
+ : by, following its own relatedItem of the same $direction ('prev' or
+ : 'next') until a division with a page: d297's next is d297-a1, then
+ : d297-a1-a1, then ch18, which is the pager's Next. :)
+declare %private function hsg:nav-target($base as xs:string, $rel as xs:string?, $direction as xs:string) as map(*)? {
+    hsg:nav-target($base, $rel, $direction, 200)
+};
+
+(:~ hsg:nav-target with a bound on the attachments passed by, in case the
+ : chain loops. :)
+declare %private function hsg:nav-target($base as xs:string, $rel as xs:string?, $direction as xs:string,
+        $hops as xs:integer) as map(*)? {
+    if (empty($rel) or normalize-space($rel) = '' or $hops le 0) then ()
     else
         let $path := hsg:resolve-relative($base, $rel)
         let $target := doc($path)/tei:TEI
         return
             if (not(exists($target))) then ()
+            else if (hsg:is-attachment($target)) then
+                hsg:nav-target(util:collection-name($target),
+                    ($target//tei:notesStmt/tei:relatedItem[@type = $direction]/@target)[1], $direction, $hops - 1)
             else
                 let $id := normalize-space(($target//tei:bibl[@type='frus-division-id'])[1])
                 let $type := normalize-space(($target//tei:bibl[@type='frus-division-type'])[1])
