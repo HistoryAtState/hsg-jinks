@@ -60,7 +60,13 @@
         "milestones": "Key Milestones",
         "open": "Open Government Initiative",
         "short-history": "A Short History of the Department",
-        "about": "About Us"
+        "about": "About Us",
+        "about-overview": "Overview",
+        "the-historian": "The Historian",
+        "hac": "Historical Advisory Committee",
+        "recent-publications": "Recent Publications",
+        "reports": "Reports",
+        "content-warning": "Content Warning"
     },
   "timeline": {
     "range": "Time range: "

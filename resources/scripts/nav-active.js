@@ -32,6 +32,16 @@
         // not win on every page
         const root = normalize(document.querySelector(".usa-logo__text")?.getAttribute("href") || "/");
 
+        // Whether a link's category has its landing (first link) on the
+        // current path: About's /about/contact-us is listed under both About
+        // Us and More Resources, and belongs to About Us.
+        const inSection = (link) => {
+            const first = link.closest(".usa-nav__primary-item")?.querySelector("a[href]");
+            const landing = first ? pathOf(first.getAttribute("href")) : null;
+            return landing !== null && landing !== root
+                && (current === landing || current.startsWith(`${landing}/`));
+        };
+
         let best = null;
         let bestLength = -1;
         for (const link of nav.querySelectorAll("a[href]")) {
@@ -44,7 +54,9 @@
             const matches = target === root
                 ? current === target
                 : current === target || current.startsWith(`${target}/`);
-            if (matches && target.length > bestLength) {
+            // the longest match wins; on a tie, the link in the current section
+            if (matches && (target.length > bestLength
+                || (target.length === bestLength && inSection(link) && !inSection(best)))) {
                 best = link;
                 bestLength = target.length;
             }

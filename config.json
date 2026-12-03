@@ -197,7 +197,16 @@
         { "id" : "open", "url" : "open" },
         { "id" : "short-history", "url" : "departmenthistory/short-history" }
       ] },
-      { "id" : "about", "url" : "about" }
+      { "id" : "about", "subitems" : [
+        { "id" : "about-overview", "url" : "about" },
+        { "id" : "contact-us", "url" : "about/contact-us" },
+        { "id" : "faq", "url" : "about/faq" },
+        { "id" : "the-historian", "url" : "about/the-historian" },
+        { "id" : "hac", "url" : "about/hac" },
+        { "id" : "recent-publications", "url" : "about/recent-publications" },
+        { "id" : "reports", "url" : "about/reports" },
+        { "id" : "content-warning", "url" : "about/content-warning" }
+      ] }
     ]
   },
   "$schema" : "../jinks/schema/jinks.json",

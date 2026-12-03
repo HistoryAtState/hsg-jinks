@@ -13,7 +13,6 @@ const PREFIX = new URL(Cypress.config("baseUrl")).pathname.replace(/\/$/, "");
 // app-root-relative target ("" = the app root / Home).
 const TOP_LINKS = [
     { label: "Home", url: "" },
-    { label: "About Us", url: "about" },
 ];
 
 const CATEGORIES = [
@@ -66,6 +65,23 @@ const CATEGORIES = [
             ["Key Milestones", "milestones"],
             ["Open Government Initiative", "open"],
             ["A Short History of the Department", "departmenthistory/short-history"],
+        ],
+    },
+    {
+        // A dropdown like the other sections (decided 2026-12-03), listing
+        // the About sidebar's pages in its order and wording, the section
+        // landing first as Department History's "Overview" is.
+        label: "About Us",
+        submenu: "submenu-about",
+        items: [
+            ["Overview", "about"],
+            ["Contact Us", "about/contact-us"],
+            ["Frequently Asked Questions", "about/faq"],
+            ["The Historian", "about/the-historian"],
+            ["Historical Advisory Committee", "about/hac"],
+            ["Recent Publications", "about/recent-publications"],
+            ["Reports", "about/reports"],
+            ["Content Warning", "about/content-warning"],
         ],
     },
 ];
@@ -154,7 +170,7 @@ describe("primary navigation menu", { testIsolation: false }, () => {
             expect(getComputedStyle($btn[0]).boxSizing, "accordion button box-sizing").to.eq("border-box");
         });
         cy.contains(".usa-nav__primary-item > button", "More Resources").then(($btn) => {
-            cy.contains(".usa-nav__primary-item > a", "About Us").then(($a) => {
+            cy.contains(".usa-nav__primary-item > button", "About Us").then(($a) => {
                 const btnRight = $btn[0].getBoundingClientRect().right;
                 const aboutLeft = $a[0].getBoundingClientRect().left;
                 expect(btnRight, "More Resources button must not overlap About Us").to.be.at.most(aboutLeft + 0.5);
@@ -173,6 +189,14 @@ describe("primary navigation menu", { testIsolation: false }, () => {
             it("is an accordion button (no landing href of its own)", () => {
                 cy.contains(".usa-nav__primary-item > button.usa-accordion__button", cat.label)
                     .should("have.attr", "aria-controls", cat.submenu);
+            });
+
+            it("lists exactly its items, in order", () => {
+                cy.get(`#${cat.submenu} .usa-nav__submenu-item > a`).should("have.length", cat.items.length)
+                    .then(($a) => {
+                        expect([...$a].map((a) => a.textContent.replace(/\s+/g, " ").trim()))
+                            .to.deep.eq(cat.items.map(([label]) => label));
+                    });
             });
 
             cat.items.forEach(([label, url]) => {
@@ -217,6 +241,44 @@ describe("primary navigation menu on other pages", () => {
         cy.get("#submenu-download").should("not.exist");
     });
 
+    it("opens the About Us dropdown on click", () => {
+        cy.visit("/");
+        cy.get("#submenu-about").should("not.be.visible");
+        cy.contains(".usa-nav__primary-item > button", "About Us", { timeout: 15000 }).click()
+            .should("have.attr", "aria-expanded", "true");
+        cy.get("#submenu-about").should("be.visible")
+            .contains(".usa-nav__submenu-item > a", "The Historian").should("be.visible");
+        // the dropdown stays inside the viewport, though About Us is the last item
+        cy.get("#submenu-about").then(($ul) => {
+            expect($ul[0].getBoundingClientRect().right).to.be.at.most(Cypress.config("viewportWidth") + 0.5);
+        });
+    });
+
+    [
+        ["about", "Overview"],
+        ["about/the-historian", "The Historian"],
+        ["about/hac/members", "Historical Advisory Committee"],
+        // also under More Resources; the About Us entry wins
+        ["about/contact-us", "Contact Us"],
+        ["about/faq", "Frequently Asked Questions"],
+    ].forEach(([path, label]) => {
+        it(`marks About Us current on /${path}`, () => {
+            cy.visit(path);
+            cy.get(".usa-nav__primary-item > button.usa-current", { timeout: 15000 })
+                .should("have.length", 1).and("contain.text", "About Us");
+            cy.get("#submenu-about a.usa-current").should("have.length", 1).and("contain.text", label);
+        });
+    });
+
+    it("opens the About Us dropdown in the mobile menu", () => {
+        cy.viewport(375, 800);
+        cy.visit("/");
+        cy.get(".usa-menu-btn", { timeout: 15000 }).should("be.visible").click();
+        cy.contains(".usa-nav__primary-item > button", "About Us").should("be.visible").click();
+        cy.get("#submenu-about").should("be.visible")
+            .contains(".usa-nav__submenu-item > a", "Content Warning").should("be.visible");
+    });
+
     it("highlights the active category with usa-current", () => {
         // Use /departmenthistory rather than /historicaldocuments: the latter
         // landing page is currently broken in the dev containers (frus-v2 data
@@ -245,6 +307,18 @@ describe("cacheable menu fragments (nginx SSI)", () => {
             expect(res.body).to.not.contain("submenu-admin");
             expect(res.body).to.not.contain("submenu-download");
             expect(res.body.trimStart()).to.match(/^<div/); // bare fragment, no DOCTYPE
+        });
+    });
+
+    it("GET /menu-mobile lists the About Us pages as a dropdown too", () => {
+        cy.request("menu-mobile").then((res) => {
+            const about = String(res.body).split('<details class="dropdown">')
+                .find((d) => /<summary><span>About Us<\/span><\/summary>/.test(d));
+            expect(about, "About Us dropdown").to.be.a("string");
+            const links = [...about.split("</details>")[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+            expect(links.map((h) => h.replace(PREFIX, "")))
+                .to.deep.eq(["/about", "/about/contact-us", "/about/faq", "/about/the-historian", "/about/hac",
+                    "/about/recent-publications", "/about/reports", "/about/content-warning"]);
         });
     });
 

@@ -219,7 +219,40 @@
                 "id" : "resources"
             },
             {
-                "url" : "about",
+                "subitems" : [
+                    {
+                        "url" : "about",
+                        "id" : "about-overview"
+                    },
+                    {
+                        "url" : "about/contact-us",
+                        "id" : "contact-us"
+                    },
+                    {
+                        "url" : "about/faq",
+                        "id" : "faq"
+                    },
+                    {
+                        "url" : "about/the-historian",
+                        "id" : "the-historian"
+                    },
+                    {
+                        "url" : "about/hac",
+                        "id" : "hac"
+                    },
+                    {
+                        "url" : "about/recent-publications",
+                        "id" : "recent-publications"
+                    },
+                    {
+                        "url" : "about/reports",
+                        "id" : "reports"
+                    },
+                    {
+                        "url" : "about/content-warning",
+                        "id" : "content-warning"
+                    }
+                ],
                 "id" : "about"
             }
         ],
