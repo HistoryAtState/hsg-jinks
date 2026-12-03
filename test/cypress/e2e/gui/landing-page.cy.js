@@ -108,9 +108,34 @@ describe('HSG Landing Page', { testIsolation: false }, () => {
       })
     })
 
-    it('sets the section heading in Merriweather', () => {
+    it('styles the section heading like the sidebar labels, on a rule across the cards', () => {
       withNews(() => {
-        cy.get('#latest-news-heading').should('have.css', 'font-family').and('match', /^"?Merriweather/)
+        cy.viewport(1280, 800)
+        cy.get('#latest-news-heading')
+          .should('have.css', 'font-family').and('match', /^"?Public Sans/)
+        cy.get('#latest-news-heading')
+          .should('have.css', 'font-size', '20px')
+          .and('have.css', 'font-weight', '700')
+          .and('have.css', 'text-transform', 'none')
+          .and('have.css', 'color', 'rgb(11, 71, 120)')
+        // larger than the cards' own headings
+        cy.get('#latest-news-heading').then(($h) => {
+          const card = Cypress.$('.hsg-news__card .usa-card__heading')[0]
+          expect(parseFloat(getComputedStyle($h[0]).fontSize)).to.be.greaterThan(parseFloat(getComputedStyle(card).fontSize))
+        })
+        cy.get('#latest-news-heading').parent('.section-header')
+          .should('have.css', 'border-bottom', '2px solid rgb(11, 71, 120)')
+          .then(($header) => {
+            cy.get('.hsg-news__card .usa-card__container').then(($cards) => {
+              const header = $header[0].getBoundingClientRect()
+              const first = $cards[0].getBoundingClientRect()
+              const third = $cards[2].getBoundingClientRect()
+              // the rule spans the first row of cards and sits right above it
+              expect(header.left).to.be.closeTo(first.left, 1)
+              expect(header.right).to.be.closeTo(third.right, 1)
+              expect(first.top - header.bottom).to.be.within(0, 32)
+            })
+          })
       })
     })
 
