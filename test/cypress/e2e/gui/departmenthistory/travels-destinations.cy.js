@@ -3,7 +3,7 @@
 // "China, People's Republic of") each stay listed, both linking to the
 // same listing. Travels data only grows, so counts are lower bounds.
 
-const destinations = (role) => `main li.usa-collection__item > a[href*="/departmenthistory/travels/${role}/"]`;
+const destinations = (role) => `main .hsg-alpha__list > li > a[href*="/departmenthistory/travels/${role}/"]`;
 
 describe("travels destinations", () => {
     [

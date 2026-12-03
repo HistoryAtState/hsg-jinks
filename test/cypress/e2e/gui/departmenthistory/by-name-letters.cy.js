@@ -1,7 +1,8 @@
-// The by-name letter row wraps like production's pills instead of running
-// off the right edge, and the letter pages carry only previous/next links,
-// as on history.state.gov. body has overflow-x: hidden, so an overflowing
-// row would not show as page scroll: check each link's box instead.
+// The by-name A-Z bar (the shared alphabetical-listing bar) wraps instead
+// of running off the right edge, on the index and on every letter page,
+// where it marks the current letter; the letter pages keep their
+// previous/next pager. body has overflow-x: hidden, so an overflowing row
+// would not show as page scroll: check each link's box instead.
 
 const viewports = [
     [1440, 900],
@@ -25,8 +26,8 @@ describe("by-name letters", () => {
         it(`index row wraps with every letter visible at ${width}px`, () => {
             cy.viewport(width, height);
             cy.visit("departmenthistory/people/by-name");
-            cy.get("main .usa-button-group a").should("have.length.at.least", 20).then(expectWithinViewport);
-            cy.get("main .usa-button-group").then(($ul) => {
+            cy.get("main .hsg-alpha-nav a").should("have.length.at.least", 20).then(expectWithinViewport);
+            cy.get("main .hsg-alpha-nav ul").then(($ul) => {
                 expect($ul[0].scrollWidth).to.be.at.most($ul[0].clientWidth);
             });
         });
@@ -41,9 +42,13 @@ describe("by-name letters", () => {
         });
     });
 
-    it("letter page has no A-Z row, only previous/next", () => {
+    it("letter page has the A-Z bar with its letter current, and previous/next", () => {
         cy.visit("departmenthistory/people/by-name/a");
-        cy.get("main .usa-button-group").should("not.exist");
+        cy.get("main .hsg-alpha-nav a[aria-current=page]").should("have.length", 1).and("have.text", "A")
+            .and("have.attr", "href").and("match", /by-name\/a$/);
+        cy.get("main .hsg-alpha-nav a").should("have.length.at.least", 20);
+        // No one's surname starts with X: grayed out, not a link
+        cy.contains("main .hsg-alpha-nav .hsg-alpha-nav__none", "X").should("exist");
         cy.get("main .usa-pagination a").should("have.length", 1).and("have.attr", "href").and("match", /by-name\/b$/);
     });
 });

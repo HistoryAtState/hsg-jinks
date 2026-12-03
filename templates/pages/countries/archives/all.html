@@ -3,7 +3,8 @@
     {
         "templating": {
             "modules": {
-                "https://history.state.gov/ns/templates/countries": { "at": "modules/templates/countries.xqm", "prefix": "countries" }
+                "https://history.state.gov/ns/templates/countries": { "at": "modules/templates/countries.xqm", "prefix": "countries" },
+                "https://history.state.gov/ns/templates/alpha": { "at": "modules/templates/alpha.xqm", "prefix": "alpha" }
             },
             "extends": "templates/layouts/countries-content.html"
         }
@@ -23,23 +24,9 @@
              index page, confirmed on the live reference site) - reproduced here
              rather than corrected, per #1095's "same content and work" goal. -->
         <h1>All Countries</h1>
-        <!-- Also parity: unlike countries-all.html, the reference site's archives
-             index has never had a two-column split (archives:list in hsg-shell
-             never wrapped its output in columns) - single column here matches. -->
-        [[
-            for $group in countries:archive-groups()
-            return
-                <div>
-                    <h3>{$group?letter}</h3>
-                    <ul class="usa-list usa-list--unstyled">
-                    {
-                        for $a in $group?articles
-                        return
-                            <li><a href="{$context?context-path}/countries/archives/{$a?id}">{$a?sort-title}</a></li>
-                    }
-                    </ul>
-                </div>
-        ]]
+        [# The shared alphabetical listing (modules/templates/alpha.xqm), as on
+           /countries/all: an A to Z bar and the letter groups in balanced columns. #]
+        [[ alpha:listing(countries:letter-groups($context, countries:archive-groups(), "countries/archives"), "columns", 2) ]]
     </div>
 
     [% template before %]

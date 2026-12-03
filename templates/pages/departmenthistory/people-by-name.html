@@ -28,7 +28,7 @@
         <h1>Principal Officers and Chiefs of Mission Alphabetical Listing</h1>
         [% include "templates/pages/departmenthistory/hiatus-notice.html" %]
         <p>Select a letter to view the names and records of all matching Principal Officers and Chiefs of Mission.</p>
-        [[ dh:people-by-name-nav($context) ]]
+        [[ dh:people-by-name-nav($context, ()) ]]
     </div>
 
     [% template before %]

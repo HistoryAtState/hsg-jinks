@@ -34,16 +34,17 @@
             Updates are published annually for the prior year. We invite questions and comments
             about this resource at <a href="mailto:history@state.gov">history@state.gov</a>.</p>
         <p class="text-right"><em>Last updated, [[ dh:visits-last-updated() ]].</em></p>
-        <div class="grid-row grid-gap">
-            <div class="tablet:grid-col-4">
-                <h2>By Year</h2>
-                [[ dh:visits-years($context) ]]
-            </div>
-            <div class="tablet:grid-col-8">
-                <h2>By Country</h2>
-                [[ dh:visits-countries($context) ]]
-            </div>
-        </div>
+        [# The long A to Z list of countries goes full width below the list of
+           years, as the shared alphabetical listing; the years flow into
+           columns too. #]
+        <section>
+            <h2>By Year</h2>
+            [[ dh:visits-years($context) ]]
+        </section>
+        <section>
+            <h2>By Country</h2>
+            [[ dh:visits-countries($context) ]]
+        </section>
     </div>
 
     [% template before %]

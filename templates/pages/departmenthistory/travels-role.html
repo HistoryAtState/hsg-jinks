@@ -50,21 +50,21 @@
             <a href="mailto:history@state.gov">history@state.gov</a>.</p>
         <p class="text-right"><em>Last updated, February 2025.</em></p>
         [% endif %]
-        <div class="grid-row grid-gap">
-            <div class="tablet:grid-col-8">
-                [% if $context?request?parameters?role = 'president' %]
-                <h2>By President</h2>
-                [[ dh:travels-president-office-holders($context) ]]
-                [% else %]
-                <h2>By Secretary</h2>
-                [[ dh:travels-secretary-office-holders($context) ]]
-                [% endif %]
-            </div>
-            <div class="tablet:grid-col-4">
-                <h2>By Destination</h2>
-                [[ dh:travels-destinations($context, $context?request?parameters?role) ]]
-            </div>
-        </div>
+        [# The long A to Z list of destinations goes full width below the
+           shorter list of travelers, as the shared alphabetical listing. #]
+        <section>
+            [% if $context?request?parameters?role = 'president' %]
+            <h2>By President</h2>
+            [[ dh:travels-president-office-holders($context) ]]
+            [% else %]
+            <h2>By Secretary</h2>
+            [[ dh:travels-secretary-office-holders($context) ]]
+            [% endif %]
+        </section>
+        <section>
+            <h2>By Destination</h2>
+            [[ dh:travels-destinations($context, $context?request?parameters?role) ]]
+        </section>
     </div>
 
     [% template before %]

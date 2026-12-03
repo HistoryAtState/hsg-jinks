@@ -5,6 +5,7 @@ module namespace countries="https://history.state.gov/ns/templates/countries";
 declare namespace tei="http://www.tei-c.org/ns/1.0";
 
 import module namespace hsg="https://history.state.gov/ns/templates/hsg" at "hsg.xqm";
+import module namespace alpha="https://history.state.gov/ns/templates/alpha" at "alpha.xqm";
 
 (:~
  : rdcr and wwdai are foreign apps (own .xar packages, not this app's own
@@ -46,7 +47,7 @@ declare function countries:index-groups($collection as xs:string, $invert as xs:
             "id": tokenize(document-uri(root($doc)), '/')[last()] => substring-before('.xml'),
             "title": $short,
             "sort-title": $sort-title,
-            "letter": upper-case(substring($sort-title, 1, 1))
+            "letter": alpha:letter($sort-title)
         }
     for $group in $articles
     group by $letter := $group?letter
@@ -58,6 +59,22 @@ declare function countries:index-groups($collection as xs:string, $invert as xs:
             order by $a?sort-title
             return $a
         )
+    }
+};
+
+(:~
+ : The groups of countries:index-groups as alpha:listing takes them: a
+ : letter and its list items, each linking to /{$route}/{id}.
+ :
+ : @param $route "countries" or "countries/archives"
+ :)
+declare function countries:letter-groups($context as map(*), $groups as map(*)*, $route as xs:string) as map(*)* {
+    for $group in $groups
+    return map {
+        "letter": $group?letter,
+        "items":
+            for $a in $group?articles
+            return <li><a href="{$context?context-path}/{$route}/{$a?id}">{$a?sort-title}</a></li>
     }
 };
 

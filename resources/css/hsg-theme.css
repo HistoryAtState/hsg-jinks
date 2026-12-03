@@ -2562,3 +2562,115 @@ main :is(.usa-paragraph, .usa-collection__item) {
     font-variant-numeric: tabular-nums;
     vertical-align: 0.0625rem;
 }
+
+/* Alphabetical listings (modules/templates/alpha.xqm; the FRUS persons and
+   terms registers via hsg-jinks.odd): one pattern on every A-Z list.
+   - The A-Z bar: plain letter links in a row that wraps; letters with no
+     entries stay in place in gray; the current letter of a paged listing
+     (people by name) is filled navy.
+   - A letter heading with a thin rule, then an unbulleted list.
+   - "columns": name-only lists flow into columns of at least 13rem, three
+     across at desktop width, a letter group never split across columns.
+   - "entries": annotated lists stay in one column with a hanging indent. */
+.hsg-alpha-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.125rem;
+    margin: var(--uswds-space-2) 0 var(--uswds-space-3);
+    padding: 0.375rem 0;
+    border-block: 1px solid var(--uswds-color-base-lighter);
+    list-style: none;
+}
+
+.usa-prose .hsg-alpha-nav li {
+    max-width: none;
+    margin: 0;
+}
+
+.hsg-alpha-nav a,
+.hsg-alpha-nav__none {
+    display: inline-block;
+    min-width: 2rem;
+    padding: 0.375rem 0.25rem;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.hsg-alpha-nav a {
+    border-radius: 2px;
+    text-decoration: none;
+}
+
+.hsg-alpha-nav a:hover,
+.hsg-alpha-nav a:focus {
+    background-color: var(--uswds-color-primary-lightest);
+    text-decoration: underline;
+}
+
+.hsg-alpha-nav a[aria-current] {
+    background-color: var(--uswds-color-primary-darker);
+    color: var(--uswds-color-white);
+}
+
+.hsg-alpha-nav__none {
+    color: var(--uswds-color-base-light);
+    font-weight: 400;
+}
+
+.usa-prose .hsg-alpha__letter,
+.hsg-alpha__letter {
+    margin: 0 0 var(--uswds-space-1);
+    padding-bottom: var(--uswds-space-05);
+    border-bottom: 1px solid var(--uswds-color-base-lighter);
+    font-size: 1.25rem;
+}
+
+.usa-prose .hsg-alpha__list,
+.hsg-alpha__list {
+    margin: 0 0 var(--uswds-space-3);
+    padding: 0;
+    list-style: none;
+}
+
+.usa-prose .hsg-alpha__list > li,
+.hsg-alpha__list > li {
+    max-width: none;
+    margin: 0 0 var(--uswds-space-05);
+}
+
+.hsg-alpha--columns {
+    column-gap: var(--uswds-space-4);
+    columns: 3 13rem;
+}
+
+.hsg-alpha--columns .hsg-alpha__group {
+    break-inside: avoid;
+}
+
+.hsg-alpha--entries .hsg-alpha__list > li {
+    margin-bottom: 0.375rem;
+    padding-left: var(--uswds-space-3);
+    text-indent: calc(-1 * var(--uswds-space-3));
+}
+
+/* A plain list of short links (the visits page's years) flowing into
+   columns like the listings above. */
+.usa-prose .hsg-flow-list {
+    margin: 0 0 var(--uswds-space-3);
+    padding: 0;
+    list-style: none;
+    column-gap: var(--uswds-space-4);
+    columns: 6 5rem;
+}
+
+.usa-prose .hsg-flow-list > li {
+    margin: 0 0 var(--uswds-space-05);
+}
+
+@media print {
+    .hsg-alpha-nav {
+        display: none;
+    }
+}

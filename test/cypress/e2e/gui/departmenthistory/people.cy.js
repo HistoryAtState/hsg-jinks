@@ -20,7 +20,7 @@ describe("browsing into a person page", () => {
         // Scoped to the letter-pill nav: a bare "A" as a global cy.contains
         // selector risks matching an unrelated link elsewhere on the page
         // (e.g. a hidden admin-menu "API Doc..." link, which contains "A").
-        cy.get(".usa-button-group").contains("a", "A").click();
+        cy.get(".hsg-alpha-nav").contains("a", /^A$/).click();
         cy.location("pathname").should("match", /people\/by-name\/a$/);
         cy.contains("a", "David Laurence Aaron").click();
         cy.location("pathname").should("match", /people\/aaron-david-laurence$/);

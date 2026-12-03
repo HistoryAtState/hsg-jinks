@@ -54,7 +54,7 @@ describe("index labels", () => {
 
     it("/countries/archives/all keeps \"The\" in front, filed under T", () => {
         cy.visit("countries/archives/all");
-        cy.contains("main h3", /^T$/).next("ul").contains("a", /^The Netherlands$/).should("exist");
+        cy.contains("main h2", /^T$/).next("ul").contains("a", /^The Netherlands$/).should("exist");
         cy.contains("main li a", "Netherlands, The").should("not.exist");
     });
 

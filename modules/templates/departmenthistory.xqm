@@ -6,6 +6,7 @@ import module namespace page="http://teipublisher.com/ns/templates/page" at "pag
 import module namespace pages="http://www.tei-c.org/tei-simple/pages" at "../lib/pages.xql";
 import module namespace nav="http://www.tei-c.org/tei-simple/navigation" at "../navigation.xql";
 import module namespace hsg="https://history.state.gov/ns/templates/hsg" at "hsg.xqm";
+import module namespace alpha="https://history.state.gov/ns/templates/alpha" at "alpha.xqm";
 
 declare namespace tei="http://www.tei-c.org/ns/1.0";
 
@@ -718,27 +719,21 @@ declare function dh:people-list($context as map(*), $people as element(person)*,
 };
 
 (:~
- : Letter pills for the by-name index -- only letters with people, not a
- : fixed A-Z run (matches hsg-shell's pocom:letters; #1140's country/org
- : index pages have their own separate concerns and don't reuse this).
- : The letter pages themselves only link to the previous and next letter,
- : as production does.
+ : The A-Z bar of the by-name listing (modules/templates/alpha.xqm), on
+ : the index and on every letter page: each letter links to its page,
+ : letters with no people (X) are grayed out, and on a letter page that
+ : letter is marked current. The letter pages keep their previous/next
+ : pager at the bottom.
  :
- : The row wraps like production's nav-pills: usa-button-group alone is
- : flex-wrap nowrap from 30em up, so 25 letters ran past the right edge
- : at 1024 and 1440px, and below 30em it stacks one full-width button per
- : line. flex-row, flex-wrap and width-auto override both.
+ : @param $current the letter of the page shown (lower case), or empty on
+ :        the index
  :)
-declare function dh:people-by-name-nav($context as map(*)) as element(ul) {
-    <ul class="usa-button-group flex-row flex-wrap">
-    {
-        for $letter in dh:people-letters()
-        return
-            <li class="usa-button-group__item">
-                <a class="usa-button usa-button--outline width-auto" href="{$context?context-path}/departmenthistory/people/by-name/{$letter}">{upper-case($letter)}</a>
-            </li>
-    }
-    </ul>
+declare function dh:people-by-name-nav($context as map(*), $current as xs:string?) as element(nav) {
+    alpha:nav(
+        dh:people-letters() ! upper-case(.),
+        function($letter) { $context?context-path || "/departmenthistory/people/by-name/" || lower-case($letter) },
+        upper-case($current)
+    )
 };
 
 declare function dh:people-by-name-prev-next($context as map(*), $letter as xs:string) as element(nav)? {
@@ -909,7 +904,7 @@ declare function dh:principal-officers-index($context as map(*)) as element(div)
             return
                 <section>
                     <h2>{normalize-space($cat/label)}</h2>
-                    <ul class="usa-list">
+                    <ul class="usa-list usa-list--unstyled">
                     {
                         for $pp in $positions
                         return
@@ -980,47 +975,21 @@ declare function dh:principal-officers-trail($context as map(*)) as map(*)+ {
  : that the two approaches produce the exact same 199-country set (a set
  : comparison both ways came back empty), so driving from the collection
  : that actually has mission data is equivalent and doesn't require carrying
- : forward an unexplained magic list. Two-column split by letter (not by
- : item count), same "kludgy, reference-parity" technique as feat/1095's
- : countries-all.html.
+ : forward an unexplained magic list. Rendered as the shared alphabetical
+ : listing (modules/templates/alpha.xqm), as on /countries/all; this drops
+ : the reference site's two-column split by letter group.
  :)
-declare function dh:chiefs-by-country-list($context as map(*)) as element(div) {
-    let $countries :=
+declare function dh:chiefs-by-country-list($context as map(*)) as element()+ {
+    let $items :=
         for $mission in collection($dh:POCOM_COL || "/missions-countries")/country-mission
         let $label := dh:country-label($mission/territory-id)
         order by $label
-        return map { "id": $mission/territory-id/string(), "label": $label }
-    let $letters := distinct-values($countries ! upper-case(substring(?label, 1, 1)))
-    let $sorted-letters := for $l in $letters order by $l return $l
-    let $half := ceiling(count($sorted-letters) div 2)
-    return
-        <div class="grid-row grid-gap">
-        {
-            for $col in (1, 2)
-            let $column-letters := if ($col = 1) then subsequence($sorted-letters, 1, $half) else subsequence($sorted-letters, $half + 1)
-            return
-                <div class="tablet:grid-col-6">
-                {
-                    for $letter in $column-letters
-                    return
-                        <div>
-                            <h3>{$letter}</h3>
-                            <ul class="usa-list usa-list--unstyled">
-                            {
-                                for $country in $countries[upper-case(substring(?label, 1, 1)) = $letter]
-                                return
-                                    <li><a href="{$context?context-path}/departmenthistory/people/chiefsofmission/{$country?id}">{$country?label}</a></li>
-                            }
-                            </ul>
-                        </div>
-                }
-                </div>
-        }
-        </div>
+        return <li><a href="{$context?context-path}/departmenthistory/people/chiefsofmission/{$mission/territory-id/string()}">{$label}</a></li>
+    return alpha:listing(alpha:groups($items), "columns", 2)
 };
 
 declare function dh:chiefs-by-organization-list($context as map(*)) as element(ul) {
-    <ul class="usa-list">
+    <ul class="usa-list usa-list--unstyled">
     {
         for $org in collection($dh:POCOM_COL || "/missions-orgs")/org-mission
         order by $org/names/plural
@@ -1314,23 +1283,23 @@ declare function dh:travels-secretary-office-holders($context as map(*)) as elem
         </ul>
 };
 
-declare function dh:travels-destinations($context as map(*), $role as xs:string) as element(ul) {
+(:~
+ : The destinations as the shared alphabetical listing
+ : (modules/templates/alpha.xqm), under the page's "By Destination" h2.
+ :)
+declare function dh:travels-destinations($context as map(*), $role as xs:string) as element()+ {
     let $countries := collection(dh:travels-collection($role))//country
-    return
-        <ul class="usa-collection">
-        {
-            (: one entry per distinct label and id, as hsg-shell's
-               travels:presidents-destinations / secretaries-destinations
-               do: variant labels that share an id ("China" and "China,
-               People's Republic of", "U.S.S.R.") each keep their own
-               entry, all linking to the same listing :)
-            for $country in $countries
-            group by $label := normalize-space($country), $id := string($country/@id)
-            order by $label
-            return
-                <li class="usa-collection__item"><a href="{$context?context-path}/departmenthistory/travels/{$role}/{$id}">{$label}</a></li>
-        }
-        </ul>
+    let $items :=
+        (: one entry per distinct label and id, as hsg-shell's
+           travels:presidents-destinations / secretaries-destinations
+           do: variant labels that share an id ("China" and "China,
+           People's Republic of", "U.S.S.R.") each keep their own
+           entry, all linking to the same listing :)
+        for $country in $countries
+        group by $label := normalize-space($country), $id := string($country/@id)
+        order by $label
+        return <li><a href="{$context?context-path}/departmenthistory/travels/{$role}/{$id}">{$label}</a></li>
+    return alpha:listing(alpha:groups($items), "columns", 3)
 };
 
 declare function dh:travels-index-trail($context as map(*), $role as xs:string) as map(*)+ {
@@ -1513,12 +1482,12 @@ declare function dh:visits-years($context as map(*)) as element(ul) {
         return year-from-date(xs:date($date))
     )
     return
-        <ul class="usa-collection">
+        <ul class="hsg-flow-list">
         {
             for $year in $years
             order by $year
             return
-                <li class="usa-collection__item"><a href="{$context?context-path}/departmenthistory/visits/{$year}">{$year}</a></li>
+                <li><a href="{$context?context-path}/departmenthistory/visits/{$year}">{$year}</a></li>
         }
         </ul>
 };
@@ -1528,28 +1497,27 @@ declare function dh:visits-years($context as map(*)) as element(ul) {
  : record's <from> carries no @id (none in the current data, but the
  : ticket calls this case out explicitly), marked with a trailing "*"
  : instead of a link, matching hsg-shell's visits:countries exactly.
+ : Rendered as the shared alphabetical listing (modules/templates/alpha.xqm),
+ : under the page's "By Country" h2.
  :)
-declare function dh:visits-countries($context as map(*)) as element(ul) {
+declare function dh:visits-countries($context as map(*)) as element()+ {
     let $allFrom := collection($dh:VISITS_COL)/visits/visit/from
-    return
-        <ul class="usa-collection">
-        {
-            (: grouped in one pass; the id is the first occurrence's :)
-            for $from in $allFrom
-            group by $label := string($from)
-            let $id := normalize-space($from[1]/@id)
-            order by $label
-            return
-                <li class="usa-collection__item">
-                {
-                    if ($id != '') then
-                        <a href="{$context?context-path}/departmenthistory/visits/{$id}">{$label}</a>
-                    else
-                        ($label, ' *')
-                }
-                </li>
-        }
-        </ul>
+    let $items :=
+        (: grouped in one pass; the id is the first occurrence's :)
+        for $from in $allFrom
+        group by $label := string($from)
+        let $id := normalize-space($from[1]/@id)
+        order by $label
+        return
+            <li>
+            {
+                if ($id != '') then
+                    <a href="{$context?context-path}/departmenthistory/visits/{$id}">{$label}</a>
+                else
+                    ($label, ' *')
+            }
+            </li>
+    return alpha:listing(alpha:groups($items), "columns", 3)
 };
 
 declare function dh:visits-by-year($year as xs:integer) as element(visit)* {
