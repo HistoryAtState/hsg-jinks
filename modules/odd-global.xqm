@@ -185,18 +185,38 @@ declare %private function config:frus-id-path($volume as xs:string, $id as xs:st
 (:~
  : The id of the division page an element of a volume is rendered on: its
  : file's frus-division-id, or for an attachment, which is rendered inside
- : its parent document, the parent's. Empty when the volume has no element
+ : its document, the document's, followed up through nested attachments
+ : (d297-a1-a1 to d297-a1 to d297). Empty when the volume has no element
  : with that id, or it sits in a file that is no division (the volume root).
  :)
 declare %private function config:division-holding($volume as xs:string, $id as xs:string) as xs:string? {
     let $collection := $config:data-default || "/" || $volume
     let $element :=
         if (xmldb:collection-available($collection)) then head(collection($collection)/id($id)) else ()
-    let $header := root($element)/tei:TEI/tei:teiHeader
-    let $parent := head($header//tei:relatedItem[@type = "attachment-source"]/@target)
+    let $owner := config:attachment-owner(root($element)/tei:TEI, 20)
+    return head($owner/tei:teiHeader//tei:bibl[@type = "frus-division-id"])[. != ""]/string()
+};
+
+(:~
+ : The file an attachment's file is rendered in, through nested
+ : attachments; a file that is no attachment is its own. Empty when an
+ : attachment-source target does not resolve or the chain is deeper than
+ : $depth. The same walk as hsg:attachment-owner, which this module cannot
+ : import: templates/hsg.xqm imports this one.
+ :)
+declare %private function config:attachment-owner($tei as element(tei:TEI)?, $depth as xs:integer) as element(tei:TEI)? {
+    let $target := head($tei/tei:teiHeader//tei:relatedItem[@type = "attachment-source"]/@target)
     return
-        if (exists($parent)) then replace($parent, "\.xml$", "")
-        else head($header//tei:bibl[@type = "frus-division-id"])[. != ""]/string()
+        if (empty($target)) then
+            $tei
+        else if ($depth le 0) then
+            ()
+        else
+            let $base := tokenize(util:collection-name($tei), "/")[. != ""]
+            let $path := fold-left(tokenize($target, "/")[. != ""], $base, function($acc, $part) {
+                if ($part = "..") then $acc[position() != last()] else ($acc, $part)
+            })
+            return config:attachment-owner(doc("/" || string-join($path, "/"))/tei:TEI, $depth - 1)
 };
 
 (:~
