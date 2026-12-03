@@ -34,34 +34,34 @@ describe("section page (sec6)", () => {
                 .and("have.attr", "href", "pg_66");
         });
 
-        it("lists the registers in one in-page navigation", () => {
-            cy.get("aside nav.usa-in-page-nav__nav").within(() => {
-                cy.get(".usa-in-page-nav__heading").should("contain.text", "On this page");
-                cy.get("ul.usa-in-page-nav__list").should("have.length", 2);
+        it("gives Persons and Abbreviations & Terms a sidebar panel each", () => {
+            cy.get("aside nav.hsg-frus__registers").should("have.length", 2);
+            cy.get("aside nav.hsg-frus__registers").each(($nav) => {
+                cy.wrap($nav).find("ul.hsg-frus__register-list").should("have.length", 1);
+                cy.wrap($nav).should("have.attr", "aria-labelledby")
+                    .then((id) => cy.wrap($nav).find(`h2#${id}`).should("have.length", 1));
             });
+            cy.contains("aside", "On this page").should("not.exist");
         });
 
-        it("leads the Persons list with a link to the register", () => {
-            cy.get(".hsg-frus__register-list").eq(0).within(() => {
-                cy.get(".usa-in-page-nav__item--primary").should("have.length", 1)
-                    .and("contain.text", "Persons")
-                    .find("a").should("have.attr", "href")
-                    .and("match", /\/frus1958-60v05mSupp\/persons$/);
-                // 8 persName refs in sec6, plus the primary item; the supplement
-                // is frozen.
-                cy.get("li").should("have.length", 9);
-                cy.get("li").eq(1).find("a")
+        it("labels the Persons panel with a link to the register", () => {
+            cy.get("aside nav.hsg-frus__registers").eq(0).within(() => {
+                cy.get("h2.usa-in-page-nav__heading a").should("contain.text", "Persons")
+                    .and("have.attr", "href").and("match", /\/frus1958-60v05mSupp\/persons$/);
+                // 8 persName refs in sec6; the supplement is frozen.
+                cy.get("li").should("have.length", 8);
+                cy.get("li").eq(0).find("a")
                     .should("contain.text", "Betancourt, Romulo")
                     .and("have.attr", "href").and("match", /\/persons#p_/);
             });
         });
 
-        it("leads the Abbreviations & Terms list with a link to the register", () => {
-            cy.get(".hsg-frus__register-list").eq(1).within(() => {
-                cy.get(".usa-in-page-nav__item--primary").should("contain.text", "Abbreviations & Terms")
-                    .find("a").should("have.attr", "href").and("match", /\/terms$/);
-                cy.get("li").should("have.length", 2);
-                cy.get("li").eq(1).should("contain.text", "OAS");
+        it("labels the Abbreviations & Terms panel with a link to the register", () => {
+            cy.get("aside nav.hsg-frus__registers").eq(1).within(() => {
+                cy.get("h2.usa-in-page-nav__heading a").should("contain.text", "Abbreviations & Terms")
+                    .and("have.attr", "href").and("match", /\/terms$/);
+                cy.get("li").should("have.length", 1);
+                cy.get("li").eq(0).should("contain.text", "OAS");
             });
         });
     });

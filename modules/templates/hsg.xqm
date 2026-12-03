@@ -1256,10 +1256,10 @@ declare %private function hsg:bytes-to-readable($bytes as xs:integer?) as xs:str
 };
 
 (:~
- : Right-hand sidebar of interior division pages: the Persons and
- : Abbreviations &amp; Terms the division references, as one USWDS in-page
- : navigation ("On this page"). Each register is a list of its own, led by a
- : primary item linking to the register page.
+ : Right-hand sidebar of interior division pages: the Persons and the
+ : Abbreviations &amp; Terms the division references, each a sidebar panel of
+ : its own, labeled with the register's name, which links to the register
+ : page.
  :
  : The markup is what the USWDS script generates, written out server-side
  : and without the parts that tie it to the script: no "usa-in-page-nav"
@@ -1285,8 +1285,9 @@ declare function hsg:division-asides($context as map(*)) {
         let $show-registers := not($type = 'compilation' or starts-with($type, 'chapter') or $subtype = 'index')
         let $publication := config:get-relpath($doc, $config:data-default) => tokenize("/") => head()
         let $keywords := root($doc)//tei:teiHeader/tei:profileDesc/tei:textClass/tei:keywords
-        let $registers :=
-            if (not($show-registers)) then () else (
+        return
+            if (not($show-registers)) then ()
+            else (
                 hsg:register-list($context, $publication,
                     'historicaldocuments.persons', 'Persons', 'persons',
                     $keywords[ends-with(@scheme, 'persons')]/tei:term),
@@ -1294,19 +1295,10 @@ declare function hsg:division-asides($context as map(*)) {
                     'historicaldocuments.terms', 'Abbreviations &amp; Terms', 'terms',
                     $keywords[ends-with(@scheme, 'terms')]/tei:term)
             )
-        return
-            if (empty($registers)) then ()
-            else
-                <nav class="usa-in-page-nav__nav hsg-frus__registers" aria-labelledby="hsg-registers-heading">
-                    <h2 class="usa-in-page-nav__heading" id="hsg-registers-heading">
-                        <pb-i18n key="historicaldocuments.onThisPage">On this page</pb-i18n>
-                    </h2>
-                    {$registers}
-                </nav>
 };
 
 (:~
- : One register list (Persons or Abbreviations &amp; Terms): every person or
+ : One register panel (Persons or Abbreviations &amp; Terms): every person or
  : term the division's header lists, resolved against the volume's register
  : and rendered as a link to its entry on the register page, with the
  : entry's description as a USWDS tooltip -- fh:get-persons/fh:get-gloss
@@ -1342,15 +1334,16 @@ declare %private function hsg:register-list($context as map(*), $publication as 
                 else
                     <a href="{$href}#{$id}">{$display}</a>
             }</li>
+    let $heading-id := "hsg-register-" || $page || "-heading"
     return
         if (empty($entries)) then ()
         else
-            <ul class="usa-in-page-nav__list hsg-frus__register-list">
-                <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
+            <nav class="usa-in-page-nav__nav hsg-frus__registers" aria-labelledby="{$heading-id}">
+                <h2 class="usa-in-page-nav__heading" id="{$heading-id}">
                     <a href="{$href}"><pb-i18n key="{$key}">{$label}</pb-i18n></a>
-                </li>
-                {$entries}
-            </ul>
+                </h2>
+                <ul class="usa-in-page-nav__list hsg-frus__register-list">{$entries}</ul>
+            </nav>
 };
 
 (:~

@@ -1192,13 +1192,6 @@ html {
     margin-bottom: var(--uswds-space-1);
 }
 
-/* Interior-page right sidebar: the Persons and Abbreviations and Terms
-   lists (hsg:division-asides) in one USWDS in-page navigation, each list
-   with its own left rule and a gap before the next. */
-.hsg-frus__register-list + .hsg-frus__register-list {
-    margin-top: var(--uswds-space-105);
-}
-
 /* Ebooks page (OP#1536): on desktop the content keeps to the main column
    width of a page with a right sidebar (--hsg-sidebar-width plus its
    gutter), the intro paragraphs filling it. Each volume is a USWDS flag
@@ -2473,4 +2466,216 @@ main {
 main .usa-prose :is(p, ul, ol, li, dl, .usa-collection__item),
 main :is(.usa-paragraph, .usa-collection__item) {
     max-width: none;
+}
+
+/* Sidebar panels (OP#1571; the "B2" label style). Every sidebar block is
+   a label attached to what it labels, in one framed box, like hsg-shell's
+   panels: the label a primary-darker band in bold white Public Sans 16px,
+   written as is; below it, in a white box framed in the same navy, the
+   list (entries 14px, rows divided by a light rule) or the panel's text.
+   The rules cover the sidebar markup the app already has rather than
+   requiring one shape: the section list (.hsg-sidebar-panel), a heading
+   above a nav.toc (volume and Milestones contents), a heading inside a
+   nav.toc (monographs, conferences, FRUS History), the in-page navigation
+   lists (registers, tags, administrations, countries) and the
+   .hsg-panel list groups (FRUS History resources and downloads). */
+.sticky-layout > aside :is(
+    .hsg-sidebar-panel__title,
+    .hsg-frus__sidebar-title,
+    nav.toc > h2,
+    .usa-in-page-nav__heading,
+    .hsg-sidebar-title,
+    .hsg-sidebar-title-second-level,
+    .hsg-education-sidebar > :is(h2, h3)
+) {
+    margin: 0;
+    padding: 0.625rem 0.875rem;
+    background-color: var(--uswds-color-primary-darker);
+    border: 1px solid var(--uswds-color-primary-darker);
+    font-family: var(--uswds-font-body);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--uswds-color-white);
+}
+
+.sticky-layout > aside :is(
+    .hsg-sidebar-panel__title,
+    .hsg-frus__sidebar-title,
+    nav.toc > h2,
+    .usa-in-page-nav__heading,
+    .hsg-sidebar-title,
+    .hsg-sidebar-title-second-level
+) :is(a, a:visited, pb-i18n, span) {
+    color: inherit;
+}
+
+/* USWDS pads the in-page navigation, which would inset its panels from
+   the sidebar's edges; the panels fill the sidebar like every other. */
+.sticky-layout > aside .usa-in-page-nav__nav {
+    padding: 0;
+}
+
+/* A label that links (the Persons and Abbreviations and Terms panels link
+   to their register pages) is underlined only on hover and focus, like the
+   entries below it. */
+.sticky-layout > aside nav.hsg-frus__registers > .usa-in-page-nav__heading a {
+    text-decoration: none;
+}
+
+.sticky-layout > aside nav.hsg-frus__registers > .usa-in-page-nav__heading a:is(:hover, :focus) {
+    text-decoration: underline;
+}
+
+/* The framed box: lists and the text between a label and its list. */
+.sticky-layout > aside :is(
+    .hsg-sidebar-panel__list,
+    nav.toc > ul.usa-sidenav,
+    ul.usa-in-page-nav__list,
+    ul.hsg-list-group,
+    .hsg-education-sidebar > ul.usa-sidenav
+),
+.sticky-layout > aside :is(.tags-panel, .hsg-frus__administrations, .hsg-panel, nav.hsg-frus__registers) > p,
+.sticky-layout > aside .hsg-frus__ways-to-explore > :not(h2) {
+    margin: 0;
+    padding: 0;
+    background-color: var(--uswds-color-white);
+    border: 1px solid var(--uswds-color-primary-darker);
+    border-top: 0;
+    border-bottom-width: 1px;
+    list-style: none;
+}
+
+.sticky-layout > aside :is(.tags-panel, .hsg-frus__administrations, .hsg-panel, nav.hsg-frus__registers) > p,
+.sticky-layout > aside .hsg-frus__ways-to-explore > :not(h2) {
+    padding: 0.625rem 0.875rem;
+    border-bottom: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+/* A box that is followed by more of its own panel (text before a list, a
+   sub-label within a panel) leaves the bottom rule to what follows. */
+.sticky-layout > aside :is(ul.usa-in-page-nav__list, ul.hsg-list-group) + :is(ul.usa-in-page-nav__list, ul.hsg-list-group) {
+    border-top: 1px solid var(--uswds-color-base-lighter);
+}
+
+.sticky-layout > aside .hsg-frus__ways-to-explore {
+    gap: 0;
+}
+
+.sticky-layout > aside .hsg-frus__ways-to-explore > :last-child {
+    border-bottom: 1px solid var(--uswds-color-primary-darker);
+}
+
+/* Sub-labels inside a panel (Administrations' "Recent Administrations",
+   Ways to Explore's "Download") stay in the white box, small and bold. */
+.sticky-layout > aside :is(.hsg-frus__administrations, nav) > h3.usa-in-page-nav__heading,
+.sticky-layout > aside .hsg-frus__explore-item > .hsg-frus__label {
+    padding: 0.625rem 0.875rem 0;
+    background-color: var(--uswds-color-white);
+    border-color: var(--uswds-color-primary-darker);
+    border-style: solid;
+    border-width: 0 1px;
+    font-size: 0.875rem;
+    color: var(--uswds-color-base-darker);
+}
+
+.sticky-layout > aside .hsg-frus__explore-item > .hsg-frus__label {
+    padding: 0;
+    border: 0;
+}
+
+/* Entries: one row each, 14px regular at every level, nesting shown by
+   indentation alone. Links are dark gray whether visited or not and turn
+   blue and underlined, on a light gray row, on hover and focus (OP#1560).
+   The current entry is bold in primary-dark with the blue bar. */
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--uswds-color-base-lighter);
+    list-style: none;
+}
+
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) > li:first-child {
+    border-top: 0;
+}
+
+.sticky-layout > aside :is(nav.toc, .hsg-sidebar-panel, .hsg-education-sidebar) .usa-sidenav__sublist {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
+    display: block;
+    padding: 0.5rem 0.875rem;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-family: var(--uswds-font-body);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--uswds-color-base-darker);
+    text-decoration: none;
+}
+
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li :is(a:hover, a:focus):not(.usa-button):not(.uswds-button) {
+    background-color: var(--uswds-color-base-lightest);
+    color: var(--uswds-color-primary);
+    text-decoration: underline;
+}
+
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li .usa-sidenav__sublist li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
+    padding-left: 1.875rem;
+}
+
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li .usa-sidenav__sublist .usa-sidenav__sublist li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
+    padding-left: 2.875rem;
+}
+
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li .usa-sidenav__sublist .usa-sidenav__sublist .usa-sidenav__sublist li :is(a, a:visited):not(.usa-button):not(.uswds-button) {
+    padding-left: 3.875rem;
+}
+
+.sticky-layout > aside :is(.hsg-sidebar-panel__list, nav.toc > ul.usa-sidenav, ul.usa-in-page-nav__list, ul.hsg-list-group, .hsg-education-sidebar > ul.usa-sidenav) li :is(a.usa-current, a[aria-current]):not(.usa-button):not(.uswds-button) {
+    font-weight: 700;
+    color: var(--uswds-color-primary-dark);
+    box-shadow: inset 4px 0 0 var(--uswds-color-primary);
+}
+
+.sticky-layout > aside :is(nav.toc, .hsg-sidebar-panel) a.usa-current::after {
+    display: none;
+}
+
+.sticky-layout > aside .toc .toc-range {
+    font-weight: 400;
+}
+
+/* Tooltip-wrapped register entries (Persons, Terms) are rows like the
+   others; the tooltip itself is USWDS's, untouched. */
+.sticky-layout > aside ul.usa-in-page-nav__list .usa-tooltip {
+    display: block;
+}
+
+/* Panels stack with room between them; the theme's nav.toc white panel
+   and its bottom margin give way to the frame. */
+.sticky-layout > aside nav.toc {
+    margin-block-end: 0;
+    background: transparent;
+}
+
+.sticky-layout > aside :is(.hsg-panel + .hsg-panel) {
+    margin-top: 0;
+}
+
+/* A panel that follows another panel in the same column (the section list
+   below a publication's contents, Abbreviations and Terms below Persons)
+   keeps the 24px gap the volume landing page's panels have. */
+.sticky-layout > aside :is(nav, .hsg-panel) + :is(nav.hsg-sidebar-panel, nav.hsg-frus__registers) {
+    margin-top: var(--uswds-space-3);
 }

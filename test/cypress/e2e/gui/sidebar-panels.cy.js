@@ -1,0 +1,64 @@
+// Sidebar panels (OP#1571, OP#1560): every sidebar label is a band in
+// primary-darker with bold white 16px Public Sans, attached to its framed
+// white list; entries are 14px regular in dark gray, the current entry
+// bold in primary-dark. One page per kind of sidebar.
+
+const NAVY = "rgb(11, 71, 120)";
+const pages = [
+    ["/historicaldocuments/frus1981-88v05/d1", "aside.before .hsg-frus__sidebar-title"],
+    ["/historicaldocuments/frus1981-88v05/d1", "aside.after .usa-in-page-nav__heading"],
+    ["/historicaldocuments/frus1977-80v27", "aside.after .tags-panel .usa-in-page-nav__heading"],
+    ["/milestones/1750-1775", "aside.before .hsg-frus__sidebar-title"],
+    ["/conferences/2010-southeast-asia", "aside.before nav.toc > h2"],
+    ["/historicaldocuments/frus-history", "aside .hsg-sidebar-title"],
+    ["/departmenthistory/short-history/containmentandcoldwar", "aside.before nav.toc > h2"],
+];
+
+describe("sidebar panels", () => {
+    pages.forEach(([path, label]) => {
+        it(`labels and lists on ${path} (${label})`, () => {
+            cy.viewport(1440, 900);
+            cy.visit(path);
+            cy.get(label).first()
+                .should("have.css", "background-color", NAVY)
+                .and("have.css", "color", "rgb(255, 255, 255)")
+                .and("have.css", "font-size", "16px")
+                .and("have.css", "font-weight", "700")
+                .and("have.css", "text-transform", "none")
+                .and("have.css", "font-family").and("match", /Public Sans/);
+            cy.get(label).first().then(($label) => {
+                // the next box starts where the label ends: attached
+                const next = $label[0].nextElementSibling || $label[0].parentElement.nextElementSibling;
+                if (next) {
+                    expect(next.getBoundingClientRect().top - $label[0].getBoundingClientRect().bottom).to.be.closeTo(0, 1);
+                }
+            });
+            cy.get(label).first().parent().find("li a:not(.usa-current):not([aria-current]):not(.usa-button)").first()
+                .should("have.css", "font-size", "14px")
+                .and("have.css", "font-weight", "400")
+                .and("have.css", "color", "rgb(46, 46, 46)");
+        });
+    });
+
+    it("fills the sidebar with the Persons and Abbreviations & Terms panels", () => {
+        cy.viewport(1440, 900);
+        cy.visit("/historicaldocuments/frus1981-88v05/d1");
+        cy.get("aside.after nav.hsg-frus__registers").should("have.length", 2);
+        cy.get("aside.after").then(($aside) => {
+            const aside = $aside[0].getBoundingClientRect();
+            $aside.find("nav.hsg-frus__registers > :is(h2, ul)").each((i, el) => {
+                const r = el.getBoundingClientRect();
+                expect(r.left, `${el.tagName} left`).to.be.closeTo(aside.left, 1);
+                expect(r.width, `${el.tagName} width`).to.be.closeTo(aside.width, 1);
+            });
+        });
+    });
+
+    it("leaves a gap between the Persons and Abbreviations & Terms panels", () => {
+        cy.viewport(1440, 900);
+        cy.visit("/historicaldocuments/frus1981-88v05/d1");
+        cy.get("aside.after nav.hsg-frus__registers").should("have.length", 2).then(($navs) => {
+            expect($navs[1].getBoundingClientRect().top - $navs[0].getBoundingClientRect().bottom).to.be.closeTo(24, 1);
+        });
+    });
+});

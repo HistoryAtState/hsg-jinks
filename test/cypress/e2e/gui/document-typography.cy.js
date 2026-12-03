@@ -1,11 +1,10 @@
 // Document page type and left sidebar (OP#1462, Figma node 4298:27011): the
 // volume title above the content is shown in print only, the division title a 28px semi-bold Merriweather (the
 // variable cut from profile-theme-uswds, which has the 500 weight), and the
-// table of contents is the USWDS side navigation on white as the design kit
-// draws it (Figma node 4290:19930): no "Contents" headline, top-level entries
-// 16px regular in the body text colour, nested entries 14px medium indented
-// 32px, the current entry bold in primary-dark, and each document range inside
-// its entry's link as on the reference site.
+// table of contents is a sidebar panel (OP#1571): a "Contents" band above a
+// white framed list, entries 14px regular in dark gray at every level, nested
+// ones indented, the current entry bold in primary-dark, and each document
+// range inside its entry's link as on the reference site.
 
 const DOCUMENT = "historicaldocuments/frus1981-88v05/d1";
 
@@ -55,41 +54,45 @@ describe("document page typography", () => {
             });
     });
 
-    it("styles the table of contents as the design kit's side navigation", () => {
+    it("styles the table of contents as a sidebar panel list (OP#1571)", () => {
         cy.visit("historicaldocuments/frus1981-88v05/ch1");
-        cy.get("nav.toc > ul.usa-sidenav > li > a")
+        // every level 14px regular in dark gray, nesting by indentation
+        cy.get("nav.toc > ul.usa-sidenav > li > a:not(.usa-current)")
             .first()
-            .should("have.css", "font-size", "16px")
+            .should("have.css", "font-size", "14px")
             .and("have.css", "font-weight", "400")
             .and("have.css", "color", "rgb(46, 46, 46)");
         cy.get("nav.toc .usa-sidenav__sublist a:not(.usa-current)")
             .first()
-            .should("have.css", "font-weight", "500")
-            .and("have.css", "padding-left", "32px")
-            .invoke("css", "font-size")
-            .then((size) => expect(parseFloat(size)).to.be.closeTo(14, 0.5));
+            .should("have.css", "font-size", "14px")
+            .and("have.css", "font-weight", "400")
+            .and("have.css", "padding-left", "30px");
         cy.get("nav.toc a.usa-current")
             .should("have.css", "font-weight", "700")
             .and("have.css", "color", "rgb(44, 96, 138)");
-        cy.get("nav.toc .usa-sidenav__item")
-            .first()
+        cy.get("nav.toc > ul.usa-sidenav > .usa-sidenav__item")
+            .eq(1)
             .should("have.css", "border-top-color", "rgb(230, 230, 230)");
-        // the range is muted, in its entry's size and weight
+        // the range is muted and regular, in its entry's size
         cy.get("nav.toc .toc-range").each(($range) => {
             const entry = getComputedStyle($range.parent()[0]);
             expect($range.css("color")).to.equal("rgb(92, 92, 92)");
             expect($range.css("font-size")).to.equal(entry.fontSize);
-            expect($range.css("font-weight")).to.equal(entry.fontWeight);
+            expect($range.css("font-weight")).to.equal("400");
         });
     });
 
-    it("puts the table of contents on a white panel, headed \"Contents\" above it (OP#1559)", () => {
+    it("puts the table of contents in a white framed list, labeled \"Contents\" in a band above it (OP#1559, OP#1571)", () => {
         cy.get('aside nav.toc[aria-labelledby="volume-toc-heading"]')
-            .should("have.css", "background-color", "rgb(255, 255, 255)")
             .within(() => {
                 cy.get("h1, h2, h3, h4, h5, h6").should("not.exist");
+                cy.get("ul.usa-sidenav").first()
+                    .should("have.css", "background-color", "rgb(255, 255, 255)")
+                    .and("have.css", "border-left-color", "rgb(11, 71, 120)");
             });
-        cy.get("aside #volume-toc-heading").should("have.text", "Contents");
+        cy.get("aside #volume-toc-heading")
+            .should("have.text", "Contents")
+            .and("have.css", "background-color", "rgb(11, 71, 120)");
     });
 
     it("keeps the table of contents clear of the band below on short pages", () => {
