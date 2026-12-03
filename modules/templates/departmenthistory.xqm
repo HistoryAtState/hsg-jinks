@@ -1282,10 +1282,13 @@ declare function dh:travels-destinations($context as map(*), $role as xs:string)
     return
         <ul class="usa-collection">
         {
-            (: grouped in one pass; the label is the first occurrence's :)
+            (: one entry per distinct label and id, as hsg-shell's
+               travels:presidents-destinations / secretaries-destinations
+               do: variant labels that share an id ("China" and "China,
+               People's Republic of", "U.S.S.R.") each keep their own
+               entry, all linking to the same listing :)
             for $country in $countries
-            group by $id := string($country/@id)
-            let $label := normalize-space($country[1])
+            group by $label := normalize-space($country), $id := string($country/@id)
             order by $label
             return
                 <li class="usa-collection__item"><a href="{$context?context-path}/departmenthistory/travels/{$role}/{$id}">{$label}</a></li>
@@ -1296,7 +1299,7 @@ declare function dh:travels-destinations($context as map(*), $role as xs:string)
 declare function dh:travels-index-trail($context as map(*), $role as xs:string) as map(*)+ {
     hsg:section-trail("departmenthistory", (
         map { "label": "Travels", "href": "/departmenthistory/travels" },
-        map { "label": if ($role = 'president') then "Travels of the President" else "Travels of the Secretary of State" }
+        map { "label": if ($role = 'president') then "Travels of the President" else "Travels of the Secretary" }
     ))
 };
 
@@ -1431,7 +1434,7 @@ declare function dh:travels-listing-trail($context as map(*), $role as xs:string
     let $id := $context?request?parameters?personOrCountryId
     return hsg:section-trail("departmenthistory", (
         map { "label": "Travels", "href": "/departmenthistory/travels" },
-        map { "label": if ($role = 'president') then "Travels of the President" else "Travels of the Secretary of State", "href": "/departmenthistory/travels/" || $role },
+        map { "label": if ($role = 'president') then "Travels of the President" else "Travels of the Secretary", "href": "/departmenthistory/travels/" || $role },
         map { "label": dh:travels-listing-title($role, $id) }
     ))
 };
