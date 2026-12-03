@@ -2243,6 +2243,29 @@ main .usa-alert--error {
     margin-bottom: var(--uswds-space-3);
 }
 
+/* The notices keep the "usa-alert--error" class (OP#1567) but read as
+   "take note", not "error": pale yellow (USWDS yellow-5, not exposed as a
+   token in this theme), a thin gold bar and a gold-brown warning icon.
+   Contrast on #faf3d1: text 15.4:1, links 6:1, icon 6:1 (all pass AA,
+   where the red box's links failed at 4:1). */
+main .usa-alert--error {
+    --hsg-note-bg: #faf3d1;
+    background-color: var(--hsg-note-bg);
+    border-left: 0.25rem solid var(--uswds-color-warning-light);
+    color: var(--uswds-color-base-darkest);
+}
+
+main .usa-alert--error .usa-alert__body {
+    background-color: var(--hsg-note-bg);
+    color: var(--uswds-color-base-darkest);
+}
+
+main .usa-alert--error .usa-alert__body::before {
+    background-color: var(--uswds-color-warning-dark);
+    -webkit-mask-image: url("../images/usa-icons/warning.svg");
+    mask-image: url("../images/usa-icons/warning.svg");
+}
+
 /* Nothing runs past the screen at phone width. body clips horizontal
    overflow, so whatever runs past the edge is cut off, not scrollable.
    - The footer nav's grid-gap row has negative side margins that reach
