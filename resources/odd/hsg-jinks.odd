@@ -617,12 +617,19 @@
                     renders href="javascript:;" and can only message a pb-facsimile on the same
                     page, and the users' expectation (and the reference behaviour) is navigation
                     to the standalone facsimile page. The predicate asks for a resolvable scan
-                    (global:iiif-facs-id) so pages without images keep the plain label
-                    fallback.</desc>
+                    (global:iiif-facs-id) so a page whose @facs names no scan keeps the plain
+                    label fallback; a page break with no @facs at all is not shown.</desc>
                 <model output="print" behaviour="omit"/>
                 <model predicate="@n and exists(global:iiif-facs-id($parameters, .))" behaviour="link" cssClass="facs pb hsg-facs-link">
                     <param name="content" value="'[Page ' || @n || ']'"/>
                     <param name="uri" value="'pg_' || @n"/>
+                </model>
+                <model predicate="not(normalize-space(@facs))" behaviour="omit">
+                    <desc>A page break that names no image is not shown. frus-apex records the
+                        pages of the manuscript a document was printed from as
+                        pb type="facsimile" without @facs, for proofreading against the scans
+                        (frus1981-88v16 has 270); no image is published for them, so a "[Page N]"
+                        label would stand for nothing. hsg-shell shows none either.</desc>
                 </model>
                 <model behaviour="break" cssClass="pb hsg-facs-link" useSourceRendition="true">
                     <desc>Output Page label when no facsimile information is available</desc>
