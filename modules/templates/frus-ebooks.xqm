@@ -125,8 +125,9 @@ declare %private function ebooks:download($item as element(tei:relatedItem)?, $l
  : Volume titles come from the resolved seriesStmt (the volume root
  : xincludes it; see ebooks:resolve-include), joined like hsg-shell's
  : fh:frus-ebooks-catalog: the italic series title, then sub-series,
- : volume number and volume joined with ", ", keeping the empty slot of a
- : volume without a number (frus1861: "..., 1861, , At the Commencement").
+ : volume number and volume joined with ", ". Empty parts are left out, so
+ : a volume without a number reads "..., 1861, At the Commencement", not
+ : "1861, , At" as in hsg-shell.
  :)
 declare function ebooks:catalog-entries() as map(*)* {
     (
@@ -135,7 +136,7 @@ declare function ebooks:catalog-entries() as map(*)* {
         let $seriesStmt := ebooks:resolve-include($vol/tei:teiHeader, 'seriesStmt')
         let $title-series := normalize-space($seriesStmt/tei:title[@type eq "series"][1])
         let $title-rest := string-join(
-            $seriesStmt/tei:title[@type = ("sub-series", "volume-number", "volume")] ! normalize-space(.), ", ")
+            $seriesStmt/tei:title[@type = ("sub-series", "volume-number", "volume")][not(normalize-space(.) eq "")] ! normalize-space(.), ", ")
         let $related := $vol/tei:teiHeader//tei:notesStmt/tei:relatedItem[@corresp = "#" || $vol-id]
         let $epub := ($related[@type eq "epub"])[1]
         let $mobi := ($related[@type eq "mobi"])[1]

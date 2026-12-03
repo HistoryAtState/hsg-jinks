@@ -16,7 +16,7 @@ describe("the ebooks page", { testIsolation: false }, () => {
     });
 
     it("shows the page heading", () => {
-        cy.get("main h1", { timeout: 15000 }).should("have.text", "Ebooks");
+        cy.get("main h1", { timeout: 15000 }).should("have.text", "Ebooks Initiative");
     });
 
     it("keeps every FAQ deep-link anchor from the reference page", () => {
@@ -74,8 +74,20 @@ describe("the ebooks page", { testIsolation: false }, () => {
 
     it("names the page in the breadcrumb as its title does (OP#1536)", () => {
         cy.get('nav[aria-label="breadcrumb"] li', { timeout: 15000 }).last()
-            .invoke("text").then((text) => expect(text.trim()).to.eq("Ebooks"));
-        cy.get("main h1").should("have.text", "Ebooks");
+            .invoke("text").then((text) => expect(text.trim()).to.eq("Ebooks Initiative"));
+        cy.get("main h1").should("have.text", "Ebooks Initiative");
+    });
+
+    it("names the page Ebooks Initiative, as the site menu does", () => {
+        cy.title().should("eq", "Ebooks Initiative - Office of the Historian");
+    });
+
+    it("leaves empty parts out of volume titles (frus1861 has no volume number)", () => {
+        cy.get("main #catalog .usa-card__heading", { timeout: 15000 }).each(($h) => {
+            expect($h.text()).not.to.match(/,\s*,/);
+        });
+        cy.get('main #catalog a[href$="/historicaldocuments/frus1861"]').first()
+            .invoke("text").should("match", /, 1861, At the Commencement/);
     });
 
     it("gives the intro and the catalog the same width (OP#1536)", () => {
