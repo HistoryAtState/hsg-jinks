@@ -954,7 +954,8 @@ html {
 /* Sidebar width for the USWDS 3 + 6 + 3 layout-grid split: each sidebar a
    quarter of the content band less one gutter, main the remaining half
    (302px | 628px | 302px at 1440px). Set as the theme's
-   layout.before/after.width in historicaldocuments-content.html.
+   layout.before/after.width for every section, in hsg-content.html and
+   countries-content.html, so every sidebar, left or right, has one width.
    --jinks-page-band-width is the theme's capped band width (layout.css).
    Declared on :root because the theme declares the layout width variables
    there, and a var() inside a custom property resolves where that property
