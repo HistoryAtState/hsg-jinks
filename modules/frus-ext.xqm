@@ -9,8 +9,10 @@ xquery version "3.1";
  : declares no xmlns:ext, leaving the prefix to be bound by the consumer's
  : resources/odd/configuration.xml, which is where this module is registered.
  :
- : Only ext:get-division-subtype is reachable from the compiled transforms:
- : hsg-jinks.odd's own index-division "list" and "item" models call it (OP#1539).
+ : Reachable from the compiled transforms: ext:get-division-subtype, which
+ : hsg-jinks.odd's own index-division "list" and "item" models call
+ : (OP#1539), and the ext:register-* helpers below, which its persons and
+ : terms register models call.
  :
  : resources/odd/hsg-jinks.odd derives from frus.odd, and TEI Publisher's
  : odd:merge REPLACES a parent elementSpec wholesale when the child redeclares
@@ -26,6 +28,8 @@ xquery version "3.1";
 module namespace ext="http://history.state.gov/ns/frus/odd-ext";
 
 declare namespace tei="http://www.tei-c.org/ns/1.0";
+
+import module namespace alpha="https://history.state.gov/ns/templates/alpha" at "templates/alpha.xqm";
 
 (:~
  : The FRUS division subtype of the division containing $node, or "" when there
@@ -50,4 +54,152 @@ declare function ext:get-division-subtype($node as node()?) as xs:string {
             normalize-space(($tei/tei:teiHeader//tei:bibl[@type = 'frus-division-subtype'])[1])
         else
             normalize-space((root($node)//tei:teiHeader//tei:bibl[@type = 'frus-division-subtype'])[1])
+};
+
+(:~
+ : The persons and terms registers, grouped by letter like the site's other
+ : alphabetical listings (modules/templates/alpha.xqm).
+ :
+ : A register is the "persons" or "terms" div of a volume's front matter.
+ : Its entries come in one of three shapes, and none is reordered:
+ : - one list whose items each wrap a list of the entries for one letter
+ :   (frus1981-88v05): each wrapper is a group, as the TEI has it;
+ : - one list per letter (frus1989-92v31), or
+ : - one flat list (most volumes): a group starts wherever the letter of
+ :   an entry differs from the one before it.
+ : The letter of an entry is the first letter of its text, accents removed.
+ :)
+
+(:~ A list directly in a register div. :)
+declare function ext:register-list($list as element(tei:list)) as xs:boolean {
+    exists($list/parent::tei:div[@xml:id = ('persons', 'terms')])
+};
+
+(:~ An item that only wraps a list of entries, with no text of its own. :)
+declare %private function ext:wrapper($item as element(tei:item)) as xs:boolean {
+    exists($item/tei:list)
+    and empty($item/node()[not(self::tei:list or self::tei:pb or self::text()[normalize-space() = ''])])
+};
+
+(:~ A register item that wraps one letter's list of entries. :)
+declare function ext:register-group-item($item as element(tei:item)) as xs:boolean {
+    exists($item/parent::tei:list[ext:register-list(.)]) and ext:wrapper($item)
+};
+
+(:~ A register entry, in a flat register list, that starts a letter group. :)
+declare function ext:register-group-start($item as element(tei:item)) as xs:boolean {
+    exists($item/parent::tei:list[ext:register-list(.)])
+    and not(ext:wrapper($item))
+    and ext:register-letter($item) ne ext:register-letter($item/preceding-sibling::tei:item[1])
+};
+
+(:~ The entries of the group $item starts or wraps, in order. :)
+declare function ext:register-group-entries($item as element(tei:item)) as element(tei:item)* {
+    if (ext:wrapper($item)) then
+        $item/tei:list/tei:item
+    else
+        ext:register-run($item, ext:register-letter($item))
+};
+
+(:~
+ : The entries after $item that share its letter, up to the first that
+ : does not. Walks one sibling at a time, so a group costs its own size,
+ : not the length of the rest of the list.
+ :)
+declare %private function ext:register-run($item as element(tei:item), $letter as xs:string) as element(tei:item)* {
+    let $next := $item/following-sibling::tei:item[1]
+    return
+        if (exists($next) and not(ext:wrapper($next)) and ext:register-letter($next) eq $letter) then
+            ($next, ext:register-run($next, $letter))
+        else
+            ()
+};
+
+(:~
+ : The letter a register item files under; a wrapper's is the one most of
+ : its entries share.
+ :
+ : Volumes differ in where they file a name with a lower-case particle:
+ : one files "al-Daftari" under D and "de Gaulle" under G, another files
+ : "de Gaulle" under D. So in the persons register an entry whose first
+ : letter and first capital differ takes whichever continues the entry
+ : before it, and its capital when neither does.
+ :)
+declare function ext:register-letter($item as element(tei:item)?) as xs:string {
+    if (empty($item)) then ""
+    else if (ext:wrapper($item)) then
+        (: the letter most of its entries share: a first entry such as
+           "4-H Clubs" does not name the group :)
+        let $letters := $item/tei:list/tei:item ! ext:register-letter(.)
+        return (
+            for $letter in distinct-values($letters)
+            order by count($letters[. = $letter]) descending
+            return $letter
+        )[1]
+    else
+        let $candidates := ext:register-letter-candidates($item)
+        let $before := ext:register-letter-candidates($item/preceding-sibling::tei:item[1])
+        return ($candidates[. = $before], $candidates[last()])[1]
+};
+
+(:~
+ : The start of an entry's text: enough to file it, and much cheaper than
+ : the whole text of a long entry.
+ :)
+declare %private function ext:register-entry-start($item as element(tei:item)) as xs:string {
+    normalize-space(substring(string-join(($item//text())[position() le 6], ""), 1, 120))
+};
+
+(:~ An entry's first letter and, in the persons register, its first capital's. :)
+declare %private function ext:register-letter-candidates($item as element(tei:item)?) as xs:string* {
+    if (empty($item) or ext:wrapper($item)) then ()
+    else
+        let $text := ext:register-entry-start($item)
+        let $from-capital := replace($text, "^[^\p{Lu}]+", "")
+        return distinct-values((
+            alpha:letter($text),
+            if ($item/ancestor::tei:div[@xml:id = 'persons'] and $from-capital != "") then alpha:letter($from-capital) else ()
+        ))
+};
+
+(:~
+ : The id of a group's heading: "letter-A", so the A-Z bar can link to it.
+ : A letter that heads a second group in the same register (an entry out
+ : of order) gets "letter-A-2" there, keeping ids unique.
+ :
+ : Only earlier entries that can file under the letter at all are looked
+ : at closely: those starting with it, and those starting with a
+ : lower-case particle or a letter outside A-Z. Working out the group
+ : starts of a whole register for every heading made a 374-entry register
+ : take six seconds.
+ :)
+declare function ext:register-group-id($item as element(tei:item)) as xs:string {
+    let $letter := ext:register-letter($item)
+    let $earlier :=
+        if (ext:wrapper($item)) then
+            $item/preceding-sibling::tei:item[ext:wrapper(.)][ext:register-letter(.) = $letter]
+        else
+            let $div := $item/ancestor::tei:div[@xml:id = ('persons', 'terms')][1]
+            for $entry in $div/tei:list/tei:item[. << $item][not(ext:wrapper(.))]
+            let $first := substring(ext:register-entry-start($entry), 1, 1)
+            where (upper-case($first) = $letter or not(matches($first, "[A-Z]")))
+                and ext:register-group-start($entry) and ext:register-letter($entry) = $letter
+            return $entry
+    return "letter-" || $letter || (if (exists($earlier)) then "-" || count($earlier) + 1 else "")
+};
+
+(:~
+ : The A-Z bar above a register: on its first list only, and only when the
+ : register has $alpha:MIN-ENTRIES entries or more. Every entry belongs to
+ : a group of its own letter, so the letters present are the entries'.
+ :)
+declare function ext:register-nav($list as element(tei:list)) as element(nav)? {
+    let $div := $list/parent::tei:div
+    let $items := $div/tei:list/tei:item
+    let $entries := ($items[not(ext:wrapper(.))], $items[ext:wrapper(.)]/tei:list/tei:item)
+    return
+        if ($list is $div/tei:list[1] and count($entries) ge $alpha:MIN-ENTRIES) then
+            alpha:nav(distinct-values($entries ! ext:register-letter(.)))
+        else
+            ()
 };

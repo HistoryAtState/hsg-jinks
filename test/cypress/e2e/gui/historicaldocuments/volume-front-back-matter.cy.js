@@ -30,9 +30,10 @@ describe("volume front- and back-matter pages", () => {
             .should((text) => {
                 expect(text.replace(/\s+/g, " ")).to.contain("Lieutenant General, USAF");
             });
-        // One flat list (OP#1539): the source groups the entries by initial
-        // letter in items that only wrap a list; those are not entries.
-        cy.get("main ul.index").should("have.length", 1)
+        // One list per initial letter, under its letter heading: the
+        // source's wrapper items, which only group the entries, become the
+        // groups (OP#1539); every list holds entries only, none nested.
+        cy.get("main ul.index").should("have.length.at.least", 10)
             .children("li").should("have.length.at.least", 50)
             .first().should("contain.text", "Abrahamson");
         cy.get("main ul.index ul").should("not.exist");

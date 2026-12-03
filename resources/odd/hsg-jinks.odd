@@ -415,14 +415,28 @@
                     <param name="content" value="*"/>
                     <pb:template xml:space="preserve"><ul xmlns="" class="description subtype-[[subtype]] [[rendclass]]">[[content]]</ul></pb:template>
                 </model>
+                <model behaviour="pass-through" predicate="ext:register-list(.)">
+                    <desc>Persons and terms registers: grouped by letter like the site's other
+                        alphabetical listings (modules/templates/alpha.xqm). The A-Z bar (above
+                        the first list, from 40 entries up), then one section per letter group,
+                        rendered by the item models below. Which items open a group, and the
+                        letter of each, come from the ext:register-* helpers in
+                        modules/frus-ext.xqm: a wrapper item keeps the TEI's own per-letter
+                        group, and a flat list is split wherever the letter changes, never
+                        reordered. The template has one root element: the ODD compiler keeps only
+                        a template's elements, so a placeholder outside them is dropped.</desc>
+                    <param name="nav" value="ext:register-nav(.)"/>
+                    <param name="content" value="tei:item[ext:register-group-item(.) or ext:register-group-start(.)]"/>
+                    <pb:template xml:space="preserve"><div xmlns="" class="hsg-register">[[nav]]<div class="hsg-alpha hsg-alpha--entries">[[content]]</div></div></pb:template>
+                </model>
                 <model behaviour="list" cssClass="index" predicate="ext:get-division-subtype(.) eq 'index'">
                     <desc>Index-division lists (persons, terms, back-matter index; OP#1539):
                         a "ul.index" of entries, nested for sub-entries, styled without
                         bullets in hsg-theme.css. Only the items are passed: a page break
                         directly inside a list would be invalid in "ul". An item that
-                        only wraps a list (the persons and terms registers group their
-                        entries by initial letter that way) is no entry: its list's items
-                        are passed in its place, so a register is one flat list.</desc>
+                        only wraps a list is no entry: its list's items are passed in its
+                        place. The persons and terms registers, which group their entries
+                        by initial letter that way, take the register model above instead.</desc>
                     <param name="content" value="for $item in tei:item return if (exists($item/tei:list) and empty($item/node()[not(self::tei:list or self::tei:pb or self::text()[normalize-space() = ''])])) then $item/tei:list/tei:item else $item"/>
                 </model>
                 <model predicate="tei:label" behaviour="list" cssClass="frus-labeled-list">
@@ -436,6 +450,25 @@
                 <desc>Guard (OP#1539): upstream renders index-division entries as "div" blocks, which
                     only made sense inside upstream's wrapper-less index list. Here they are "li" in the
                     "ul.index" of the list spec above. The other two models are upstream's, unchanged.</desc>
+                <model behaviour="pass-through" predicate="ext:register-group-item(.)">
+                    <desc>A register item that wraps one letter's entries (see the register list
+                        model): a letter heading and the entries as a "ul.index".</desc>
+                    <param name="id" value="ext:register-group-id(.)"/>
+                    <param name="letter" value="ext:register-letter(.)"/>
+                    <param name="entries" value="ext:register-group-entries(.)"/>
+                    <pb:template xml:space="preserve"><section xmlns="" class="hsg-alpha__group" id="[[id]]"><h2 class="hsg-alpha__letter">[[letter]]</h2><ul class="tei-list index hsg-alpha__list">[[entries]]</ul></section></pb:template>
+                </model>
+                <model behaviour="pass-through" predicate="ext:register-group-start(.)">
+                    <desc>The first entry of a letter group in a flat register list: a letter
+                        heading, this entry, and the entries of the same letter that follow it.
+                        This entry's own text is rendered in place (not the item itself, which
+                        would match this model again); the others take the index item model.</desc>
+                    <param name="id" value="ext:register-group-id(.)"/>
+                    <param name="letter" value="ext:register-letter(.)"/>
+                    <param name="first" value="node()"/>
+                    <param name="entries" value="ext:register-group-entries(.)"/>
+                    <pb:template xml:space="preserve"><section xmlns="" class="hsg-alpha__group" id="[[id]]"><h2 class="hsg-alpha__letter">[[letter]]</h2><ul class="tei-list index hsg-alpha__list"><li class="tei-item index">[[first]]</li>[[entries]]</ul></section></pb:template>
+                </model>
                 <model behaviour="listItem" cssClass="index" predicate="ext:get-division-subtype(.) eq 'index'"/>
                 <model behaviour="pass-through" predicate="parent::list[@type = 'description' or (not(@type) and parent::item/parent::list[@type = 'description'])]">
                     <param name="rendclass" value="replace(@rendition, '#', 'document_')"/>
