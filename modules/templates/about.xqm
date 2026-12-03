@@ -3,8 +3,8 @@ xquery version "3.1";
 module namespace about="https://history.state.gov/ns/templates/about";
 
 import module namespace page="http://teipublisher.com/ns/templates/page" at "page.xqm";
-import module namespace config="http://www.tei-c.org/tei-simple/config" at "../config.xqm";
 import module namespace hsg="https://history.state.gov/ns/templates/hsg" at "hsg.xqm";
+import module namespace status="https://history.state.gov/ns/templates/frus-status" at "frus-status.xqm";
 
 declare namespace tei="http://www.tei-c.org/ns/1.0";
 
@@ -255,56 +255,35 @@ declare function about:monograph-section-pagination($context as map(*)) as eleme
 };
 
 (:~
- : #1156. Not actually static despite hsg-shell's publication-id "app": lists
- : FRUS volumes published in the current or prior year, grouped by year
- : descending -- reaches into the historicaldocuments/FRUS collection from
- : inside the about section, the one bespoke data function in this module.
- : Enumerates volume collections directly (mirrors hsg:volume-list) rather
- : than collection()-scanning $config:data-default: each volume's folder
- : also holds its xincluded division files, which a plain collection() scan
- : would pull in unnecessarily just to read one header-level tei:change.
+ : #1156. Not actually static despite hsg-shell's publication-id "app": the
+ : FRUS volumes released in the current or prior year, newest year first,
+ : for templates/pages/about/recent-publications.html. Uses the same data
+ : and logic as the Status of the Series page's "Published in" sections
+ : (status:published-in in frus-status.xqm): a volume is listed under each
+ : year in which it or one of its chapters was published, and the template
+ : lists the chapters released that year under it with
+ : status:chapter-releases. Within a year the volumes are alphabetical by
+ : title, as hsg-shell listed them. One map per year that has releases:
+ : "year" (string), "volumes" (maps of "id", "title" and "tei", the
+ : volume's root element).
  :)
-declare function about:recent-publications($context as map(*)) as element(section)* {
-    let $minYear := year-from-date(current-date()) - 1
-    let $volume-info := function($volumeId as xs:string) as map(*)? {
-        let $path := $config:data-default || "/" || $volumeId || "/" || $volumeId || ".xml"
-        return
-            if (not(doc-available($path))) then ()
-            else
-                let $doc := doc($path)
-                let $change := $doc//tei:revisionDesc/tei:change[@status = 'published'][1]
-                return
-                    if (empty($change) or not($change/@when castable as xs:date)) then ()
-                    else
-                        (: the volume's titleStmt is xincluded (OP#1529) :)
-                        let $title := replace(hsg:publication-title($volumeId), '^Foreign Relations of the United States,\s*', '')
-                        return map {
-                            "volumeId": $volumeId,
-                            "year": year-from-date(xs:date($change/@when)),
-                            "title": $title
-                        }
-    }
-    let $candidates := for-each(xmldb:get-child-collections($config:data-default), $volume-info)
-    let $volumes := filter($candidates, function($volume as map(*)) as xs:boolean { $volume?year >= $minYear })
-    for $volume in $volumes
-    group by $year := $volume?year
-    order by $year descending
-    return
-        <section>
-            <h2>{$year}</h2>
-            <ul class="usa-collection">
-            {
-                for $v in $volume
-                order by $v?title
-                return
-                    <li class="usa-collection__item">
-                        <div class="usa-collection__body">
-                            <h3 class="usa-collection__heading">
-                                <a href="{$context?context-path}/historicaldocuments/{$v?volumeId}">{$v?title}</a>
-                            </h3>
-                        </div>
-                    </li>
+declare function about:recent-publications() as map(*)* {
+    let $this-year := year-from-date(current-date())
+    for $year in ($this-year, $this-year - 1) ! string(.)
+    let $volumes := status:published-in($year)
+    where exists($volumes)
+    return map {
+        "year": $year,
+        "volumes":
+            for $vol in $volumes
+            let $id := $vol/@xml:id/string()
+            (: the volume's titleStmt is xincluded (OP#1529) :)
+            let $title := replace(hsg:publication-title($id), '^Foreign Relations of the United States,\s*', '')
+            order by $title
+            return map {
+                "id": $id,
+                "title": $title,
+                "tei": $vol
             }
-            </ul>
-        </section>
+    }
 };

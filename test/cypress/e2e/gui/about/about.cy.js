@@ -266,10 +266,84 @@ describe("Recent Publications: cross-collection FRUS listing", () => {
         // Holds for any data, an empty list included.
         cy.visit("about/recent-publications");
         cy.get("main").then(($main) => {
-            const links = $main.find(".usa-collection__heading a").toArray();
+            const links = $main.find("h2 + ul > li > a").toArray();
             links.forEach((link) => {
                 expect(link.textContent.trim(), link.getAttribute("href")).not.to.equal("");
                 expect(link.textContent, link.getAttribute("href")).not.to.match(/^Foreign Relations/);
+            });
+        });
+    });
+
+    // Each year's volumes, with the chapters each released that year, read
+    // from a page's year sections: Recent Publications' h2 year headings,
+    // or Status of the Series' "Published in" ones. Both pages use the same
+    // markup: h2, then a list of volume links (bulleted here, numbered
+    // there), each with a ul of chapter links.
+    const releasesByYear = ($main, yearPattern) =>
+        $main.find("h2").toArray()
+            .map((h2) => ({ h2, m: h2.textContent.trim().match(yearPattern) }))
+            .filter(({ m }) => m)
+            .map(({ h2, m }) => ({
+                year: m[1],
+                volumes: Cypress.$(h2).next("ol, ul").children("li").toArray().map((li) => ({
+                    title: Cypress.$(li).children("a").text().trim(),
+                    href: Cypress.$(li).children("a").attr("href"),
+                    chapters: Cypress.$(li).find("ul > li > a").toArray()
+                        .map((a) => a.getAttribute("href")),
+                })),
+            }));
+
+    it("bullets the volumes rather than numbering them", () => {
+        cy.visit("about/recent-publications");
+        cy.get("main h1").should("contain.text", "Recent Publications");
+        cy.get("main h2 + ol").should("not.exist");
+        cy.get("main h2 + ul").each(($ul) => {
+            expect($ul.css("list-style-type")).to.equal("disc");
+        });
+    });
+
+    it("lists the newest year first, volumes alphabetical, no dates", () => {
+        // Holds for any data, an empty list included.
+        cy.visit("about/recent-publications");
+        cy.get("main h1").should("contain.text", "Recent Publications");
+        cy.get("main").then(($main) => {
+            const years = releasesByYear($main, /^(\d{4})$/);
+            const numbers = years.map((y) => Number(y.year));
+            expect(numbers, "years").to.deep.equal([...numbers].sort((a, b) => b - a));
+            years.forEach((y) => {
+                const titles = y.volumes.map((v) => v.title);
+                expect(titles, y.year).to.deep.equal([...titles].sort());
+            });
+            expect($main.find("time"), "dates").to.have.length(0);
+        });
+    });
+
+    it("lists the same volumes and chapter releases as Status of the Series", () => {
+        // Holds for any data: per year, the same volumes, and under each the
+        // same chapters, as Status of the Series lists. That page orders
+        // both by date, this one alphabetically and in document order, so
+        // they are compared sorted.
+        const sorted = (years) => years.map((y) => ({
+            year: y.year,
+            volumes: y.volumes
+                .map((v) => ({ href: v.href, chapters: [...v.chapters].sort() }))
+                .sort((a, b) => a.href.localeCompare(b.href)),
+        }));
+        cy.visit("historicaldocuments/status-of-the-series");
+        cy.get("main h1", { timeout: 15000 }).should("exist");
+        cy.get("main").then(($status) => {
+            const expected = releasesByYear($status, /^Published in (\d{4})$/);
+            cy.visit("about/recent-publications");
+            cy.get("main h1").should("contain.text", "Recent Publications");
+            cy.get("main").then(($main) => {
+                expect(sorted(releasesByYear($main, /^(\d{4})$/))).to.deep.equal(sorted(expected));
+                // Where the data has chapter releases (the dev subset's
+                // incrementally published volumes do), they are listed
+                // under their volume.
+                if (expected.some((y) => y.volumes.some((v) => v.chapters.length > 0))) {
+                    cy.get("main h2 + ul > li > ul > li > a").should("have.length.at.least", 1)
+                        .first().should("have.attr", "href").and("match", /historicaldocuments\/frus[^/]+\/[^/]+$/);
+                }
             });
         });
     });

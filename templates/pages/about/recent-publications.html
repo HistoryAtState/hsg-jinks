@@ -3,7 +3,8 @@
     {
         "templating": {
             "modules": {
-                "https://history.state.gov/ns/templates/about": { "at": "modules/templates/about.xqm", "prefix": "about" }
+                "https://history.state.gov/ns/templates/about": { "at": "modules/templates/about.xqm", "prefix": "about" },
+                "https://history.state.gov/ns/templates/frus-status": { "at": "modules/templates/frus-status.xqm", "prefix": "status" }
             },
             "extends": "templates/layouts/hsg-content.html"
         },
@@ -30,7 +31,25 @@
             publications. For more information, see <a href="[[ $context?context-path ]]/historicaldocuments/status-of-the-series">Status of the
                 Series</a>.</p>
         <h2><em>Foreign Relations of the United States</em></h2>
-        [[ about:recent-publications($context) ]]
+        [# Newest year first: about:recent-publications gives the same
+           volumes per year as the "Published in" sections of Status of the
+           Series, alphabetical within a year, and status:chapter-releases
+           lists an incrementally published volume's chapters released that
+           year, undated. The year, volume and chapter markup is that page's,
+           with the volumes bulleted rather than numbered. #]
+        [% for $group in about:recent-publications() %]
+        <div>
+            <h2>[[ $group?year ]]</h2>
+            <ul>
+                [% for $volume in $group?volumes %]
+                <li>
+                    <a href="[[ $context?context-path ]]/historicaldocuments/[[ $volume?id ]]">[[ $volume?title ]]</a>
+                    [[ status:chapter-releases($context, $volume?tei, $group?year, false()) ]]
+                </li>
+                [% endfor %]
+            </ul>
+        </div>
+        [% endfor %]
     </div>
 
     [% template before %]

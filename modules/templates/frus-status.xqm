@@ -107,6 +107,18 @@ declare function status:report($context as map(*)) as element()* {
 };
 
 (:~
+ : The volumes with a release (a published change entry, for the whole
+ : volume or one of its chapters) in a given year, newest first: the
+ : volumes the "Published in" sections list. Shared with the Recent
+ : Publications page (about.xqm), so both pages list the same volumes per
+ : year in the same order.
+ :)
+declare function status:published-in($year as xs:string) as element(tei:TEI)* {
+    let $published := volumes:roots()/tei:teiHeader//tei:revisionDesc//tei:change[@status eq "published"]
+    return status:newest-first($published[starts-with(@when, $year)]/root(.)/tei:TEI, $year)
+};
+
+(:~
  : Order the volumes published in a year newest first: by the latest
  : release date the volume has in that year (its own publication, or its
  : latest chapter release for an incrementally published volume), ties
@@ -143,30 +155,34 @@ declare %private function status:list-published-volumes($context as map(*),
                     if (empty($vol//tei:change[starts-with(@corresp, "#ch")])) then
                         status:date-suffix($vol-published/@when/string())
                     else
-                        status:chapter-releases($context, $vol, $year)
+                        status:chapter-releases($context, $vol, $year, true())
                 }
             </li>
     }</ol>
 };
 
 (:~
- : The chapters of a volume released in a given year, newest first (ties
- : in document order), each linked to its chapter page and followed by its
- : release date. Empty when the volume released no chapter that year.
+ : The chapters of a volume released in a given year, each linked to its
+ : chapter page; empty when the volume released no chapter that year.
+ : Shared with the Recent Publications page (about.xqm), so both pages
+ : list the same chapters with the same markup. With $dated (Status of the
+ : Series), the chapters are listed newest first (ties in document order),
+ : each followed by its release date; without it (Recent Publications),
+ : in document order and undated.
  :)
-declare %private function status:chapter-releases($context as map(*), $vol as element(tei:TEI),
-        $year as xs:string) as element(ul)? {
+declare function status:chapter-releases($context as map(*), $vol as element(tei:TEI),
+        $year as xs:string, $dated as xs:boolean) as element(ul)? {
     let $vol-id := $vol/@xml:id/string()
     let $items :=
         for $chapter at $pos in $vol//tei:change[starts-with(@corresp, "#ch")][@status eq "published"][starts-with(@when, $year)]
         let $div-id := substring-after($chapter/@corresp, "#")
         let $division := status:division($vol-id, $div-id)
         where exists($division)
-        order by $chapter/@when/string() descending, $pos
+        order by (if ($dated) then $chapter/@when/string() else ()) descending empty least, $pos
         return
             <li>
                 <a href="{$context?context-path}/historicaldocuments/{$vol-id}/{$div-id}">{status:division-title($division)}</a>
-                {status:date-suffix($chapter/@when/string())}
+                {if ($dated) then status:date-suffix($chapter/@when/string()) else ()}
             </li>
     return
         if (exists($items)) then <ul>{$items}</ul> else ()

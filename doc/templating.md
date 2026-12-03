@@ -116,4 +116,9 @@ Inside an HTML comment `<!-- … -->` a literal `--` breaks the template
   another block
   ([jinks-templates#84](https://github.com/eeditiones/jinks-templates/issues/84)).
 
+- **A hyphen in a `[% for %]` variable name** (`[% for $release-year in … %]`)
+  leaves the whole directive as literal text, and the page fails with a
+  mismatched-tag `XPST0003`. Name loop variables without hyphens
+  (`$group`).
+
 Add new limits here when you hit them, with the workaround you used.
