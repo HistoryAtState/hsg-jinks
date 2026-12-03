@@ -2463,3 +2463,14 @@ main {
 .sticky-layout > aside .usa-in-page-nav__nav {
     padding-top: 0;
 }
+
+/* Running text uses the full width of the content column on every page
+   (OP#1562). USWDS caps paragraphs, list items and collection items at a
+   68ex reading measure, but only as direct children of .usa-prose, so the
+   width changed from page type to page type and page titles ran well past
+   the text below them. Readers who want shorter lines can narrow the
+   window. */
+main .usa-prose :is(p, ul, ol, li, dl, .usa-collection__item),
+main :is(.usa-paragraph, .usa-collection__item) {
+    max-width: none;
+}
