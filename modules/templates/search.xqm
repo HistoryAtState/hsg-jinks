@@ -519,19 +519,24 @@ declare %private function srch:results($context as map(*)) as map(*) {
 
 (: ============== per-type result rendering registry ============== :)
 
-(:~ Falls back to the division's own @xml:id when there's no tei:head to
- : extract a title from -- happens for front-matter divs (persons/preface/
- : sources) that the current frus-tei index config includes
- : unconditionally alongside real documents (the collection.xconf "if"
- : attribute needed to restrict indexing to document-type divs only silently
- : breaks field storage entirely -- an eXist limitation, not a logic bug --
- : so this is handled defensively here instead). :)
+(:~
+ : Title of a FRUS division hit: the division's own head (not a head
+ : further down, which in a headless division belongs to a table, list or
+ : figure), stripped of its leading document number. Some divisions have no
+ : head in the source, mostly attachments (an enclosure that follows its
+ : letter) and a few documents. An attachment then shows its label ("Tab A",
+ : "Enclosure", "[Attachment 2]") when the data gives one, and any other
+ : headless division "[Untitled]"; the xml:id is never a title.
+ :)
 declare %private function srch:frus-title($doc as element(tei:div)) as xs:string {
-    let $heading := ($doc//tei:head)[1]
-    let $headingString := if ($heading) then normalize-space(string-join($heading//text()[not(./ancestor::tei:note)])) else ()
+    let $heading := $doc/tei:head[1]
+    let $headingString := normalize-space(string-join($heading//text()[not(./ancestor::tei:note)]))
     return
-        if (not($headingString) or $headingString eq "") then
-            string($doc/@xml:id)
+        if ($headingString eq "") then
+            (: the label names the attachment file's own division, not a
+               headless division inside it :)
+            let $label := $doc[parent::tei:body] ! normalize-space(head(root(.)//tei:teiHeader//tei:bibl[@type = 'frus-attachment-label']))
+            return ($label, "[Untitled]")[. ne ""][1]
         else if (matches($headingString, "^" || $doc/@n || "\.")) then
             replace($headingString, "^" || $doc/@n || "\.\s+(.+)$", "$1")
         else if (matches($headingString, "^No\. " || $doc/@n || "[^\d]")) then
