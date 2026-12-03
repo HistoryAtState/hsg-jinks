@@ -2398,3 +2398,11 @@ h1 + .hsg-faq {
         break-after: avoid;
     }
 }
+
+/* Notices ("Note to Readers"): always below the page title, with the same
+   space around them on every page: 16px under the title, 24px before the
+   content that follows. */
+main .usa-alert--error {
+    margin-top: var(--uswds-space-2);
+    margin-bottom: var(--uswds-space-3);
+}

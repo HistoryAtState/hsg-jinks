@@ -28,12 +28,9 @@
         back through $context?request?parameters?role. dh:travels-listing-
         breadcrumb / -title / -table already took role as a plain string
         parameter; only the wrapping template hadn't been unified yet.
-        dh:travels-show-president-hiatus takes only the id, not a role;
-        it checks internally whether that id is a sitting/hiatus president,
-        so it's safe to call unconditionally on the secretary route too
-        (secretary and president ids don't collide in practice; it simply
-        never matches there, same as when this check was only reachable
-        from the president-only template).
+        dh:travels-show-president-hiatus takes the role as well as the
+        id: the notice is about the president database, so it never shows
+        on a secretary listing, by person or by country.
     -->
     [% template breadcrumb %]
     [[ hsg:breadcrumbs($context, dh:travels-listing-trail($context, $context?request?parameters?role)) ]]
@@ -41,7 +38,7 @@
 
     <div class="usa-prose">
         <h1>[[ dh:travels-listing-title($context?request?parameters?role, $context?request?parameters?personOrCountryId) ]]</h1>
-        [% if dh:travels-show-president-hiatus($context?request?parameters?personOrCountryId) %]
+        [% if dh:travels-show-president-hiatus($context?request?parameters?role, $context?request?parameters?personOrCountryId) %]
         [% include "templates/pages/departmenthistory/president-travels-hiatus.html" %]
         [% endif %]
         [[ dh:travels-listing-table($context, $context?request?parameters?role) ]]

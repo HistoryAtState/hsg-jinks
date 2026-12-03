@@ -25,6 +25,8 @@
     [% endtemplate %]
 
     <div class="usa-prose">
+        <h1>[[ edu:module-complete-title(edu:current-module($context)) ]]</h1>
+
         <div class="usa-alert usa-alert--error">
             <div class="usa-alert__body">
                 <h2 class="usa-alert__heading">Note to Readers</h2>
@@ -36,8 +38,6 @@
                     posted on October 2, 2017.</p>
             </div>
         </div>
-
-        <h1>[[ edu:module-complete-title(edu:current-module($context)) ]]</h1>
 
         [[ edu:module-availability-block(edu:current-module($context)) ]]
 

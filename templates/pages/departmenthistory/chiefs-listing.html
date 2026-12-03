@@ -21,6 +21,8 @@
     [% endtemplate %]
 
     <div class="usa-prose">
+        <h1>[[ dh:chiefs-listing-title($context) ]]</h1>
+        [% include "templates/pages/departmenthistory/hiatus-notice.html" %]
         [[ dh:chiefs-listing-content($context) ]]
     </div>
 

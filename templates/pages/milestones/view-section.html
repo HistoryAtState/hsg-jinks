@@ -36,8 +36,11 @@
     [% endtemplate %]
 
     <div class="usa-prose">
+        [% let $content = ms:article-content($context) %]
+        [[ head($content) ]]
         [% include "templates/pages/milestones/retirement-notice-brief.html" %]
-        [[ ms:article-content($context) ]]
+        [[ tail($content) ]]
+        [% endlet %]
         [[ ms:article-pagination($context) ]]
     </div>
 </template>

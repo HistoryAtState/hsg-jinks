@@ -909,11 +909,18 @@ declare function dh:render-record-richtext($nodes as node()*) as node()* {
             default return dh:render-record-richtext($n/node())
 };
 
-declare function dh:principal-officers-role-content($context as map(*)) as element()+ {
+(:~
+ : The heading is separate from the body so the template can put the POCOM
+ : hiatus notice between them, as production does.
+ :)
+declare function dh:principal-officers-role-title($context as map(*)) as xs:string {
+    normalize-space(dh:principal-position-doc($context?request?parameters?roleId)/names/plural)
+};
+
+declare function dh:principal-officers-role-content($context as map(*)) as element()* {
     let $roleId := $context?request?parameters?roleId
     let $position := dh:principal-position-doc($roleId)
     return (
-        <h1>{normalize-space($position/names/plural)}</h1>,
         dh:render-record-richtext($position/description/div),
         dh:principal-position-officeholders($context, $position)
     )
@@ -1106,13 +1113,15 @@ declare function dh:mission-other-list($context as map(*), $others as element(ch
  : which includes principal-position's own <id>) -- rather than duplicate
  : #1139's rendering, dhapi:chiefs-listing 302s that case to the canonical
  : /principalofficers/{roleId} URL.
+ :
+ : The <h1> comes from dh:chiefs-listing-title in the template, so the
+ : POCOM hiatus notice can sit between the heading and the list.
  :)
 declare function dh:chiefs-listing-content($context as map(*)) as element()+ {
     let $id := $context?request?parameters?roleOrCountryId
     let $org := dh:chiefs-org-doc($id)
     return
         if (exists($org)) then (
-            <h1>{normalize-space($org/names/plural)}</h1>,
             dh:render-record-richtext($org/description/div),
             dh:mission-chiefs-list($context, $org/chiefs/*, ()),
             dh:mission-other-list($context, $org/other-appointees/chief, "Other Appointees")
@@ -1120,7 +1129,6 @@ declare function dh:chiefs-listing-content($context as map(*)) as element()+ {
         else
             let $mission := dh:chiefs-country-doc($id)
             return (
-                <h1>{dh:country-label($mission/territory-id)}</h1>,
                 dh:mission-chiefs-list($context, $mission/chiefs/*, $mission/territory-id/string()),
                 dh:mission-other-list($context, $mission/other-nominees/chief, "Other Nominees")
             )
@@ -1350,15 +1358,19 @@ declare function dh:travels-listing-title($role as xs:string, $id as xs:string) 
 };
 
 (:~
- : $role's own hiatus is only meaningful for president (#1142's ticket
+ : The hiatus notice is only meaningful for president (#1142's ticket
  : text; the secretary hiatus notice is a static line on the index page,
- : not a per-listing one). Shown on every by-country listing plus the
- : current administration's own by-person listing, matching hsg-shell's
+ : not a per-listing one), so any secretary listing gets false. On the
+ : president route it shows on every by-country listing plus the current
+ : administration's own by-person listing, matching hsg-shell's
  : request:set-attribute("show-travels-hiatus-notice", ...) condition
  : (exists($current-country-name) or $person-or-country-id = current admin).
+ : The role check matters: a secretary id is never a president id, so
+ : without it every secretary listing counted as a "country" listing.
  :)
-declare function dh:travels-show-president-hiatus($id as xs:string) as xs:boolean {
-    not(dh:travels-is-person('president', $id)) or $id = 'trump-donald-j'
+declare function dh:travels-show-president-hiatus($role as xs:string, $id as xs:string) as xs:boolean {
+    $role = 'president'
+    and (not(dh:travels-is-person('president', $id)) or $id = 'trump-donald-j')
 };
 
 (:~
