@@ -62,3 +62,20 @@ describe("sidebar panels", () => {
         });
     });
 });
+
+// A sidebar longer than the page's content keeps the same space above the
+// footer as the main column (OP#1598), instead of touching it.
+describe("sidebar gap above the footer", () => {
+    ["/departmenthistory", "/search", "/historicaldocuments/frus1981-88v05/pressrelease"].forEach((path) => {
+        it(`leaves space below the last sidebar block on ${path}`, () => {
+            cy.viewport(1440, 900);
+            cy.visit(path);
+            cy.get("footer.usa-footer").then(($footer) => {
+                const footerTop = $footer[0].getBoundingClientRect().top;
+                cy.get(".sticky-layout > aside.before > *").last().then(($last) => {
+                    expect(footerTop - $last[0].getBoundingClientRect().bottom).to.be.at.least(64);
+                });
+            });
+        });
+    });
+});

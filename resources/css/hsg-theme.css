@@ -936,6 +936,18 @@ html {
     margin-left: var(--uswds-space-3);
 }
 
+/* A sidebar that runs past the main column's content keeps the same space
+   above the footer that main has (its 80px bottom padding), instead of its
+   last block sitting on the footer (/departmenthistory, /search, the FRUS
+   press release pages). Desktop only: below it the stacked sidebars have
+   their own gap, set just below. The :not(:empty) matches the theme's
+   own padding rule (layout.css), which would otherwise outrank this one. */
+@media (min-width: 1024px) {
+    .sticky-layout > :is(.before, .after):not(:empty) {
+        padding-bottom: var(--uswds-space-10);
+    }
+}
+
 /* Below desktop the theme stacks the sidebars below main (layout.css,
    profile-theme-uswds#57): no columns, so no gutter -- the sidebar spans
    the band like main. The last visible sidebar (after, unless it has no
