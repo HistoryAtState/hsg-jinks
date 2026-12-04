@@ -34,6 +34,22 @@ describe("Open Government Initiative landing page", () => {
             .and("have.attr", "aria-current", "true")
             .and("contain.text", "Open Government Initiative");
     });
+
+    it("lists the subsection's own pages above the section list, the page current (OP#1607)", () => {
+        [
+            ["open", "Overview"],
+            ["open/frus-metadata", "Bibliographic Metadata of the Foreign Relations of the United States Series"],
+            ["open/frus-latest", "Latest Volumes of Foreign Relations of the United States Series"],
+        ].forEach(([page, current]) => {
+            cy.visit(page);
+            cy.get("aside.before > nav.hsg-subsection-nav + nav.hsg-section-nav").should("exist");
+            cy.get("aside.before .hsg-subsection-nav .hsg-sidebar-panel__title").should("have.text", "Open Government Initiative");
+            cy.get("aside.before .hsg-subsection-nav a").should("have.length", 3);
+            cy.get("aside.before .hsg-subsection-nav a[aria-current='page']").should("have.length", 1)
+                .invoke("text").then((t) => expect(t.replace(/\s+/g, " ").trim()).to.equal(current));
+        });
+        cy.get("aside.before .hsg-subsection-nav a em").should("have.length", 2);
+    });
 });
 
 describe("Latest Volumes explainer page", () => {

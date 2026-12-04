@@ -1,6 +1,12 @@
 <!--
-    Left sidebar of the Open Government Initiative pages: the list of the site section they
-    belong to, from the site menu (hsg:section-nav, OP#1571). Pages inside
-    a publication show the publication's contents above it.
+    Left sidebar of the Open Government Initiative pages: the subsection's
+    own pages (OP#1607), as hsg-shell's Open Government Initiative
+    panel had them, then the list of the site section they belong to, from
+    the site menu (hsg:section-nav, OP#1571).
 -->
+[[ hsg:subsection-nav($context, "open", "Open Government Initiative", (
+    ["Overview", "open"],
+    [("Bibliographic Metadata of the ", element em { "Foreign Relations of the United States" }, " Series"), "open/frus-metadata"],
+    [("Latest Volumes of ", element em { "Foreign Relations of the United States" }, " Series"), "open/frus-latest"]
+), ()) ]]
 [[ hsg:section-nav($context) ]]

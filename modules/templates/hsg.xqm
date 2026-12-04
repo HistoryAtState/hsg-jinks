@@ -1957,6 +1957,39 @@ declare variable $hsg:SECTION-PARENTS := map {
     "departmenthistory/people/chiefsofmission": "departmenthistory/people/principals-chiefs"
 };
 
+(:~
+ : A subsection's own list (OP#1607, OP#1608): its title, then its
+ : pages, each [label, address below the app root], above the section
+ : list. The entry named by $current, or else the one whose address is the
+ : longest prefix of the page's, is marked current.
+ :)
+declare function hsg:subsection-nav($context as map(*), $id as xs:string, $title as item()*, $entries as array(*)*, $current as xs:string?) as element(nav) {
+    let $page := hsg:page-path($context)
+    let $matches := $entries[$page = .?2 or starts-with($page, .?2 || "/")]
+    let $marked := ($current, ($matches[string-length(.?2) = max($matches ! string-length(.?2))])[1]?2)[1]
+    return
+        <nav class="hsg-sidebar-panel hsg-subsection-nav" aria-labelledby="{$id}-heading">
+            <h2 class="hsg-sidebar-panel__title" id="{$id}-heading">{$title}</h2>
+            <ul class="usa-sidenav hsg-sidebar-panel__list">
+            {
+                for $entry in $entries
+                return
+                    <li class="usa-sidenav__item">
+                        <a href="{$context?context-path}/{$entry?2}">
+                        {
+                            if ($entry?2 = $marked) then (
+                                attribute class { "usa-current" },
+                                attribute aria-current { if ($entry?2 = $page) then "page" else "true" }
+                            ) else (),
+                            $entry?1
+                        }
+                        </a>
+                    </li>
+            }
+            </ul>
+        </nav>
+};
+
 (:~ The page's path below the app root, without a leading or trailing slash. :)
 declare function hsg:page-path($context as map(*)) as xs:string {
     let $uri := (request:get-attribute("javax.servlet.forward.request_uri"), request:get-uri())[1]
