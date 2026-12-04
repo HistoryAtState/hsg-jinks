@@ -96,3 +96,43 @@ describe("breadcrumbs lead back to the section landing", () => {
 // src attributes do not currently resolve. No assertion here pending that fix
 // -- asserting it now would either be a false negative or would need to be
 // skipped, and either hides the real, still-open gap rather than tracking it.
+
+// Publication landing pages (OP#1604): the contents in the left sidebar,
+// above the section list, and an Open button to the first section in place
+// of the contents in the body.
+describe("publication landing pages", () => {
+    it("Buildings is drawn as a FRUS volume landing, with its cover", () => {
+        cy.visit("departmenthistory/buildings");
+        cy.get("main article.hsg-frus__landing h1").should("have.text", "Buildings of the Department of State");
+        cy.get("main .hsg-frus__cover").should("have.attr", "src", "https://static.history.state.gov/buildings/1-homes-cover.jpg");
+        cy.get("main .hsg-frus__meta").should("contain.text", "Department of State").and("contain.text", "1985");
+        cy.get("main a.hsg-frus__open").should("have.text", "Open")
+            .and("have.attr", "href").and("match", /buildings\/intro$/);
+        cy.get("main .usa-sidenav").should("not.exist");
+        cy.get("aside.before > nav.toc + nav.hsg-section-nav").should("exist");
+        cy.get("aside.before nav.toc a").first().should("have.text", "Introduction");
+        cy.get("aside.before nav.toc a.usa-current").should("not.exist");
+    });
+
+    it("Short History has an Open button beneath the Note to Readers", () => {
+        cy.visit("departmenthistory/short-history");
+        cy.get("main .usa-alert + .hsg-monograph__open a.hsg-frus__open").should("have.text", "Open")
+            .and("have.attr", "href").and("match", /short-history\/foundations$/);
+        cy.get("main .usa-sidenav").should("not.exist");
+        cy.get("aside.before > nav.toc + nav.hsg-section-nav").should("exist");
+        cy.get("aside.before nav.toc a").first().should("contain.text", "Foundations of Foreign Affairs");
+    });
+
+    it("Short History's Open button keeps its width and is centered in the page's column", () => {
+        cy.viewport(1440, 900);
+        cy.visit("departmenthistory/short-history");
+        cy.get("main .usa-alert").then(($alert) => {
+            const column = $alert[0].getBoundingClientRect();
+            cy.get("main a.hsg-frus__open").then(($button) => {
+                const button = $button[0].getBoundingClientRect();
+                expect(button.width).to.be.closeTo(320, 1);
+                expect(button.left - column.left).to.be.closeTo(column.right - button.right, 2);
+            });
+        });
+    });
+});

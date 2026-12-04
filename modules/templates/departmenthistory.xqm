@@ -193,11 +193,73 @@ declare function dh:monograph-section-trail($context as map(*)) as map(*)+ {
 
 declare function dh:monograph-section-sidebar($context as map(*)) as element(nav) {
     let $s := dh:current-section($context)
+    return dh:monograph-contents($context, $s?doc, $s?publication, $s?division/@xml:id/string())
+};
+
+(:~
+ : A publication's Contents panel for the left sidebar, $current marked:
+ : on its section pages and, with nothing marked, on its landing page
+ : (OP#1604).
+ :)
+declare function dh:monograph-contents($context as map(*), $doc as document-node(), $publication as xs:string, $current as xs:string?) as element(nav) {
+    <nav aria-label="Side navigation" class="toc">
+        <h2><pb-i18n key="document.contents">Contents</pb-i18n></h2>
+        {dh:monograph-toc($context, $doc, $publication, $current)}
+    </nav>
+};
+
+(:~
+ : The Open button of a publication's landing page (OP#1604): the first
+ : section, as on a FRUS volume landing.
+ :)
+declare function dh:monograph-open-link($context as map(*), $publication as xs:string) as element(a) {
+    let $first := dh:monograph-divisions(dh:monograph-doc($publication))[1]/@xml:id/string()
     return
-        <nav aria-label="Side navigation" class="toc">
-            <h2><pb-i18n key="document.contents">Contents</pb-i18n></h2>
-            {dh:monograph-toc($context, $s?doc, $s?publication, $s?division/@xml:id/string())}
-        </nav>
+        <a class="usa-button hsg-frus__open" href="{$context?context-path}/departmenthistory/{$publication}/{$first}">Open</a>
+};
+
+(:~
+ : The Buildings landing page (OP#1604), drawn as a FRUS volume landing:
+ : the title, the cover (the figure that opens the Introduction, served
+ : from static.history.state.gov/buildings as in hsg-shell), the publisher
+ : and year from the publicationStmt ("Department of State, 1985"), and an
+ : Open button to the first section.
+ :)
+declare function dh:buildings-landing($context as map(*)) as element(article) {
+    let $doc := dh:monograph-doc("buildings")
+    let $cover := ($doc//tei:graphic/@url)[1]/string()
+    let $publication := normalize-space(($doc//tei:publicationStmt/tei:p)[1])
+    let $publisher := replace($publication, ",\s*\d{4}$", "")
+    let $year := replace($publication, "^.*(\d{4})$", "$1")[matches($publication, "\d{4}$")]
+    return
+        <article class="hsg-frus__landing">
+            <header class="hsg-frus__landing-header">
+                <h1>{dh:monograph-title($doc)}</h1>
+            </header>
+            <div class="hsg-frus__landing-intro">
+                {
+                    if ($cover) then
+                        <div class="hsg-frus__cover-frame">
+                            <img class="hsg-frus__cover" src="https://static.history.state.gov/buildings/{$cover}"
+                                alt="Book Cover of {dh:monograph-title($doc)}"/>
+                        </div>
+                    else ()
+                }
+                <div class="hsg-frus__landing-summary">
+                    <dl class="hsg-frus__meta">
+                        <dt>Publisher:</dt>
+                        <dd class="hsg-frus__publisher">{$publisher}</dd>
+                        {
+                            if ($year) then (
+                                <dt>Publication year:</dt>,
+                                <dd class="hsg-frus__pubdate">{$year}</dd>
+                            ) else ()
+                        }
+                    </dl>
+                    {dh:monograph-open-link($context, "buildings")}
+                </div>
+            </div>
+        </article>
 };
 
 (:~

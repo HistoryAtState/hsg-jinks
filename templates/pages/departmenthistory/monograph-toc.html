@@ -31,15 +31,25 @@
     [[ hsg:breadcrumbs($context, dh:monograph-toc-trail($context, $context?request?parameters?publication)) ]]
     [% endtemplate %]
 
+    [# A publication's landing page (OP#1604): its contents in the left
+       sidebar, above the section list, and an Open button to its first
+       section in place of the contents in the body. Buildings is drawn as a
+       FRUS volume landing, with its cover; Short History, which has no
+       cover, keeps its Note to Readers, with the button beneath it. #]
+    [% if $context?request?parameters?publication = 'buildings' %]
+    [[ dh:buildings-landing($context) ]]
+    [% else %]
     <div class="section-landing usa-prose">
         <h1>[[ dh:monograph-title(dh:monograph-doc($context?request?parameters?publication)) ]]</h1>
         [% if $context?request?parameters?publication = 'short-history' %]
         [% include "templates/pages/departmenthistory/short-history-notice.html" %]
         [% endif %]
-        [[ dh:monograph-toc($context, dh:monograph-doc($context?request?parameters?publication), $context?request?parameters?publication, ()) ]]
+        <p class="hsg-monograph__open">[[ dh:monograph-open-link($context, $context?request?parameters?publication) ]]</p>
     </div>
+    [% endif %]
 
     [% template before %]
+    [[ dh:monograph-contents($context, dh:monograph-doc($context?request?parameters?publication), $context?request?parameters?publication, ()) ]]
     [% include "templates/pages/departmenthistory/sidebar.html" %]
     [% endtemplate %]
 </template>

@@ -595,6 +595,19 @@ html {
     background-color: var(--uswds-color-primary-darkest);
 }
 
+/* Short History's Open button, beneath its Note to Readers (OP#1604):
+   the width of the volume landing's button column, not the whole page,
+   centered in the page's column. */
+.hsg-monograph__open {
+    max-width: none;
+    text-align: center;
+}
+
+.hsg-monograph__open .hsg-frus__open.usa-button {
+    width: 20rem;
+    max-width: 100%;
+}
+
 /* Small grey section labels: the contents columns, the sidebar groups. */
 .hsg-frus__label {
     display: block;
