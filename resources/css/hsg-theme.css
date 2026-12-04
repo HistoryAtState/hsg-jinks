@@ -2128,6 +2128,12 @@ h1 + .hsg-faq {
     object-fit: contain;
 }
 
+/* The linked image (the same destination as the heading and Read more)
+   is a block like the div it replaces. */
+.hsg-news a.hsg-news__img-link {
+    display: block;
+}
+
 .hsg-news .usa-card__header .usa-tag {
     display: inline-block;
     margin-bottom: var(--uswds-space-1);

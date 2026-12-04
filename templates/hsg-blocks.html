@@ -13,9 +13,12 @@
                 <li class="usa-card tablet:grid-col-6 desktop:grid-col-4 hsg-news__card">
                     <div class="usa-card__container">
                         <div class="usa-card__media usa-card__media--inset">
-                            <div class="usa-card__img">
+                            [# The image links where the heading and Read more do. It is a
+                               second link to the same place, so it is left out of the tab
+                               order and hidden from screen readers. #]
+                            <a class="usa-card__img hsg-news__img-link" href="[[ hsg-landing:href($context, $topic/link/string()) ]]" tabindex="-1" aria-hidden="true">
                                 <img src="[[ $topic/image/string() ]]" alt="[[ normalize-space($topic/image-description) ]]"/>
-                            </div>
+                            </a>
                         </div>
                         <div class="usa-card__header">
                             [[ hsg-landing:tag($topic) ]]
@@ -27,7 +30,7 @@
                             <p>[[ $topic/body/node() ]]</p>
                         </div>
                         <div class="usa-card__footer">
-                            <a class="usa-button hsg-news__more" href="[[ hsg-landing:href($context, $topic/link/string()) ]]">Read More</a>
+                            <a class="usa-button hsg-news__more" href="[[ hsg-landing:href($context, $topic/link/string()) ]]">Read more</a>
                         </div>
                     </div>
                 </li>
