@@ -82,6 +82,7 @@ declare variable $hsg:SECTION-CRUMBS := map {
     "education": map { "label": "Education" },
     "historicaldocuments": map { "i18n": "breadcrumb.historicaldocuments", "label": "Historical Documents" },
     "milestones": map { "i18n": "milestones.title", "label": "Milestones" },
+    "more-resources": map { "i18n": "menu.resources", "label": "More Resources" },
     "open": map { "i18n": "breadcrumb.open", "label": "Open Government Initiative" },
     "search": map { "i18n": "search.search", "label": "Search" },
     "tags": map { "i18n": "breadcrumb.tags", "label": "Tags" }
@@ -1988,12 +1989,19 @@ declare function hsg:section-nav($context as map(*), $current as xs:string?) as 
         for $section in $sections
         for $entry in ($section?subitems?*, $hsg:SECTION-EXTRAS($section?id))
         return map { "section": $section?id, "id": $entry?id, "url": $entry?url }
-    (: a section's own entries are those whose address is in its URL space;
-       More Resources keeps the ones in no other section's space :)
+    (: More Resources holds publications consciously moved out of their
+       original place (Short History, under departmenthistory/): an entry
+       only More Resources lists belongs to it, with every page below it,
+       whatever its address (OP#1605) :)
+    let $listed-elsewhere := $all-entries[.?section ne "resources"] ! .?url
+    let $resources-only := $all-entries[.?section = "resources"][not(.?url = $listed-elsewhere)] ! .?url
+    (: otherwise a section's own entries are those whose address is in its
+       URL space; More Resources keeps the ones in no other section's space :)
     let $space := function($url as xs:string) {
         let $first := tokenize($url, "/")[1]
         return
-            if (exists($sections[.?id = $first])) then $first
+            if (some $u in $resources-only satisfies ($url = $u or starts-with($url, $u || "/"))) then "resources"
+            else if (exists($sections[.?id = $first])) then $first
             else if ($first = "countries") then "countries"
             else "resources"
     }

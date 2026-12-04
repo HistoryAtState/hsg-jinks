@@ -187,6 +187,7 @@
         { "id" : "archives", "url" : "countries/archives" }
       ] },
       { "id" : "resources", "subitems" : [
+        { "id" : "resources-overview", "url" : "more-resources" },
         { "id" : "tags", "url" : "tags" },
         { "id" : "conferences", "url" : "conferences" },
         { "id" : "contact-us", "url" : "about/contact-us" },

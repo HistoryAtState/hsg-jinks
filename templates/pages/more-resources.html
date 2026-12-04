@@ -1,0 +1,38 @@
+<template>
+    ---json
+    {
+        "templating": {
+            "extends": "templates/layouts/hsg-content.html"
+        },
+        "theme": {
+            "layout": {
+                "before": {
+                    "toggle": false
+                }
+            }
+        }
+    }
+    ---
+    [% template! title %]
+    <title>More Resources - Office of the Historian</title>
+    [% endtemplate %]
+
+    [% template breadcrumb %]
+    [[ hsg:breadcrumbs($context, hsg:section-trail("more-resources", ())) ]]
+    [% endtemplate %]
+
+    [# The More Resources section landing, its Overview (OP#1605), worded
+       like Department History's overview. #]
+    <div class="section-landing usa-prose">
+        <h1>
+            <pb-i18n key="menu.resources">More Resources</pb-i18n>
+        </h1>
+        <p>This section of our website gathers further resources from the Office of the
+            Historian: subject tags, conference proceedings, educational materials, developer
+            resources and data, and retired publications. Please access these materials via the links in the sidebar.</p>
+    </div>
+
+    [% template before %]
+    [[ hsg:section-nav($context) ]]
+    [% endtemplate %]
+</template>

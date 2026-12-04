@@ -25,6 +25,7 @@ describe("page <title> (OP#1333, reference parity)", () => {
         ["historicaldocuments/pre-1861", `Pre-1861 U.S. foreign relations materials - Historical Documents - ${SITE}`],
         ["historicaldocuments/citing-frus", `Citing the Foreign Relations series - ${SITE}`],
         ["historicaldocuments/other-electronic-resources", `Electronic Resources for U.S. Foreign Relations - ${SITE}`],
+        ["more-resources", `More Resources - ${SITE}`],
         ["historicaldocuments/quarterly-releases/2018-q4", `Quarterly Release of Newly Digitized Foreign Relations Volumes - ${SITE}`],
         ["milestones", `Milestones - ${SITE}`],
         ["tags", `Tags - ${SITE}`],

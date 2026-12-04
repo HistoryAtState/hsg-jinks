@@ -180,6 +180,10 @@
             {
                 "subitems" : [
                     {
+                        "url" : "more-resources",
+                        "id" : "resources-overview"
+                    },
+                    {
                         "url" : "tags",
                         "id" : "tags"
                     },

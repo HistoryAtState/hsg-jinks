@@ -1,7 +1,9 @@
 // Section and publication sidebars (OP#1571). A section is a top-level menu
 // entry; its list in the left sidebar is the menu's dropdown, in its order
 // and wording, plus pages the menu files elsewhere but whose address is in
-// the section, plus pages with no menu entry. A publication's own contents
+// the section, plus pages with no menu entry. An entry only More Resources
+// lists (Short History) is in More Resources alone, whatever its address
+// (OP#1605). A publication's own contents
 // come first, the section list below; landing pages show the section list
 // alone. The entry whose address is the longest prefix of the page's is
 // marked current.
@@ -13,7 +15,8 @@ const cases = [
     ["/historicaldocuments/pre-1861", "Historical Documents", "Pre-1861 U.S. foreign relations materials", null],
     ["/historicaldocuments/frus1977-80v27/d1", "Historical Documents", "Foreign Relations of the United States", "Contents"],
     ["/departmenthistory", "Department History", "Overview", null],
-    ["/departmenthistory/short-history/containmentandcoldwar", "Department History", "A Short History of the Department", "Contents"],
+    ["/departmenthistory/short-history/containmentandcoldwar", "More Resources", "A Short History of the Department", "Contents"],
+    ["/more-resources", "More Resources", "Overview", null],
     ["/countries/afghanistan", "Guide to Countries", "Guide to Country Recognition and Relations", null],
     ["/countries/archives", "Guide to Countries", "World Wide Diplomatic Archives Index", null],
     ["/milestones/1750-1775", "More Resources", "Key Milestones", "Contents"],
@@ -53,14 +56,24 @@ describe("section navigation", () => {
     });
 
     it("lists a page by its address, not the menu group that also lists it", () => {
-        cy.visit("/departmenthistory");
-        cy.contains("aside.before .hsg-section-nav a", "A Short History of the Department").should("exist");
         cy.visit("/tags");
         cy.get("aside.before .hsg-section-nav a").then(($a) => {
             const labels = [...$a].map((el) => el.textContent.trim());
-            expect(labels).not.to.include("A Short History of the Department");
             expect(labels).not.to.include("Contact Us");
             expect(labels).not.to.include("Frequently Asked Questions");
+        });
+    });
+
+    it("lists an entry only More Resources has in More Resources alone (OP#1605)", () => {
+        cy.visit("/departmenthistory");
+        cy.get("aside.before .hsg-section-nav a").then(($a) => {
+            expect([...$a].map((el) => el.textContent.trim())).not.to.include("A Short History of the Department");
+        });
+        cy.visit("/more-resources");
+        cy.get("aside.before .hsg-section-nav a").then(($a) => {
+            const labels = [...$a].map((el) => el.textContent.trim());
+            expect(labels[0]).to.equal("Overview");
+            expect(labels).to.include("A Short History of the Department");
         });
     });
 

@@ -513,6 +513,28 @@
                 }
             }
         },
+        "/more-resources": {
+            "get": {
+                "summary": "More Resources section landing page (Overview)",
+                "operationId": "hsgapi:more-resources",
+                "x-error-handler": "hsg-errors:handle",
+                "tags": [
+                    "hsg"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HTML of the page",
+                        "content": {
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/historicaldocuments/ebooks": {
             "get": {
                 "summary": "Ebooks Initiative: FAQ and catalog of ebook editions of FRUS volumes",

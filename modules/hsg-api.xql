@@ -48,6 +48,15 @@ declare function hsgapi:view-section($request as map(*)) {
 };
 
 (:~
+ : The More Resources section landing, its Overview (OP#1605). The
+ : reference has no such page: the menu's More Resources entries were all
+ : it had.
+ :)
+declare function hsgapi:more-resources($request as map(*)) {
+    hsgapi:render($request, "pages/more-resources")
+};
+
+(:~
  : Site landing page; "/" redirects here. The base profile's generic
  : /{file}.html route is not served (build.xml, target app-routes).
  :)

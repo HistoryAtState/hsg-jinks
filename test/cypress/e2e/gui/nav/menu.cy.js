@@ -56,6 +56,7 @@ const CATEGORIES = [
         label: "More Resources",
         submenu: "submenu-resources",
         items: [
+            ["Overview", "more-resources"],
             ["Browse Resources by Subject Tag", "tags"],
             ["Conferences", "conferences"],
             ["Contact Us", "about/contact-us"],
