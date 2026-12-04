@@ -98,20 +98,6 @@ declare function fh:date-to-english($date as xs:string) as xs:string {
             $date
 };
 
-(:~
- : Byte count the way hsg-shell's app:bytes-to-readable formats it (copied
- : from hsg:bytes-to-readable, which is %private there): over 1,000,000
- : bytes as N.NNmb, over 1,000 as Nkb. Reproduces the reference landing
- : page's hard-coded "EPUB (853kb) / Mobi (1.29mb) / PDF (2.5mb)" from the
- : monograph's own relatedItem measures.
- :)
-declare %private function fh:bytes-to-readable($bytes as xs:integer?) as xs:string {
-    if (empty($bytes)) then 'unknown'
-    else if ($bytes gt 1000000) then (round($bytes div 10000) div 100) || 'mb'
-    else if ($bytes gt 1000) then round($bytes div 1000) || 'kb'
-    else $bytes || ' bytes'
-};
-
 (: ==================================================================
  : Monograph landing page
  : ================================================================== :)
@@ -122,271 +108,133 @@ declare function fh:monograph-title($context as map(*)) as node()* {
 };
 
 (:~
- : Reference parity with fhh:monograph-editors: the four titlePage names as
- : a dl of dd entries (the reference's dt label is commented out there too).
+ : The landing page's book (OP#1603), drawn as a FRUS volume landing is
+ : (hsg:volume-landing's markup and CSS): the title, the cover, the authors,
+ : the publisher and the printed edition, an Open button to the first
+ : section, then the description. The book's contents are in the left
+ : sidebar.
  :)
-declare function fh:monograph-editors($context as map(*)) as element(dl) {
-    <dl class="frus-description-list">{
-        for $name in fh:monograph()//tei:titlePage//tei:name
-        return <dd>{$name/string()}</dd>
-    }</dl>
-};
-
-(:~
- : Reference parity with fhh:monograph-edition-info: publisher, pubPlace and
- : the sourceDesc paragraphs ("Printed Edition" / "March 2015"), one line
- : each, br-separated.
- :)
-declare function fh:monograph-edition-info($context as map(*)) as element(p) {
+declare function fh:landing($context as map(*)) as element(article) {
     let $doc := fh:monograph()
-    let $lines := (
-        $doc//tei:fileDesc//tei:publisher,
-        $doc//tei:fileDesc//tei:pubPlace,
-        $doc//tei:fileDesc//tei:sourceDesc/tei:p
-    )
+    let $related := $doc//tei:relatedItem[@corresp = '#frus-history']
+    let $cover := ($related[@type = 'png']//tei:ref/@target/string(), $fh:STATIC || '/frus-history/covers/frus-history.png')[1]
+    let $first := ($doc/tei:TEI/tei:text/(tei:front | tei:body | tei:back)/tei:div[@xml:id])[1]/@xml:id/string()
+    let $publisher := string-join((
+        $doc//tei:fileDesc//tei:publisher, $doc//tei:fileDesc//tei:pubPlace
+    ) ! normalize-space(.), ', ')
+    let $edition := ($doc//tei:fileDesc//tei:sourceDesc/tei:p)[last()] ! normalize-space(.)
     return
-        <p>{
-            for $line at $i in $lines
-            return ($line/string(), if ($i lt count($lines)) then <br/> else ())
-        }</p>
+        <article class="hsg-frus__landing">
+            <header class="hsg-frus__landing-header">
+                <h1>{fh:monograph-title($context)}</h1>
+            </header>
+            <div class="hsg-frus__landing-intro">
+                <div class="hsg-frus__cover-frame">
+                    <img class="hsg-frus__cover" src="{$cover}"
+                        alt="Book Cover of Toward “Thorough, Accurate, and Reliable”: A History of the Foreign Relations of the United States Series"/>
+                </div>
+                <div class="hsg-frus__landing-summary">
+                    <dl class="hsg-frus__meta">
+                        <dt>Authors:</dt>
+                        <dd>{
+                            let $names := $doc//tei:titlePage//tei:name
+                            for $name at $i in $names
+                            return ($name/string(), if ($i lt count($names)) then <br/> else ())
+                        }</dd>
+                        <dt>Publisher:</dt>
+                        <dd class="hsg-frus__publisher">{$publisher}</dd>
+                        <dt>Printed edition:</dt>
+                        <dd class="hsg-frus__pubdate">{$edition}</dd>
+                    </dl>
+                    <a class="usa-button hsg-frus__open" href="{$context?context-path}{$fh:ROUTE}/{$first}">Open</a>
+                </div>
+            </div>
+            <div class="usa-prose">
+                <p>
+                    <em>Toward &#8220;Thorough, Accurate, and Reliable&#8221;</em> explores the
+                    evolution of the <em>Foreign Relations of the United States</em>
+                    documentary history series from its antecedents in the early republic
+                    through the early 21st century implementation of its current mandate,
+                    the 1991 <em>Foreign Relations</em> statute. This book traces how
+                    policymakers and an expanding array of stakeholders translated values
+                    like &#8220;security,&#8221; &#8220;legitimacy,&#8221; and &#8220;transparency&#8221; into practice as they
+                    debated how to balance the government&#8217;s obligation to protect sensitive
+                    information with its commitment to openness. Determining the &#8220;people&#8217;s
+                    right to know&#8221; has fueled lively discussion for over two centuries, and
+                    this work provides important, historically informed perspectives
+                    valuable to policymakers and engaged citizens as that conversation
+                    continues.</p>
+            </div>
+        </article>
 };
 
 (:~
- : The monograph's full book TOC for the landing page: every id-bearing
- : division of front/body/back as a nested list (parts hold their chapters
- : one level down), links into the {sectionId} route. Same 29-entry list and
- : order as the reference's toc:toc-passthru output (verified against the
- : live page: epigraph, foreword, introduction, part-1 > chapter-1..5,
- : part-2 > chapter-6..12, conclusion, then the back matter through index).
- : The toc-link class / toc-{id} anchors are kept from the reference.
- :)
-declare function fh:monograph-toc($context as map(*)) as element(ul) {
-    fh:toc-list($context, fh:monograph()/tei:TEI/tei:text/(tei:front | tei:body | tei:back)/tei:div[@xml:id], 'hsg-frus__toc')
-};
-
-declare %private function fh:toc-list($context as map(*), $divisions as element(tei:div)*, $class as xs:string?) as element(ul) {
-    <ul>{
-        if ($class) then attribute class { $class } else (),
-        for $division in $divisions
-        let $id := $division/@xml:id/string()
-        return
-            <li>
-                <a class="toc-link" id="toc-{$id}" href="{$context?context-path}{$fh:ROUTE}/{$id}">{fh:head-label($division)}</a>
-                {
-                    if ($division/tei:div[@xml:id]) then
-                        fh:toc-list($context, $division/tei:div[@xml:id], ())
-                    else ()
-                }
-            </li>
-    }</ul>
-};
-
-(:~
- : "Download this publication" sidebar panel (landing page). Unlike
- : hsg-shell's index.xml, which hard-codes the URLs, sizes and the
- : "last updated" date, everything here is derived from the monograph's own
- : notesStmt relatedItems (verified present in the deployed package: png
- : cover + epub/mobi/pdf, each with ref/@target, measure/@quantity bytes and
- : a publication-date). The formatted sizes reproduce the reference's
- : displayed values exactly (853kb / 1.29mb / 2.5mb).
+ : "Download this publication", the landing page's right sidebar
+ : (OP#1603): the FRUS volumes' download buttons (hsg:ebook-link) for
+ : the EPUB, Mobi and PDF editions, then when the ebooks were last updated
+ : and a link to About ebooks. Everything comes from the monograph's own
+ : notesStmt relatedItems (urls, byte sizes, publication dates).
  :)
 declare function fh:download-panel($context as map(*)) as element(div) {
     let $related := fh:monograph()//tei:relatedItem[@corresp = '#frus-history']
-    let $cover := ($related[@type = 'png']//tei:ref/@target/string(), $fh:STATIC || '/frus-history/covers/frus-history.png')[1]
     let $updated := max($related[@type = ('epub', 'mobi', 'pdf')]//tei:date[@type = 'publication-date']/@when/substring(., 1, 10))
     return
-        <div class="hsg-panel hsg-frus__register" id="downloads">
-            <h2 class="hsg-sidebar-title">Download this publication</h2>
-            <p>
-                <img src="{$cover}"
-                    alt="A History of the Foreign Relations of the United States Series E-Book"
-                    title="A History of the Foreign Relations of the United States Series E-Book"
-                    class="img-responsive" width="100"/>
-            </p>
-            {
-                if (exists($updated)) then
-                    <p>Ebook editions last updated: {fh:date-to-english($updated)}.</p>
-                else ()
-            }
-            <ul class="hsg-list-group">
+        <div class="hsg-frus__ways-to-explore hsg-frus-history__downloads">
+            <h2 class="hsg-frus__sidebar-title" id="fh-downloads">Download this publication</h2>
+            <div class="hsg-frus__explore-item">
+                <ul class="hsg-frus__downloads" aria-labelledby="fh-downloads">{
+                    hsg:ebook-link($related, 'epub', 'EPUB'),
+                    hsg:ebook-link($related, 'mobi', 'Mobi'),
+                    hsg:ebook-link($related, 'pdf', 'PDF')
+                }</ul>
+                <p class="hsg-frus-history__updated">
                 {
-                    for $format in ('epub', 'mobi', 'pdf')
-                    let $item := ($related[@type = $format])[1]
-                    let $label := map { 'epub': 'EPUB', 'mobi': 'Mobi', 'pdf': 'PDF' }($format)
-                    return
-                        if (exists($item)) then
-                            <li class="hsg-list-group-item">
-                                <a href="{($item//tei:ref/@target/string())[1]}">{$label}
-                                    ({fh:bytes-to-readable(($item//tei:measure/@quantity)[1] ! xs:integer(.))})</a>
-                            </li>
-                        else ()
+                    if (exists($updated)) then
+                        ('Ebook editions last updated: ' || fh:date-to-english($updated) || '. ')
+                    else ()
                 }
-                <li class="hsg-list-group-item">
                     <a href="{$context?context-path}/historicaldocuments/ebooks">About ebooks</a>
-                </li>
-            </ul>
+                </p>
+            </div>
         </div>
 };
 
 (:~
- : "FRUS History Resources" sidebar panel. Every frus-history page except
- : the document/article views mounts it, but each with a different subset of
- : sub-lists -- the reference never cross-links a page to itself (the
- : landing omits Publications, the documents page omits Documents, etc.).
- : $include is a space-separated subset of
- : "publications documents research events", in reference order per page.
+ : The short FRUS History block (OP#1603): its four parts, Monograph (the
+ : landing page), Documents, Research and Events, with $current marked.
+ : It stands in for listings of individual items, which the parts' own
+ : pages have; prev/next moves between items.
  :)
-declare function fh:resources-panel($context as map(*), $include as xs:string) as element(div) {
-    let $parts := tokenize($include, '\s+')
-    return
-        <div class="hsg-panel hsg-frus__register" id="sections">
-            <h2 class="hsg-sidebar-title"><em>FRUS</em> History Resources</h2>
-            <p>Other resources about the history of the <em>Foreign Relations of the
-                United States</em> series.</p>
-            {
-                if ($parts = 'publications') then (
-                    <h3 class="hsg-sidebar-title-second-level">
-                        <a href="{$context?context-path}{$fh:ROUTE}">Publications</a>
-                    </h3>,
-                    <ul class="hsg-list-group">
-                        <li class="hsg-list-group-item">
-                            <a href="{$context?context-path}{$fh:ROUTE}">
-                                <img src="{$fh:STATIC}/frus-history/covers/frus-history.png" width="100"
-                                    alt="A History of the Foreign Relations of the United States Series E-Book"/>
-                                <br/>Toward &#8220;Thorough, Accurate, and Reliable&#8221;: A History of
-                                the <em>Foreign Relations of the United States</em> Series</a>
-                        </li>
-                    </ul>
-                ) else (),
-                if ($parts = 'documents') then (
-                    <h3 class="hsg-sidebar-title-second-level">
-                        <a href="{$context?context-path}{$fh:ROUTE}/documents">Documents</a>
-                    </h3>,
-                    fh:most-recent-documents($context)
-                ) else (),
-                if ($parts = 'research') then (
-                    <h3 class="hsg-sidebar-title-second-level">
-                        <a href="{$context?context-path}{$fh:ROUTE}/research">Research</a>
-                    </h3>,
-                    fh:most-recent-articles($context)
-                ) else (),
-                if ($parts = 'events') then
-                    fh:most-recent-events($context)
-                else ()
-            }
-        </div>
-};
-
-(:~
- : Reference parity with fhh:most-recent-documents: the 3 most recently
- : posted documents (posted desc, created asc within a batch), then the
- : "... All Documents (N)" link with the count outside the anchor, exactly
- : as the reference renders it.
- :)
-declare function fh:most-recent-documents($context as map(*)) as element(ul) {
-    let $documents :=
-        for $doc in collection($fh:COL || '/documents')/tei:TEI
-        order by $doc//tei:date[@type = 'posted']/@when descending, $doc//tei:date[@type = 'created']/@when
-        return $doc
-    return
-        <ul class="hsg-list-group">
-            {
-                for $doc in subsequence($documents, 1, 3)
-                let $id := substring-before(util:document-name($doc), '.xml')
-                return
-                    <li class="hsg-list-group-item">
-                        <a href="{$context?context-path}{$fh:ROUTE}/documents/{$id}">{($doc//tei:title[@type = 'short'])[1]/string()}</a>
-                    </li>
-            }
-            <li class="hsg-list-group-item">
-                <a href="{$context?context-path}{$fh:ROUTE}/documents">... All Documents</a> ({count($documents)})
-            </li>
-        </ul>
-};
-
-(:~
- : Reference parity with fhh:most-recent-articles: 3 most recent authored
- : articles by publication date, each with its "(date)" suffix, then
- : "... All Articles (N)". Only TEI carrying a tei:author count -- the same
- : filter that puts 28, not 32, on the live sidebar.
- :)
-declare function fh:most-recent-articles($context as map(*)) as element(ul) {
-    let $articles :=
-        for $doc in collection($fh:COL || '/articles')/tei:TEI[.//tei:author]
-        order by $doc//tei:publicationStmt/tei:date/@when descending
-        return $doc
-    return
-        <ul class="hsg-list-group">
-            {
-                for $doc in subsequence($articles, 1, 3)
-                let $id := replace(util:document-name($doc), '\.xml$', '')
-                let $date := $doc//tei:publicationStmt/tei:date
-                return
-                    <li class="hsg-list-group-item">
-                        <a href="{$context?context-path}{$fh:ROUTE}/research/{$id}">{fh:tidy-space(fh:inline(($doc//tei:title[@type = 'short'])[1]/node()))}</a> ({$date/string()})
-                    </li>
-            }
-            <li class="hsg-list-group-item">
-                <a href="{$context?context-path}{$fh:ROUTE}/research">... All Articles</a> ({count($articles)})
-            </li>
-        </ul>
-};
-
-(:~
- : Reference parity with fhh:most-recent-events: an "Upcoming Events" block
- : (soonest first) when any event is today or later, then a "Recent Events"
- : block with the 3 most recent past events, each a teaser + date, and the
- : "... All events (N)" link. All 13 events in the package are past
- : (2011-2014), so in practice only the Recent block renders.
- :
- : Deliberate divergence: hsg-shell's Recent Events heading links the
- : page-relative "./frus-history/events", which only resolves correctly
- : from /historicaldocuments itself -- a long-standing reference bug. Linked
- : through the context path like every other internal link instead.
- :)
-declare function fh:most-recent-events($context as map(*)) as element()* {
-    let $events := collection($fh:COL || '/events')/event
-    let $events-url := $context?context-path || $fh:ROUTE || '/events'
-    let $all-events-item :=
-        <li class="hsg-list-group-item">
-            <a href="{$events-url}">... All events ({count($events)})</a>
-        </li>
-    let $upcoming := $events[xs:date(event-date) ge current-date()]
-    let $recent := $events[xs:date(event-date) lt current-date()]
-    return (
-        if ($upcoming) then (
-            <h3 class="hsg-sidebar-title-second-level">
-                <a href="{$events-url}">Upcoming Events</a>
-            </h3>,
-            <ul class="hsg-list-group">{
-                for $event in $upcoming
-                order by xs:date($event/event-date) ascending
-                return fh:event-sidebar-item($event),
-                if ($recent) then () else $all-events-item
-            }</ul>
-        ) else (),
-        if ($recent) then (
-            <h3 class="hsg-sidebar-title-second-level">
-                <a href="{$events-url}">Recent Events</a>
-            </h3>,
-            <ul class="hsg-list-group">{
-                let $ordered := (
-                    for $event in $recent
-                    order by xs:date($event/event-date) descending
-                    return $event
-                )
-                for $item in subsequence($ordered, 1, 3)
-                return fh:event-sidebar-item($item),
-                $all-events-item
-            }</ul>
-        ) else ()
+declare function fh:subsection-nav($context as map(*), $current as xs:string?) as element(nav) {
+    let $entries := (
+        ["monograph", "Monograph", ""],
+        ["documents", "Documents", "/documents"],
+        ["research", "Research", "/research"],
+        ["events", "Events", "/events"]
     )
-};
-
-declare %private function fh:event-sidebar-item($event as element(event)) as element(li) {
-    <li class="hsg-list-group-item">
-        {$event/teaser/node()} {fh:date-to-english($event/event-date/string())}
-    </li>
+    let $page := hsg:page-path($context)
+    return
+        <nav class="hsg-sidebar-panel hsg-frus-history__nav" aria-labelledby="fh-subsection-heading">
+            <h2 class="hsg-sidebar-panel__title" id="fh-subsection-heading"><em>FRUS</em> History</h2>
+            <ul class="usa-sidenav hsg-sidebar-panel__list">
+            {
+                for $entry in $entries
+                let $href := $fh:ROUTE || $entry?3
+                return
+                    <li class="usa-sidenav__item">
+                        <a href="{$context?context-path}{$href}">
+                        {
+                            if ($entry?1 = $current) then (
+                                attribute class { "usa-current" },
+                                attribute aria-current { if ("/" || $page = $href) then "page" else "true" }
+                            ) else (),
+                            $entry?2
+                        }
+                        </a>
+                    </li>
+            }
+            </ul>
+        </nav>
 };
 
 (: ==================================================================
@@ -537,6 +385,10 @@ declare function fh:toc-sidebar($context as map(*)) as element(nav) {
     fh:toc-sidebar-for($context, $context?section-id)
 };
 
+declare function fh:landing-toc-sidebar($context as map(*)) as element(nav) {
+    fh:toc-sidebar-for($context, ())
+};
+
 declare function fh:appendix-a-toc-sidebar($context as map(*)) as element(nav) {
     fh:toc-sidebar-for($context, 'appendix-a')
 };
@@ -666,33 +518,6 @@ declare function fh:document-source($context as map(*)) as node()* {
 declare function fh:document-content($context as map(*)) as node()* {
     fh:consolidate-footnotes(
         page:transform(fh:document-doc($context?document-id)//tei:text/*, map { "mode": "monograph-section" }))
-};
-
-(:~
- : All 63 documents by document (created) date with the current one
- : highlighted -- reference parity with fhh:document-list-full, rendered as
- : this app's usa-sidenav sidebar convention instead of hsg-shell's
- : list-group panel.
- :)
-declare function fh:document-sidebar($context as map(*)) as element(nav) {
-    <nav aria-label="Side navigation" class="toc">
-        <h2><em>FRUS</em> History Documents</h2>
-        <ul class="usa-sidenav">{
-            for $doc in collection($fh:COL || '/documents')/tei:TEI
-            let $created := $doc//tei:date[@type = 'created']/@when
-            let $id := substring-before(util:document-name($doc), '.xml')
-            order by $created, $id
-            return
-                <li class="usa-sidenav__item">
-                    <a href="{$context?context-path}{$fh:ROUTE}/documents/{$id}">
-                    {
-                        if ($id = $context?document-id) then (attribute class { 'usa-current' }, attribute aria-current { 'page' }) else (),
-                        ($doc//tei:title[@type = 'short'])[1]/string()
-                    }
-                    </a>
-                </li>
-        }</ul>
-    </nav>
 };
 
 (:~
@@ -875,33 +700,6 @@ declare %private function fh:fix-article-images($nodes as node()*) as node()* {
             case element() return
                 element { node-name($node) } { $node/@*, fh:fix-article-images($node/node()) }
             default return $node
-};
-
-(:~
- : All authored articles, publication date descending, current highlighted --
- : reference parity with fhh:article-list-sidebar (which orders the same
- : way), as a usa-sidenav.
- :)
-declare function fh:article-sidebar($context as map(*)) as element(nav) {
-    <nav aria-label="Side navigation" class="toc">
-        <h2><em>FRUS</em> Sesquicentennial Research</h2>
-        <ul class="usa-sidenav">{
-            for $article in fh:articles()
-            let $date := $article//tei:publicationStmt/tei:date
-            let $id := replace(util:document-name($article), '\.xml$', '')
-            order by $date/@when descending
-            return
-                <li class="usa-sidenav__item">
-                    <a href="{$context?context-path}{$fh:ROUTE}/research/{$id}">
-                    {
-                        if ($id = $context?article-id) then (attribute class { 'usa-current' }, attribute aria-current { 'page' }) else (),
-                        fh:tidy-space(fh:inline(($article//tei:title[@type = 'short'])[1]/node())),
-                        ' (' || $date/string() || ')'
-                    }
-                    </a>
-                </li>
-        }</ul>
-    </nav>
 };
 
 (:~

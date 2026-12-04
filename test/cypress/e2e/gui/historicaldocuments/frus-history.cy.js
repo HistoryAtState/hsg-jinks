@@ -16,40 +16,67 @@ const SECTION = "historicaldocuments/frus-history";
 describe("the FRUS History landing page", { testIsolation: false }, () => {
     before(() => cy.visit(SECTION));
 
-    it("shows the monograph title, editors and edition info", () => {
-        cy.get("main h1", { timeout: 15000 }).should(
+    it("features the book like a FRUS volume landing (OP#1603)", () => {
+        cy.get("main article.hsg-frus__landing h1", { timeout: 15000 }).should(
             "contain.text",
             "Foreign Relations of the United States"
         );
-        cy.get("main dl dd")
-            .should("have.length.at.least", 3)
-            .and("contain.text", "William B. McAllister");
-        cy.get("main").should("contain.text", "Office of the Historian, U.S. Department of State");
+        cy.get("main .hsg-frus__cover").should("have.attr", "src").and("match", /frus-history\.png$/);
+        cy.get("main .hsg-frus__meta dt").then(($dt) => {
+            expect([...$dt].map((dt) => dt.textContent.trim())).to.deep.eq(["Authors:", "Publisher:", "Printed edition:"]);
+        });
+        cy.get("main .hsg-frus__meta dd").first().should("contain.text", "William B. McAllister");
+        cy.get("main .hsg-frus__meta").should("contain.text", "Office of the Historian, U.S. Department of State")
+            .and("contain.text", "March 2015");
+        cy.get("main a.hsg-frus__open").should("have.text", "Open")
+            .and("have.attr", "href").and("match", /frus-history\/epigraph$/);
+        cy.get("main .usa-prose p").should("contain.text", "explores the");
+        cy.get("main .toc-inner").should("not.exist");
     });
 
-    it("renders the full book TOC with links into the division pages", () => {
-        cy.get("main .toc-inner a.toc-link", { timeout: 15000 }).should(
-            "have.length.at.least",
-            20
-        );
-        cy.get("main a#toc-chapter-1")
-            .should("have.attr", "href")
-            .and("match", /historicaldocuments\/frus-history\/chapter-1$/);
+    it("lists the book's contents, then the FRUS History block, then the section list", () => {
+        cy.get("aside.before > *").then(($panels) => {
+            expect($panels[0].matches("nav.toc")).to.be.true;
+            expect($panels[1].matches("nav.hsg-frus-history__nav")).to.be.true;
+            expect($panels[2].matches("nav.hsg-section-nav")).to.be.true;
+        });
+        cy.get("aside.before nav.toc a").should("have.length.at.least", 20);
+        cy.get("aside.before nav.toc a[href$='frus-history/chapter-1']").should("exist");
+        cy.get("aside.before nav.hsg-frus-history__nav a").then(($a) => {
+            expect([...$a].map((a) => a.textContent.trim())).to.deep.eq(["Monograph", "Documents", "Research", "Events"]);
+        });
     });
 
-    it("offers the ebook downloads derived from the monograph's relatedItems", () => {
-        cy.get("aside.before #downloads a[href$='frus-history.epub']", { timeout: 15000 }).should(
-            "exist"
-        );
-        cy.get("aside.before #downloads").should("contain.text", "EPUB");
-        cy.get("aside.before #downloads a[href$='frus-history.pdf']").should("exist");
+    it("offers the ebook downloads as buttons in the right sidebar", () => {
+        cy.get("aside.after .hsg-frus__sidebar-title").should("have.text", "Download this publication");
+        cy.get("aside.after a.hsg-frus__download").should("have.length", 3);
+        cy.get("aside.after a.hsg-frus__download").eq(0).should("contain.text", "EPUB").and("have.attr", "href").and("match", /frus-history\.epub$/);
+        cy.get("aside.after a.hsg-frus__download").eq(1).should("contain.text", "Mobi");
+        cy.get("aside.after a.hsg-frus__download").eq(2).should("contain.text", "PDF").and("have.attr", "href").and("match", /frus-history\.pdf$/);
+        cy.get("aside.after").should("contain.text", "Ebook editions last updated: November 25, 2020.");
+        cy.get("aside.after a").contains("About ebooks").should("have.attr", "href").and("match", /historicaldocuments\/ebooks$/);
+        cy.get("aside.before #downloads, aside.before #sections").should("not.exist");
     });
+});
 
-    it("shows the FRUS History Resources panel with counted rollup links", () => {
-        cy.get("aside.before #sections", { timeout: 15000 })
-            .should("contain.text", "All Documents")
-            .and("contain.text", "All Articles")
-            .and("contain.text", "All events");
+// The short FRUS History block (OP#1603) on every interior page, with the
+// part the page belongs to marked; no lists of individual items.
+describe("the FRUS History block", () => {
+    [
+        ["chapter-1", "Monograph"],
+        ["appendix-a", "Monograph"],
+        ["documents", "Documents"],
+        ["documents/1957-03-21-kennan-to-leopold", "Documents"],
+        ["research", "Research"],
+        ["research/the-first-volume", "Research"],
+        ["events", "Events"],
+    ].forEach(([page, current]) => {
+        it(`marks ${current} on ${page}`, () => {
+            cy.visit(`${SECTION}/${page}`);
+            cy.get("aside.before nav.hsg-frus-history__nav a.usa-current").should("have.length", 1).and("have.text", current);
+            cy.get("aside.before nav.hsg-frus-history__nav + nav.hsg-section-nav").should("exist");
+            cy.get("aside.before #sections").should("not.exist");
+        });
     });
 });
 
@@ -103,8 +130,7 @@ describe("a document page", () => {
             "contain.text",
             "A scan of the original document is available for download"
         );
-        cy.get("aside.before .usa-sidenav a.usa-current").should("contain.text", "Leopold-Kennan");
-        cy.get("aside.before .usa-sidenav a").should("have.length.at.least", 50);
+        cy.get("aside.before nav.hsg-frus-history__nav a.usa-current").should("have.text", "Documents");
     });
 
     it("returns 404 for an unknown document id", () => {
@@ -134,7 +160,7 @@ describe("an article page", () => {
             "Exploring the History of the First"
         );
         cy.get("main h4").should("contain.text", "Released");
-        cy.get("aside.before .usa-sidenav a.usa-current").should("exist");
+        cy.get("aside.before nav.hsg-frus-history__nav a.usa-current").should("have.text", "Research");
     });
 
     it("returns 404 for an unknown article id", () => {

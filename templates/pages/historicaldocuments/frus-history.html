@@ -21,42 +21,23 @@
     [% endtemplate %]
 
     [# Monograph landing page for the FRUS History subsection (OP#1294),
-       reference parity with hsg-shell pages/historicaldocuments/frus-history/
-       index.xml: complete title, editors, edition info, the static blurb
-       paragraph, then the full book TOC. The sidebar carries the ebook
-       download panel (data-derived, see fh:download-panel) and the FRUS
-       History Resources panel above the shared section navigation. #]
+       drawn as a FRUS volume landing (OP#1603): the book with its cover
+       and an Open button, the description below. The left sidebar has the
+       book's contents, the short FRUS History block and the section list;
+       the right one the ebook downloads. #]
     [% template breadcrumb %]
     [[ hsg:breadcrumbs($context, hsg:section-trail("historicaldocuments", hsg:crumb-i18n("menu.frus-history", "History of the Foreign Relations Series", ()))) ]]
     [% endtemplate %]
 
-    <div class="section-landing usa-prose">
-        <h1>[[ fh:monograph-title($context) ]]</h1>
-        [[ fh:monograph-editors($context) ]]
-        [[ fh:monograph-edition-info($context) ]]
-        <p>
-            <em>Toward &#8220;Thorough, Accurate, and Reliable&#8221;</em> explores the
-            evolution of the <em>Foreign Relations of the United States</em>
-            documentary history series from its antecedents in the early republic
-            through the early 21st century implementation of its current mandate,
-            the 1991 <em>Foreign Relations</em> statute. This book traces how
-            policymakers and an expanding array of stakeholders translated values
-            like &#8220;security,&#8221; &#8220;legitimacy,&#8221; and &#8220;transparency&#8221; into practice as they
-            debated how to balance the government&#8217;s obligation to protect sensitive
-            information with its commitment to openness. Determining the &#8220;people&#8217;s
-            right to know&#8221; has fueled lively discussion for over two centuries, and
-            this work provides important, historically informed perspectives
-            valuable to policymakers and engaged citizens as that conversation
-            continues.</p>
-        <hr/>
-        <div class="toc-inner">
-            [[ fh:monograph-toc($context) ]]
-        </div>
-    </div>
+    [[ fh:landing($context) ]]
 
     [% template before %]
-    [[ fh:download-panel($context) ]]
-    [[ fh:resources-panel($context, "documents research events") ]]
+    [[ fh:landing-toc-sidebar($context) ]]
+    [[ fh:subsection-nav($context, ()) ]]
     [[ hsg:section-nav($context) ]]
+    [% endtemplate %]
+
+    [% template after %]
+    [[ fh:download-panel($context) ]]
     [% endtemplate %]
 </template>

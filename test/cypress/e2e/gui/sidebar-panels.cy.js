@@ -10,7 +10,7 @@ const pages = [
     ["/historicaldocuments/frus1977-80v27", "aside.after .tags-panel .usa-in-page-nav__heading"],
     ["/milestones/1750-1775", "aside.before .hsg-frus__sidebar-title"],
     ["/conferences/2010-southeast-asia", "aside.before nav.toc > h2"],
-    ["/historicaldocuments/frus-history", "aside .hsg-sidebar-title"],
+    ["/historicaldocuments/frus-history", "aside.before nav.hsg-frus-history__nav .hsg-sidebar-panel__title"],
     ["/departmenthistory/short-history/containmentandcoldwar", "aside.before nav.toc > h2"],
 ];
 

@@ -1188,7 +1188,7 @@ declare function hsg:volume-ways-to-explore($context as map(*)) {
             </div>
 };
 
-declare %private function hsg:ebook-link($related as element()*, $type as xs:string, $label as xs:string) as element(li)? {
+declare function hsg:ebook-link($related as element()*, $type as xs:string, $label as xs:string) as element(li)? {
     (: [1]: callers pass the volume-scoped relatedItems, so one per type is
        expected; take the first regardless rather than let stray duplicate
        encoding turn a download link into a 500. :)
