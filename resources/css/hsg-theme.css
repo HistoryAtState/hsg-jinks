@@ -608,6 +608,12 @@ html {
     max-width: 100%;
 }
 
+/* A Short History chapter's contents (OP#1606), beneath its
+   introduction, clear of the introduction's floated figure. */
+.hsg-monograph__chapter-contents {
+    clear: both;
+}
+
 /* Small grey section labels: the contents columns, the sidebar groups. */
 .hsg-frus__label {
     display: block;

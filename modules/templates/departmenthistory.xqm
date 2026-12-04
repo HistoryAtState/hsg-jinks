@@ -87,33 +87,30 @@ declare function dh:monograph-divisions($doc as document-node()) as element(tei:
 };
 
 (:~
- : Table of contents: top-level divisions as items, their own id-bearing
- : child divisions nested beneath (any depth, though in practice only
- : short-history's chapter > subchapter goes two levels -- buildings is
- : flat). Reused as both the TOC page's main content (#1134) and the section
- : page's left sidebar (#1135, marks $current) -- one traversal, two
- : placements, same reasoning as hsg:volume-toc. Walks front/body/back's
+ : Table of contents: top-level divisions as items. A publication's
+ : Contents lists its chapters only, never their articles, on every page
+ : of the publication (OP#1606): a chapter's page lists its articles in
+ : its body instead (dh:monograph-chapter-contents). On an article's page
+ : its chapter is marked. The left sidebar's Contents on the landing page
+ : and the section pages (#1135, marks $current). Walks front/body/back's
  : own top-level divisions, same reasoning as dh:monograph-divisions above.
  :)
 declare function dh:monograph-toc($context as map(*), $doc as document-node(), $route as xs:string, $current as xs:string?) as element(ul) {
-    dh:monograph-toc-level($context, $doc/tei:TEI/tei:text/(tei:front | tei:body | tei:back)/tei:div, $route, $current, "usa-sidenav")
-};
-
-declare %private function dh:monograph-toc-level($context as map(*), $divisions as element(tei:div)*, $route as xs:string, $current as xs:string?, $listClass as xs:string) as element(ul) {
-    <ul class="{$listClass}">
+    <ul class="usa-sidenav">
     {
-        for $division in $divisions[@xml:id]
+        for $division in $doc/tei:TEI/tei:text/(tei:front | tei:body | tei:back)/tei:div[@xml:id]
         let $id := $division/@xml:id/string()
-        let $children := $division/tei:div[@xml:id]
         return
             <li class="usa-sidenav__item">
                 <a href="{$context?context-path}/departmenthistory/{$route}/{$id}">
                 {
-                    if ($id = $current) then (attribute class {"usa-current"}, attribute aria-current {"page"}) else (),
+                    if ($id = $current) then (attribute class {"usa-current"}, attribute aria-current {"page"})
+                    else if (exists($current) and exists($division//tei:div[@xml:id = $current])) then
+                        (attribute class {"usa-current"}, attribute aria-current {"true"})
+                    else (),
                     normalize-space($division/tei:head[1])
                 }
                 </a>
-                {if (exists($children)) then dh:monograph-toc-level($context, $children, $route, $current, "usa-sidenav__sublist") else ()}
             </li>
     }
     </ul>
@@ -320,7 +317,18 @@ declare function dh:buildings-landing($context as map(*)) as element(article) {
 declare function dh:monograph-section-content($context as map(*)) as element()+ {
     let $s := dh:current-section($context)
     let $division := $s?division
-    let $transformed := page:transform($division, map { "mode": "monograph-section" })
+    (: A chapter's page shows the chapter's own introduction only, not its
+       articles, which have pages of their own and are listed beneath it
+       (OP#1606, dh:monograph-chapter-contents). The introduction is
+       the chapter's un-id'd lead-in division, whose head repeats the
+       chapter's title and is dropped below like the division's own. Its
+       nodes stay attached to the document: see above. :)
+    let $nodes :=
+        if (exists($division/tei:div[@xml:id])) then
+            $division/* except ($division/tei:head[1], $division/tei:div[@xml:id])
+        else
+            $division
+    let $transformed := page:transform($nodes, map { "mode": "monograph-section" })
     (: The division's own head renders as the page h1 below, so drop the
        transform's copy of it (the outermost section's leading heading) or
        the page shows its title twice (OP#1336). Done here rather than with
@@ -344,6 +352,28 @@ declare function dh:monograph-section-content($context as map(*)) as element()+ 
         $body,
         if ($footnotes) then nav:output-footnotes($footnotes) else ()
     )
+};
+
+(:~
+ : A chapter's contents (OP#1606), beneath its introduction on the
+ : chapter's page, as hsg-shell's chapter page lists them: each article,
+ : linked. Empty for a division without articles.
+ :)
+declare function dh:monograph-chapter-contents($context as map(*)) as element(nav)? {
+    let $s := dh:current-section($context)
+    let $articles := $s?division/tei:div[@xml:id]
+    where exists($articles)
+    return
+        <nav class="hsg-monograph__chapter-contents" aria-labelledby="chapter-contents-heading">
+            <h2 id="chapter-contents-heading">Contents</h2>
+            <ul>
+            {
+                for $article in $articles
+                return
+                    <li><a href="{$context?context-path}/departmenthistory/{$s?publication}/{$article/@xml:id}">{normalize-space($article/tei:head[1])}</a></li>
+            }
+            </ul>
+        </nav>
 };
 
 declare function dh:monograph-section-pagination($context as map(*)) as element(nav)? {

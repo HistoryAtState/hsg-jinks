@@ -136,3 +136,49 @@ describe("publication landing pages", () => {
         });
     });
 });
+
+// A publication's Contents lists chapter titles, not article titles, on
+// every page (OP#1606). A chapter's page shows its introduction only,
+// with its articles listed beneath it, and Next leads to the first one.
+describe("Short History: chapter titles in the contents, a chapter's articles on its page", () => {
+    const sublists = "aside.before nav.toc .usa-sidenav__sublist";
+
+    it("lists chapters only, on the landing, chapter and article pages", () => {
+        ["departmenthistory/short-history", "departmenthistory/short-history/foundations", "departmenthistory/short-history/origins"].forEach((page) => {
+            cy.visit(page);
+            cy.get("aside.before nav.toc > ul > li").should("have.length.at.least", 6);
+            cy.get(sublists).should("not.exist");
+            cy.get("aside.before nav.toc a").contains("Origins of a Diplomatic Tradition").should("not.exist");
+        });
+    });
+
+    it("marks the chapter on its own page and on its articles' pages", () => {
+        cy.visit("departmenthistory/short-history/foundations");
+        cy.get("aside.before nav.toc a.usa-current").should("have.attr", "aria-current", "page")
+            .and("contain.text", "Foundations of Foreign Affairs");
+        cy.visit("departmenthistory/short-history/origins");
+        cy.get("aside.before nav.toc a.usa-current").should("contain.text", "Foundations of Foreign Affairs");
+    });
+
+    it("shows the chapter's introduction, not its articles, and lists the articles beneath it", () => {
+        cy.visit("departmenthistory/short-history/foundations");
+        cy.get("main h1").should("have.text", "Foundations of Foreign Affairs, 1775-1823");
+        cy.get("main .usa-prose").should("contain.text", "American diplomats played a key role")
+            .and("not.contain.text", "Despite their status as colonial subjects");
+        cy.get("main nav.hsg-monograph__chapter-contents h2").should("have.text", "Contents");
+        cy.get("main nav.hsg-monograph__chapter-contents li a").then(($a) => {
+            const hrefs = [...$a].map((a) => a.getAttribute("href").replace(/^.*\//, ""));
+            expect(hrefs.slice(0, 2)).to.deep.eq(["origins", "diplomacy"]);
+            expect(hrefs[hrefs.length - 1]).to.eq("conc1");
+        });
+        cy.get("main .usa-pagination__previous-page").should("not.exist");
+        cy.get("main .usa-pagination__next-page").should("have.attr", "href").and("match", /short-history\/origins$/);
+    });
+
+    it("an article's page has no chapter contents, and Previous leads back to its chapter", () => {
+        cy.visit("departmenthistory/short-history/origins");
+        cy.get("main nav.hsg-monograph__chapter-contents").should("not.exist");
+        cy.get("main .usa-pagination__previous-page").should("have.attr", "href").and("match", /short-history\/foundations$/);
+        cy.get("main .usa-pagination__next-page").should("have.attr", "href").and("match", /short-history\/diplomacy$/);
+    });
+});

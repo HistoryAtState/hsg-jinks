@@ -44,6 +44,9 @@
         [% endif %]
         [[ tail($content) ]]
         [% endlet %]
+        [# A chapter's page: its introduction above, its articles listed
+           here (OP#1606). #]
+        [[ dh:monograph-chapter-contents($context) ]]
         [[ dh:monograph-section-pagination($context) ]]
     </div>
 </template>
