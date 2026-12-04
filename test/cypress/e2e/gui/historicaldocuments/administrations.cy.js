@@ -88,3 +88,32 @@ describe("an administration page", () => {
             .should("eq", 404);
     });
 });
+
+// The Explore panel (OP#1602, mockup B): on an administration page, the
+// intro is a white cell attached under the navy label, and "Recent
+// Administrations" a light gray band in the same panel.
+describe("the Explore panel", () => {
+    it("is on an administration page, styled as one panel", () => {
+        cy.viewport(1440, 900);
+        cy.visit("historicaldocuments/reagan");
+        cy.get("aside.after nav.hsg-frus__administrations").within(() => {
+            cy.get("h2").should("have.text", "Explore")
+                .and("have.css", "background-color", "rgb(11, 71, 120)");
+            cy.get("h2").then(($h2) => {
+                cy.get("p").should("have.css", "background-color", "rgb(255, 255, 255)").then(($p) => {
+                    expect($p[0].getBoundingClientRect().top - $h2[0].getBoundingClientRect().bottom).to.be.closeTo(0, 1);
+                    expect($p[0].getBoundingClientRect().width).to.be.closeTo($h2[0].getBoundingClientRect().width, 1);
+                });
+            });
+            cy.get("h3").should("have.text", "Recent Administrations")
+                .and("have.css", "background-color", "rgb(240, 240, 240)")
+                .and("have.css", "font-weight", "700");
+            cy.get("li a").last().should("have.text", "All Administrations");
+        });
+    });
+
+    it("is not on the section landing page", () => {
+        cy.visit("historicaldocuments");
+        cy.get(".hsg-frus__administrations").should("not.exist");
+    });
+});

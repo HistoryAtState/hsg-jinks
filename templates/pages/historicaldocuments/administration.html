@@ -39,4 +39,9 @@
     [% template before %]
     [[ hsg:section-nav($context) ]]
     [% endtemplate %]
+
+    [# The Explore panel: the other administrations (OP#1602). #]
+    [% template after %]
+    [[ hsg:administrations-panel($context) ]]
+    [% endtemplate %]
 </template>

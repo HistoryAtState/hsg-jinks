@@ -2495,9 +2495,9 @@ main :is(.usa-paragraph, .usa-collection__item) {
     border-bottom: 1px solid var(--uswds-color-primary-darker);
 }
 
-/* Sub-labels inside a panel (Administrations' "Recent Administrations",
-   Ways to Explore's "Download") stay in the white box, small and bold. */
-.sticky-layout > aside :is(.hsg-frus__administrations, nav) > h3.usa-in-page-nav__heading,
+/* Sub-labels inside a panel (Ways to Explore's "Download") stay in the
+   white box, small and bold. */
+.sticky-layout > aside nav:not(.hsg-frus__administrations) > h3.usa-in-page-nav__heading,
 .sticky-layout > aside .hsg-frus__explore-item > .hsg-frus__label {
     padding: 0.625rem 0.875rem 0;
     background-color: var(--uswds-color-white);
@@ -2511,6 +2511,20 @@ main :is(.usa-paragraph, .usa-collection__item) {
 .sticky-layout > aside .hsg-frus__explore-item > .hsg-frus__label {
     padding: 0;
     border: 0;
+}
+
+/* The Explore panel (OP#1602, mockup B): the intro is a cell of the
+   panel under its navy label, and "Recent Administrations" a light gray
+   band, as on the reference, so only the panel's own label is navy. */
+.sticky-layout > aside .hsg-frus__administrations > h3.usa-in-page-nav__heading {
+    padding: 0.625rem 0.875rem;
+    background-color: var(--uswds-color-base-lightest);
+    border-color: var(--uswds-color-primary-darker);
+    border-style: solid;
+    border-width: 1px 1px 0;
+    border-top-color: var(--uswds-color-base-lighter);
+    font-size: 0.875rem;
+    color: var(--uswds-color-base-darkest);
 }
 
 /* Entries: one row each, 14px regular at every level, nesting shown by

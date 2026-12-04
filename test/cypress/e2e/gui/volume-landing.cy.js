@@ -75,9 +75,9 @@ describe("volume landing page", { testIsolation: false }, () => {
         });
     });
 
-    it("lists tags and administrations in the sidebar", () => {
+    it("lists tags in the sidebar, and no Explore panel (OP#1602)", () => {
         cy.get("pb-page > aside.after .tags-panel .usa-in-page-nav__list li").should("have.length.at.least", 5);
-        cy.get("pb-page > aside.after .hsg-frus__administrations").should("contain.text", "All Administrations");
+        cy.get("pb-page > aside.after .hsg-frus__administrations").should("not.exist");
     });
 
     // Last: it goes on to a child page. Its own visit keeps a retry on the

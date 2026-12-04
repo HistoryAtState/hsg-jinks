@@ -524,28 +524,32 @@ declare variable $hsg:recent-administrations := (
 );
 
 (:~
- : The Administrations panel of the Historical Documents sidebar (OP#1467),
- : as on the reference: an intro, the recent administrations, a link to all
- : of them. An administration missing from the taxonomy has no page and is
- : left out (G.W. Bush, for now).
+ : The "Explore" panel of the Historical Documents sidebar (OP#1467; named
+ : and placed per OP#1602): an intro, the recent administrations under a
+ : sub-label, a link to all of them, as on the reference's Administrations
+ : panel. Shown on the administration pages and About FRUS only. An
+ : administration missing from the taxonomy has no page and is left out
+ : (G.W. Bush, for now).
  :)
-declare function hsg:administrations-panel($context as map(*)) as element()+ {
-    <h2 class="usa-in-page-nav__heading">Administrations</h2>,
-    <p>Browse official documents from the <em>Foreign Relations of the United States</em> series.</p>,
-    <h3 class="usa-in-page-nav__heading">Recent Administrations</h3>,
-    <ul class="usa-in-page-nav__list">
-    {
-        for $admin in $hsg:recent-administrations
-        where exists(hsg:administration($admin?1))
-        return
+declare function hsg:administrations-panel($context as map(*)) as element(nav) {
+    <nav class="hsg-frus__administrations" aria-labelledby="hsg-explore-heading">
+        <h2 class="usa-in-page-nav__heading" id="hsg-explore-heading">Explore</h2>
+        <p>Browse official documents from the <em>Foreign Relations of the United States</em> series.</p>
+        <h3 class="usa-in-page-nav__heading">Recent Administrations</h3>
+        <ul class="usa-in-page-nav__list">
+        {
+            for $admin in $hsg:recent-administrations
+            where exists(hsg:administration($admin?1))
+            return
+                <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
+                    <a href="{$context?context-path}/historicaldocuments/{$admin?1}">{$admin?2}</a>
+                </li>
+        }
             <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-                <a href="{$context?context-path}/historicaldocuments/{$admin?1}">{$admin?2}</a>
+                <a href="{$context?context-path}/historicaldocuments">All Administrations</a>
             </li>
-    }
-        <li class="usa-in-page-nav__item usa-in-page-nav__item--primary">
-            <a href="{$context?context-path}/historicaldocuments">All Administrations</a>
-        </li>
-    </ul>
+        </ul>
+    </nav>
 };
 
 (:~

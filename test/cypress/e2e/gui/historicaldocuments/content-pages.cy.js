@@ -1,6 +1,7 @@
 // The data-driven statics of the section (content-page.html, OP#1313) show
-// their division head as the page title and the Administrations panel in
-// the right sidebar (OP#1467). The rule hiding the duplicate head of
+// their division head as the page title. Of them, only About FRUS has the
+// Explore (formerly Administrations) panel in the right sidebar (OP#1467,
+// OP#1602). The rule hiding the duplicate head of
 // monograph sections must leave the title alone.
 
 const CONTENT_PAGES = [
@@ -19,14 +20,19 @@ describe("historical documents content pages", () => {
             cy.get("main h1", { timeout: 15000 }).should("have.length", 1).and("be.visible").and("contain.text", title);
         });
 
-        it(`shows the Administrations panel on ${page}`, () => {
+        it(`shows the Explore panel on ${page} only if it is About FRUS`, () => {
             // hsg:administrations-panel; the links themselves are listed in
             // about-frus.cy.js.
-            cy.get("aside.after", { timeout: 15000 }).within(() => {
-                cy.contains("h2", "Administrations").should("be.visible");
-                cy.get("li a").first().should("have.text", "Kennedy Administration");
-                cy.get("li a").last().should("have.text", "All Administrations");
-            });
+            if (page === "about-frus") {
+                cy.get("aside.after", { timeout: 15000 }).within(() => {
+                    cy.contains("h2", "Explore").should("be.visible");
+                    cy.get("li a").first().should("have.text", "Kennedy Administration");
+                    cy.get("li a").last().should("have.text", "All Administrations");
+                });
+            } else {
+                cy.get("main h1", { timeout: 15000 }).should("exist");
+                cy.get(".hsg-frus__administrations").should("not.exist");
+            }
         });
     }));
 

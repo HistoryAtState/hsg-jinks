@@ -26,8 +26,12 @@
     [[ hsg:breadcrumbs($context, hsg:section-trail("historicaldocuments", hsg:crumb-i18n("menu." || $context?page-id, hsg:content-title($context, $context?page-id), ()))) ]]
     [% endtemplate %]
 
+    [# The Explore panel is on About FRUS only, of the content pages
+       (OP#1602). #]
     [% template after %]
+    [% if $context?page-id = 'about-frus' %]
     [[ hsg:administrations-panel($context) ]]
+    [% endif %]
     [% endtemplate %]
 
     [# One template for every data-driven static of the section (OP#1313, PR #50

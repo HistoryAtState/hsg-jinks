@@ -23,9 +23,9 @@ describe("the about-frus page", { testIsolation: false }, () => {
         cy.get("main p a[href$='/historicaldocuments']", { timeout: 15000 }).should("exist");
     });
 
-    it("shows the Administrations panel in the right sidebar (OP#1467)", () => {
+    it("shows the Explore panel in the right sidebar (OP#1467, OP#1602)", () => {
         cy.get("aside.after", { timeout: 15000 }).within(() => {
-            cy.contains("h2", "Administrations").should("be.visible");
+            cy.contains("h2", "Explore").should("be.visible");
             cy.contains("h3", "Recent Administrations");
             cy.get("li a").then(($a) => {
                 const links = [...$a].map((a) => [
