@@ -2599,9 +2599,10 @@ main :is(.usa-paragraph, .usa-collection__item) {
 }
 
 /* A panel that follows another panel in the same column (the section list
-   below a publication's contents, Abbreviations and Terms below Persons)
-   keeps the 24px gap the volume landing page's panels have. */
-.sticky-layout > aside :is(nav, .hsg-panel) + :is(nav.hsg-sidebar-panel, nav.hsg-frus__registers) {
+   below a publication's contents, Abbreviations and Terms below Persons,
+   a conference's Conferences list below its Contents, OP#1601) keeps the 24px gap the volume landing page's panels have. */
+.sticky-layout > aside :is(nav, .hsg-panel) + :is(nav.hsg-sidebar-panel, nav.hsg-frus__registers),
+.sticky-layout > aside > nav.toc + nav.toc {
     margin-top: var(--uswds-space-3);
 }
 

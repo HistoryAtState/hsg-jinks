@@ -33,6 +33,8 @@
 
     [% template before %]
     [[ conf:section-sidebar($context) ]]
+    [# The other conferences, as on the conference's own page (OP#1601). #]
+    [[ conf:conference-sidebar-list($context) ]]
     [[ hsg:section-nav($context) ]]
     [% endtemplate %]
 

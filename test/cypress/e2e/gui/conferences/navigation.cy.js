@@ -148,10 +148,23 @@ describe("navigate from the conference landing into a section and back out", () 
         );
     });
 
-    it("the division view has no conference-list sidebar, only the TOC", () => {
+    it("the division view lists the other conferences below its contents, the current one marked (OP#1601)", () => {
         cy.visit(`${CONFERENCE}/program`);
-        cy.get("aside.before nav[aria-label='Table of contents']").should("exist");
-        cy.get("aside.before nav[aria-label='Side navigation']").should("not.exist");
+        cy.get("aside.before nav[aria-label='Table of contents'] + nav[aria-label='Side navigation'] li.usa-sidenav__item")
+            .should("have.length", 5);
+        cy.get("aside.before nav[aria-label='Side navigation'] a.usa-current")
+            .should("have.attr", "aria-current", "true")
+            .and("contain.text", CONFERENCE_TITLE);
+    });
+
+    it("the Contents and Conferences panels are separate blocks, 24px apart (OP#1601)", () => {
+        cy.viewport(1440, 900);
+        cy.visit("conferences/2012-national-security-policy-salt");
+        cy.get("aside.before nav[aria-label='Table of contents']").then(($toc) => {
+            cy.get("aside.before nav[aria-label='Side navigation']").then(($list) => {
+                expect($list[0].getBoundingClientRect().top - $toc[0].getBoundingClientRect().bottom).to.be.closeTo(24, 1);
+            });
+        });
     });
 
     it("breadcrumb takes me back to the conference from a section", () => {

@@ -135,18 +135,25 @@ declare function conf:conference-list($context as map(*)) as element(ol) {
  : (conference/index.xml), so it is a separate nav rather than conf:toc's.
  :)
 declare function conf:conference-sidebar-list($context as map(*)) as element(nav) {
-    <nav aria-label="Side navigation" class="toc">
-        <h2><pb-i18n key="conferences.title">Conferences</pb-i18n></h2>
-        <ul class="usa-sidenav">
-        {
-            for $c in conf:conferences()
-            return
-                <li class="usa-sidenav__item">
-                    <a href="{$context?context-path}/conferences/{$c?id}">{$c?title}</a>
-                </li>
-        }
-        </ul>
-    </nav>
+    let $current := $context?request?parameters?conferenceId
+    return
+        <nav aria-label="Side navigation" class="toc">
+            <h2><pb-i18n key="conferences.title">Conferences</pb-i18n></h2>
+            <ul class="usa-sidenav">
+            {
+                for $c in conf:conferences()
+                return
+                    <li class="usa-sidenav__item">
+                        <a href="{$context?context-path}/conferences/{$c?id}">
+                        {
+                            if ($c?id = $current) then (attribute class { "usa-current" }, attribute aria-current { "true" }) else (),
+                            $c?title
+                        }
+                        </a>
+                    </li>
+            }
+            </ul>
+        </nav>
 };
 
 (:~
