@@ -42,6 +42,13 @@
     [# A Secretary's biography marks "Biographies of the Secretaries of
        State" in the section list, anyone else's record "Principal Officers
        and Chiefs of Mission" (OP#1571). #]
+    [# A Secretary's biography has hsg-shell's POCOM panel on the right
+       (OP#1599): life dates, career and residence, and every role with
+       its dates, linked to the position's page. #]
+    [% template after %]
+    [[ dh:person-pocom-panel($context) ]]
+    [% endtemplate %]
+
     [% template before %]
     [[ hsg:section-nav($context, if (dh:person-has-bio($context?request?parameters?personId)) then "departmenthistory/people/secretaries" else "departmenthistory/people/principals-chiefs") ]]
     [% endtemplate %]

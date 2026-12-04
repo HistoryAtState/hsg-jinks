@@ -63,14 +63,103 @@ describe("browsing into a person page", () => {
         cy.visit("departmenthistory/people/madison-james");
         cy.get("main h1").should("contain.text", "Biographies of the Secretaries of State");
         cy.get("main .usa-prose p").should("exist");
-        cy.get("aside.usa-card, .usa-card").should("contain.text", "Secretary of State");
+        cy.get("aside.after #pocom-data").should("contain.text", "Secretary of State");
+    });
+
+    it("a Secretary's POCOM record is a right sidebar panel with the full record, each role linked (OP#1599)", () => {
+        cy.viewport(1440, 900);
+        cy.visit("departmenthistory/people/kissinger-henry-a");
+        cy.get("aside.after #pocom-data .hsg-sidebar-title").should("have.text", "From Principal Officers and Chiefs of Mission");
+        cy.get("aside.after #pocom-data > p").should("contain.text", "Born 1923").and("contain.text", "Died 2023");
+        cy.get("aside.after #pocom-data > p").should("contain.text", "Non-career appointee").and("contain.text", "State of Residence: District of Columbia");
+        cy.get("aside.after #pocom-data li#secr-1973-kiss")
+            .should("contain.text", "Appointed: September 21, 1973")
+            .and("contain.text", "Entry on Duty: September 22, 1973")
+            .and("contain.text", "Termination of Appointment: January 20, 1977")
+            .and("contain.text", "Served concurrently as Assistant to the President");
+        cy.get("aside.after #pocom-data li#secr-1973-kiss a")
+            .should("have.text", "Secretary of State")
+            .and("have.attr", "href").and("match", /\/departmenthistory\/people\/principalofficers\/secretary$/);
+        cy.get("main #pocom-data, main .usa-card").should("not.exist");
+    });
+
+    it("a Secretary's chiefs-of-mission roles link to the country's or organization's chiefs page (OP#1599)", () => {
+        cy.visit("departmenthistory/people/adams-john-quincy");
+        cy.get("aside.after #pocom-data li a")
+            .contains("Minister Resident (Netherlands)")
+            .should("have.attr", "href").and("match", /\/departmenthistory\/people\/chiefsofmission\/netherlands$/);
+        cy.get("aside.after #pocom-data li").contains("Minister Resident (Netherlands)").parent()
+            .should("contain.text", "Presentation of Credentials: November 6, 1794");
+        cy.visit("departmenthistory/people/albright-madeleine-korbel");
+        cy.get("aside.after #pocom-data li a[href$='/departmenthistory/people/chiefsofmission/representative-to-un']").should("exist");
+    });
+
+    it("a non-Secretary's page has no POCOM sidebar panel; the record is the page", () => {
+        cy.visit("departmenthistory/people/aaron-david-laurence");
+        cy.get("#pocom-data").should("not.exist");
     });
 
     it("a non-Secretary's person page shows the computed record and hiatus notice, no biography", () => {
         cy.visit("departmenthistory/people/aaron-david-laurence");
         cy.get("main h1").should("contain.text", "David Laurence Aaron");
         cy.get(".usa-alert--error").should("exist");
-        cy.get(".usa-collection__heading").should("contain.text", "Organization for Economic Cooperation and Development");
+        cy.get("main #pocom-record li a").should("contain.text", "Organization for Economic Cooperation and Development");
+    });
+
+    // The record as production shows it (OP#1599): career and residence,
+    // then each role linked, with every labeled date and its notes.
+    it("a non-Secretary's record shows career, residence, every dated event and the notes (OP#1599)", () => {
+        cy.visit("departmenthistory/people/emmet-grenville-temple");
+        cy.get("main #pocom-record > p").should("contain.text", "Non-career appointee")
+            .and("contain.text", "State of Residence: New York");
+        cy.get("main #pocom-record li#nl-1933-emme-01")
+            .should("contain.text", "Appointed: December 27, 1933")
+            .and("contain.text", "Did not serve under this appointment. Commissioned during a recess of the Senate.");
+        cy.get("main #pocom-record li#at-1937-emme-01")
+            .should("contain.text", "Presentation of Credentials: September 14, 1937")
+            .and("contain.text", "Termination of Mission: Died at post on September 26, 1937");
+        cy.get("main #pocom-record li#at-1937-emme-01 > a")
+            .should("have.text", "Envoy Extraordinary and Minister Plenipotentiary (Austria)")
+            .and("have.attr", "href").and("match", /\/departmenthistory\/people\/chiefsofmission\/austria$/);
+        cy.get("main #pocom-record > ol > li").then(($li) => {
+            expect([...$li].map((li) => li.id)).to.deep.eq(["nl-1933-emme-01", "nl-1934-emme-01", "at-1937-emme-01"]);
+        });
+    });
+
+    // hsg-shell's order: by first date, ties and the other countries in
+    // database document order, by file name (greece.xml, romania.xml, ...).
+    it("groups concurrent appointments, each noting the others (OP#1599)", () => {
+        cy.visit("departmenthistory/people/lyon-david-l");
+        cy.get("main #pocom-record > ol > li").first().should("contain.text", "Concurrent Appointments");
+        cy.get("main #pocom-record ol.hsg-pocom-concurrent > li").then(($li) => {
+            expect([...$li].map((li) => li.id)).to.deep.eq(["fj-2002-lyon-01", "nr-2002-lyon-01", "to-2002-lyon-01", "tv-2002-lyon-01", "ki-2003-lyon-01"]);
+        });
+        cy.get("main #pocom-record li#fj-2002-lyon-01")
+            .should("contain.text", "Also accredited to Kiribati, Nauru, Tonga, and Tuvalu; resident at Suva.");
+    });
+
+    it("orders a group's roles and countries by file name where their dates tie (OP#1599)", () => {
+        cy.visit("departmenthistory/people/beale-truxtun");
+        cy.get("main #pocom-record > ol > li").should("have.length", 4);
+        cy.get("main #pocom-record ol.hsg-pocom-concurrent").first().children("li").then(($li) => {
+            expect([...$li].map((li) => li.id)).to.deep.eq(["gr-1892-beal-01", "ro-1892-beal-01", "rs-1892-beal-01"]);
+        });
+        cy.get("main #pocom-record li#ro-1892-beal-01")
+            .should("contain.text", "Did not present credentials. Also accredited to Greece and Serbia; resident at Athens.");
+        cy.get("main #pocom-record li#gr-1892-beal-01")
+            .should("contain.text", "Also accredited to Romania and Serbia; resident at Athens.");
+    });
+
+    it("labels a chargé's dates as production does and links a principal officer's role (OP#1599)", () => {
+        cy.visit("departmenthistory/people/guthrie-corn-jeri-schaeffer");
+        cy.get("main #pocom-record > p").should("contain.text", "Career Foreign Service Officer");
+        cy.get("main #pocom-record li#oecd-2012-guth")
+            .should("contain.text", "Began Service: June 2012").and("contain.text", "Ended Service: April 2014");
+        cy.get("main #pocom-record li#oecd-2012-guth > a").should("have.attr", "href")
+            .and("match", /\/chiefsofmission\/representative-to-oecd$/);
+        cy.visit("departmenthistory/people/bass-john-r");
+        cy.get("main #pocom-record li > a[href*='/departmenthistory/people/principalofficers/']").should("exist");
+        cy.get("main #pocom-record").should("contain.text", "Termination of Appointment: July 18, 2014");
     });
 });
 

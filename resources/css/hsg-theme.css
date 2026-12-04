@@ -996,6 +996,49 @@ html {
     font-size: 0.9rem;
 }
 
+/* A Secretary's POCOM panel (OP#1599): the career line starts below a
+   rule, after the life dates, and so does the list. Each role is a link to
+   its position's page, a row like any other sidebar entry, with its dates
+   and notes beneath it in the same box. */
+.sticky-layout > aside .hsg-pocom-panel.hsg-panel > p + p,
+.sticky-layout > aside .hsg-pocom-panel.hsg-panel > ul.hsg-list-group.hsg-list-group {
+    border-top: 1px solid var(--uswds-color-base-lighter);
+}
+
+.sticky-layout > aside .hsg-pocom-panel > ul.hsg-list-group > li.hsg-list-group-item > p {
+    margin: 0;
+    padding: 0 0.875rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--uswds-color-base-darker);
+}
+
+.sticky-layout > aside .hsg-pocom-panel > ul.hsg-list-group > li.hsg-list-group-item > :is(a, a:visited):not(.usa-button):not(.uswds-button) {
+    padding-bottom: 0.25rem;
+    font-weight: 700;
+}
+
+/* A person's record (OP#1599), the page of anyone without a
+   biography, as hsg-shell's: each role's title, linked and bold, then its
+   dates and notes; concurrent appointments in a lettered list. */
+.hsg-pocom-record__roles > li,
+.hsg-pocom-concurrent > li {
+    margin-bottom: 1rem;
+}
+
+.hsg-pocom-record li > a {
+    font-weight: 700;
+}
+
+.hsg-pocom-record li > p {
+    margin: 0.25rem 0 0;
+}
+
+.usa-prose .hsg-pocom-concurrent {
+    margin-top: 0.5rem;
+    list-style-type: lower-alpha;
+}
+
 /* Volume-title heading above the content of every interior division page
    (chapter, document, section); hsg:navigation-title, reference parity with
    hsg-shell's navigation title. Rendered as quiet chrome, not the page's own

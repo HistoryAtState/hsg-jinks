@@ -646,21 +646,249 @@ declare function dh:person-body($context as map(*)) as element()+ {
     return
         if (dh:person-has-bio($personId)) then
             let $bio := doc($dh:OP_COL || "/secretary-bios/" || $personId || ".xml")
-            return (
-                page:transform($bio/tei:TEI, map { "mode": "division" }),
-                <aside class="usa-card">
-                    <div class="usa-card__container">
-                        <div class="usa-card__header">
-                            <h2 class="usa-card__heading">From Principal Officers and Chiefs of Mission</h2>
-                        </div>
-                        <div class="usa-card__body">
-                            {dh:person-service-record($personId)}
-                        </div>
-                    </div>
-                </aside>
-            )
+            return page:transform($bio/tei:TEI, map { "mode": "division" })
         else
-            dh:person-service-record($personId)
+            dh:person-record($context, $personId)
+};
+
+(:~
+ : The right sidebar of a Secretary's biography (OP#1599), as in
+ : hsg-shell's person.xml: "From Principal Officers and Chiefs of Mission",
+ : with the life dates, then the record hsg-shell's pocom:person-entry
+ : shows (dh:person-career-lines, dh:person-record-items). Empty for a
+ : person with no biography, whose page is the record itself.
+ :)
+declare function dh:person-pocom-panel($context as map(*)) as element(div)? {
+    let $personId := $context?request?parameters?personId
+    where dh:person-has-bio($personId)
+    let $person := dh:person-doc($personId)
+    let $born :=
+        $person/birth ! (
+            if (normalize-space(.) != '') then
+                (if (@precision = 'low') then 'c. ' else '') || normalize-space(.)
+            else '?'
+        )
+    let $died :=
+        if ($person/death/@type = 'unknown') then '?'
+        else normalize-space($person/death)
+    let $career := dh:person-career-lines($person)
+    return
+        <div class="hsg-panel hsg-pocom-panel" id="pocom-data">
+            <h2 class="hsg-sidebar-title">From Principal Officers and Chiefs of Mission</h2>
+            <p>{'Born ' || ($born, '?')[1]}{if ($died != '') then (<br/>, 'Died ' || $died) else ()}</p>
+            {
+                if (exists($career)) then
+                    <p class="hsg-pocom-panel__career">{for $line at $i in $career return (if ($i gt 1) then <br/> else (), $line)}</p>
+                else ()
+            }
+            <ul class="hsg-list-group">{dh:person-record-items($context, $personId, "hsg-list-group-item")}</ul>
+        </div>
+};
+
+(:~
+ : The page of a person with no biography (OP#1599): the record as
+ : hsg-shell's pocom:person-entry shows it, below the name and the hiatus
+ : notice: career type and state of residence, then every role with its
+ : dates and notes, concurrent appointments grouped.
+ :)
+declare function dh:person-record($context as map(*), $personId as xs:string) as element(div) {
+    let $career := dh:person-career-lines(dh:person-doc($personId))
+    return
+        <div class="hsg-pocom-record" id="pocom-record">
+            {
+                if (exists($career)) then
+                    <p class="hsg-pocom-record__career">{for $line at $i in $career return (if ($i gt 1) then <br/> else (), $line)}</p>
+                else ()
+            }
+            <ol class="hsg-pocom-record__roles">{dh:person-record-items($context, $personId, ())}</ol>
+        </div>
+};
+
+(:~
+ : A person's career type and state(s) of residence, as hsg-shell's
+ : pocom:person-entry writes them: no career type before 1915, "(Unknown
+ : career type)" for a code not in the code table.
+ :)
+declare function dh:person-career-lines($person as element(person)?) as xs:string* {
+    let $career :=
+        if (empty($person) or $person/career-type = 'pre-1915') then ()
+        else (
+            doc($dh:POCOM_COL || "/code-tables/career-appointee-codes.xml")//item[value = $person/career-type]/label ! normalize-space(.),
+            '(Unknown career type)'
+        )[1]
+    let $residence :=
+        for $state in $person/residence/state-id[normalize-space(.) != '']
+        return normalize-space(doc($dh:POCOM_COL || "/code-tables/us-state-codes.xml")//item[value = $state]/label)
+    return (
+        $career,
+        if (count($residence) gt 1) then 'States of Residence: ' || string-join($residence, ', ')
+        else if (exists($residence)) then 'State of Residence: ' || $residence
+        else ()
+    )
+};
+
+(:~
+ : Every role a person held, as hsg-shell's pocom:format-roles lists them:
+ : by the first date on record, and each set of concurrent appointments as
+ : one "Concurrent Appointments" entry with its roles in a lettered list,
+ : each noting the others ("Also accredited to Greece and Serbia;
+ : resident at Athens."). $itemClass is the class of each entry, if any.
+ :
+ : The order is hsg-shell's (pocom:sort-roles, pocom:summarize-other-
+ : concurrent-appointments): by the first date on record, compared as a
+ : string; anything that ties, and the lists of other countries and
+ : organizations, in database document order. hsg-shell's database returns
+ : documents by path, collection then file name (dh:person-roles), and this
+ : instance in load order, so document order is made explicit here with
+ : dh:document-order.
+ :)
+declare function dh:person-record-items($context as map(*), $personId as xs:string, $itemClass as xs:string?) as element(li)* {
+    let $roles :=
+        for $role in collection($dh:POCOM_COL)//person-id[. = $personId]/..
+        where not($role/self::concurrent-appointments)
+        return $role
+    let $groups := collection($dh:POCOM_COL || "/concurrent-appointments")/concurrent-appointments[person-id = $personId]
+    let $items := (
+        for $group in $groups
+        let $members := $roles[id = $group/chief-id]
+        where exists($members)
+        return map { "date": min($members ! dh:role-first-date(.)), "group": $group, "roles": $members },
+        for $role in $roles[not(id = $groups/chief-id)]
+        return map { "date": dh:role-first-date($role), "roles": $role }
+    )
+    for $item in $items
+    order by $item?date empty greatest, dh:document-order(head($item?roles))
+    return
+        if (exists($item?group)) then
+            <li>
+                {if ($itemClass) then attribute class { $itemClass } else ()}
+                <p class="hsg-pocom-concurrent__label"><em>Concurrent Appointments</em></p>
+                <ol class="hsg-pocom-concurrent" type="a">
+                {
+                    for $role in $item?roles
+                    order by dh:role-first-date($role) empty greatest, dh:document-order($role)
+                    return dh:person-pocom-role($context, $role, dh:concurrent-note($item?group, $role/id), ())
+                }
+                </ol>
+            </li>
+        else
+            dh:person-pocom-role($context, $item?roles, (), $itemClass)
+};
+
+(:~
+ : A record's place in hsg-shell's database document order: its path,
+ : collection then file name, then its position in its file.
+ :)
+declare %private function dh:document-order($record as element()) as xs:string {
+    util:collection-name($record) || "/" || util:document-name($record) || "#"
+        || format-number(count($record/preceding::*), '00000000')
+};
+
+declare %private function dh:role-first-date($role as element()) as xs:string? {
+    ($role//date[string(.) != ''])[1] ! string(.)
+};
+
+(:~
+ : hsg-shell's pocom:summarize-other-concurrent-appointments: the other
+ : countries of a concurrent appointment and where the chief resided, or
+ : the other international organizations.
+ :)
+declare %private function dh:concurrent-note($group as element(concurrent-appointments), $excludedId as xs:string) as xs:string {
+    let $others := $group/chief-id[. != $excludedId]
+    let $country-chiefs := collection($dh:POCOM_COL || "/missions-countries")//chief[id = $others]
+    let $org-chiefs := collection($dh:POCOM_COL || "/missions-orgs")//chief[id = $others]
+    return
+        if (exists($country-chiefs)) then
+            'Also accredited to '
+            || dh:join-with-and(
+                for $chief in $country-chiefs
+                order by dh:document-order($chief)
+                return dh:territory-short-name(normalize-space($chief/contemporary-territory-id))
+            )
+            || '; resident at '
+            || normalize-space((collection("/db/apps/gsh/data/locales")/locale[id = $group/resident-at/locale-id]/name)[1])
+            || '.'
+        else if (exists($org-chiefs)) then
+            'Also accredited as ' || dh:join-with-and(
+                for $chief in $org-chiefs
+                order by dh:document-order($chief)
+                return normalize-space(root($chief)/org-mission/names/singular)
+            ) || '.'
+        else ''
+};
+
+declare %private function dh:join-with-and($words as xs:string*) as xs:string {
+    let $count := count($words)
+    return
+        if ($count le 1) then string($words)
+        else if ($count = 2) then string-join($words, ' and ')
+        else string-join(subsequence($words, 1, $count - 1), ', ') || ', and ' || $words[last()]
+};
+
+(:~ A territory's short name: gsh territories first, countries-old as the fallback. :)
+declare %private function dh:territory-short-name($territoryId as xs:string) as xs:string? {
+    if ($territoryId = '') then ()
+    else
+        (
+            collection($dh:GSH_TERRITORIES_COL)/territory[id = $territoryId]/short-form-name,
+            collection($dh:GSH_COUNTRIES_COL)/country[id = $territoryId]/label
+        )[normalize-space(.) != ''][1] ! normalize-space(.)
+};
+
+(:~
+ : One role in a person's record, as hsg-shell's pocom:format-role: its
+ : title linked to the position's page (a principal officer's role, a
+ : country's or an international organization's chiefs of mission), then
+ : each date on record with its label, then the role's notes, with
+ : $extraNote (a concurrent appointment's) after them.
+ :)
+declare %private function dh:person-pocom-role($context as map(*), $role as element(), $extraNote as xs:string?, $itemClass as xs:string?) as element(li) {
+    let $collection := util:collection-name($role)
+    let $role-title-id := normalize-space($role/role-title-id)
+    let $role-title := normalize-space((collection($dh:POCOM_COL)//id[. = $role-title-id]/../names/singular)[1])
+    let $mission := root($role)/*
+    let $where := dh:territory-short-name(normalize-space($role/contemporary-territory-id))
+    let $link :=
+        if (ends-with($collection, '/missions-countries')) then
+            map {
+                "href": "/departmenthistory/people/chiefsofmission/" || $mission/territory-id,
+                "label": $role-title || (if (exists($where)) then ' (' || $where || ')' else '')
+            }
+        else if (ends-with($collection, '/missions-orgs')) then
+            map {
+                "href": "/departmenthistory/people/chiefsofmission/" || $mission/id,
+                "label": dh:chief-role-label($role-title-id)
+                    || (if ($role-title-id = 'charge-daffaires-ad-interim') then ' (' || normalize-space($mission/names/singular) || ')' else '')
+            }
+        else
+            map {
+                "href": "/departmenthistory/people/principalofficers/" || $role-title-id,
+                "label": $role-title
+            }
+    let $events :=
+        if (ends-with($collection, '/positions-principals')) then
+            (['appointed', 'Appointed'], ['started', 'Entry on Duty'], ['ended', 'Termination of Appointment'])
+        else if ($role-title-id = 'charge-daffaires-ad-interim') then
+            (['started', 'Began Service'], ['arrived', 'Assumed Charge'], ['ended', 'Ended Service'])
+        else
+            (['appointed', 'Appointed'], ['arrived', 'Assumed Charge'], ['started', 'Presentation of Credentials'], ['ended', 'Termination of Mission'])
+    let $dates :=
+        for $event in $events
+        let $element := $role/*[local-name() = $event?1]
+        where string($element/date) != ''
+        return normalize-space($event?2 || ': ' || string-join($element/note, ' ') || ' ' || dh:date-to-english(string($element/date)))
+    let $notes := normalize-space(string-join(($role/note, $extraNote), ' '))
+    return
+        <li id="{$role/id}">
+            {if ($itemClass) then attribute class { $itemClass } else ()}
+            <a href="{$context?context-path}{$link?href}">{$link?label}</a>
+            {
+                if (exists($dates)) then
+                    <p class="hsg-pocom-role__dates">{for $date at $i in $dates return (if ($i gt 1) then <br/> else (), $date)}</p>
+                else (),
+                if ($notes != '') then <p class="hsg-pocom-role__note"><em>{$notes}</em></p> else ()
+            }
+        </li>
 };
 
 (:~
