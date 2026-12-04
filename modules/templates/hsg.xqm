@@ -1033,17 +1033,18 @@ declare function hsg:volume-published-info($publicationStmt as element(tei:publi
 };
 
 (:~
- : The "Open" call to action: the volume's first published division in its
- : body (the first chapter or compilation), falling back to the first one
- : anywhere for a volume without a body division. None for a volume with no
- : published content, which also has no table of contents.
+ : The "Open" call to action: the volume's first published division, in
+ : document order, so the front matter's first section ("About the Digital
+ : Edition", a press release, the preface) when the volume has one. None
+ : for a volume with no published content, which also has no table of
+ : contents.
  :)
 declare function hsg:volume-open-link($context as map(*)) as element(a)? {
     let $doc := $context?doc?content
     let $publication := config:get-relpath($doc, $config:data-default) => tokenize("/") => head()
     let $divisions := hsg:toc-divisions($publication)
     let $text := $doc/tei:TEI/tei:text
-    let $openable := ($text/tei:body//xi:include, $text//xi:include)
+    let $openable := $text//xi:include
         [map:contains($divisions, string(@xpointer))]
         [not(ends-with(normalize-space(($divisions(string(@xpointer))//tei:bibl[@type = 'frus-division-type'])[1]), '-pending'))]
     let $target := head($openable)/@xpointer/string()

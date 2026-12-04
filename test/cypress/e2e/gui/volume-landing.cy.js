@@ -47,8 +47,8 @@ describe("volume landing page", { testIsolation: false }, () => {
         cy.get(".hsg-frus__pubdate").should("have.text", "2020");
     });
 
-    it("opens the volume at its first body division", () => {
-        cy.get("a.hsg-frus__open").should("have.text", "Open").and("have.attr", "href").and("match", /\/frus1981-88v05\/comp$/);
+    it("opens the volume at its first section, front matter included", () => {
+        cy.get("a.hsg-frus__open").should("have.text", "Open").and("have.attr", "href").and("match", /\/frus1981-88v05\/pressrelease$/);
     });
 
     it("lists the compilation with nested chapters and document ranges in the sidebar TOC", () => {
