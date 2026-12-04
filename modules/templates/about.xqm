@@ -202,10 +202,33 @@ declare function about:monograph-section-trail($context as map(*)) as map(*)+ {
 
 declare function about:monograph-section-sidebar($context as map(*)) as element(nav) {
     let $s := about:current-section($context)
+    let $current := $s?division/@xml:id/string()
     return
         <nav aria-label="Side navigation" class="toc">
             <h2><pb-i18n key="document.contents">Contents</pb-i18n></h2>
-            {about:monograph-toc($context, $s?doc, $s?publication, $s?division/@xml:id/string())}
+            {
+                (: chapter titles only, like a publication's Contents
+                   (OP#1609): HAC's individual meeting notes are left to
+                   the Meeting Notes page and prev/next; on one of them,
+                   Meeting Notes is marked :)
+                <ul class="usa-sidenav">
+                {
+                    for $division in $s?doc/tei:TEI/tei:text/(tei:front | tei:body | tei:back)/tei:div[@xml:id]
+                    let $id := $division/@xml:id/string()
+                    return
+                        <li class="usa-sidenav__item">
+                            <a href="{$context?context-path}/about/{$s?publication}/{$id}">
+                            {
+                                if ($id = $current) then (attribute class { "usa-current" }, attribute aria-current { "page" })
+                                else if (exists($division//tei:div[@xml:id = $current])) then (attribute class { "usa-current" }, attribute aria-current { "true" })
+                                else (),
+                                normalize-space($division/tei:head[1])
+                            }
+                            </a>
+                        </li>
+                }
+                </ul>
+            }
         </nav>
 };
 

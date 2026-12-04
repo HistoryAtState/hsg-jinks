@@ -196,6 +196,18 @@ describe("HAC: TOC, nested meeting-notes subchapters, video embed, exact-divisio
         cy.contains(".usa-sidenav a", "Meeting Notes").should("exist");
     });
 
+    it("the sidebar lists the chapters only, Meeting Notes marked on a meeting's page (OP#1609)", () => {
+        cy.visit("about/hac/december-1996");
+        cy.get("aside.before nav.toc .usa-sidenav__sublist").should("not.exist");
+        cy.get("aside.before nav.toc a").should("have.length.at.most", 6)
+            .and("have.length.at.least", 3);
+        cy.get("aside.before nav.toc a[aria-current]").should("have.length", 1)
+            .and("have.attr", "aria-current", "true")
+            .and("have.text", "Meeting Notes");
+        cy.visit("about/hac/members");
+        cy.get("aside.before nav.toc a[aria-current='page']").should("have.text", "Members");
+    });
+
     it("opens a meeting-notes subchapter and shows its Brightcove video embed", () => {
         // The raw video-js markup pasted into the TEI (with its third-party
         // inline script) is replaced by the ODD's CSP-safe iframe embed --
