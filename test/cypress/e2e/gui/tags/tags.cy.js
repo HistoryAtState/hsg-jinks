@@ -170,3 +170,27 @@ describe("volume-landing sidebar tags coupling", () => {
         cy.location("pathname").should("match", /\/tags\/arms-control-and-disarmament$/);
     });
 });
+
+// The Tags subsection list (OP#1608), above the More Resources section
+// list: the landing page, People, Places, Topics and the full taxonomy; a
+// tag page marks the top-level category it is filed under.
+describe("Tags subsection list", () => {
+    [
+        ["tags", "Overview", "page"],
+        ["tags/people", "People", "page"],
+        ["tags/all", "Full Taxonomy", "page"],
+        ["tags/presidents", "People", "true"],
+    ].forEach(([page, current, kind]) => {
+        it(`marks ${current} on ${page}`, () => {
+            cy.visit(page);
+            cy.get("aside.before > nav.hsg-subsection-nav + nav.hsg-section-nav").should("exist");
+            cy.get("aside.before .hsg-subsection-nav .hsg-sidebar-panel__title").should("have.text", "Tags");
+            cy.get("aside.before .hsg-subsection-nav a").then(($a) => {
+                expect([...$a].map((a) => a.textContent.trim())).to.deep.eq(["Overview", "People", "Places", "Topics", "Full Taxonomy"]);
+            });
+            cy.get("aside.before .hsg-subsection-nav a[aria-current]").should("have.length", 1)
+                .and("have.attr", "aria-current", kind)
+                .and("have.text", current);
+        });
+    });
+});

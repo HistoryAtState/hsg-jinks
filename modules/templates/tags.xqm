@@ -46,6 +46,24 @@ declare function tags:taxonomy-label($tagId as xs:string?) as xs:string? {
     tags:taxonomy-entry($tagId)/tei:catDesc/tei:term/string()
 };
 
+(:~
+ : The Tags subsection list (OP#1608), as hsg-shell's Tags panel had
+ : it: the landing page, the three top-level categories and the full
+ : taxonomy. A tag page marks the top-level category it is filed under.
+ :)
+declare function tags:subsection-nav($context as map(*)) as element(nav) {
+    let $tagId := $context?request?parameters?tagId
+    let $top := (tags:taxonomy-entry($tagId)/ancestor-or-self::tei:category)[1]/@xml:id/string()
+    return
+        hsg:subsection-nav($context, "tags", "Tags", (
+            ["Overview", "tags"],
+            ["People", "tags/people"],
+            ["Places", "tags/places"],
+            ["Topics", "tags/topics"],
+            ["Full Taxonomy", "tags/all"]
+        ), $top ! ("tags/" || .))
+};
+
 (:~ Total number of taxonomy subjects (categories + tags), for the landing page's live count. :)
 declare function tags:tag-count() as xs:integer {
     count(doc($tags:TAXONOMY_DOC)//tei:category)

@@ -21,7 +21,7 @@ const cases = [
     ["/countries/archives", "Guide to Countries", "World Wide Diplomatic Archives Index", null],
     ["/milestones/1750-1775", "More Resources", "Key Milestones", "Contents"],
     ["/education/modules/documents-intro", "More Resources", "Educational Resources", "Curriculum Modules"],
-    ["/tags/people", "More Resources", "Browse Resources by Subject Tag", null],
+    ["/tags/people", "More Resources", "Browse Resources by Subject Tag", "Tags"],
     ["/about/faq", "About Us", "Frequently Asked Questions", null],
     ["/about/contact-us", "About Us", "Contact Us", null],
     ["/departmenthistory/people/kissinger-henry-a", "Department History", "Biographies of the Secretaries of State", null],
