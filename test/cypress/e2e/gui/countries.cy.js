@@ -22,10 +22,11 @@ describe("the countries section", () => {
     it("follows Related Resources into the matching archives article and back", () => {
         // OP#1571: only article pages have a right sidebar, a "Related
         // Resources" panel linking to the same country in the other
-        // publication (when it exists), then that publication's index.
+        // publication (when it exists). The other publication's index is
+        // in the left section list, not repeated here (OP#1600).
         cy.visit("countries/japan");
         cy.get("aside.after nav.hsg-sidebar-panel #related-resources-heading").should("have.text", "Related Resources");
-        cy.get("aside.after #related-resources-heading + ul a").should("have.length", 2);
+        cy.get("aside.after #related-resources-heading + ul a").should("have.length", 1);
         cy.get("aside.after #related-resources-heading + ul a").first()
             .should("have.text", "World Wide Diplomatic Archives Index: Japan")
             .click();
@@ -37,18 +38,13 @@ describe("the countries section", () => {
             cy.contains("li", "World Wide Diplomatic Archives Index: Japan");
         });
 
-        cy.get("aside.after #related-resources-heading + ul a").first()
+        cy.get("aside.after #related-resources-heading + ul a").should("have.length", 1).first()
             .should("have.attr", "href").and("match", /\/countries\/japan$/);
-        cy.get("aside.after #related-resources-heading + ul a").last()
-            .should("have.text", "Guide to Country Recognition and Relations")
-            .click();
-        cy.location("pathname").should("match", /countries$/);
     });
 
     it("reaches the archives article via the archives index and its all-countries list", () => {
         cy.visit("countries/japan");
-        cy.get("aside.after #related-resources-heading + ul a").last()
-            .should("have.text", "World Wide Diplomatic Archives Index")
+        cy.get("aside.before .hsg-section-nav a").contains("World Wide Diplomatic Archives Index")
             .click();
         cy.location("pathname").should("match", /countries\/archives$/);
 
