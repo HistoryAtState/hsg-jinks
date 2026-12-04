@@ -257,7 +257,7 @@ declare %private function srch:query-sections($queryConfig as map(*), $docs as m
            collection.xconf): a hit stands for the file's one division,
            with its footnotes. A file without a division (a volume's root
            file) is left out. :)
-        $frus//tei:TEI[ft:query(., $queryString, $frusQueryOptions)][tei:text//tei:div],
+        $frus//tei:TEI[ft:query(., $queryString, $frusQueryOptions)][tei:text/tei:body/tei:div],
         $frusHistoryArticles//tei:body[ft:query(., $queryString, $queryOptions)],
         $frusHistoryDocuments//tei:body[ft:query(., $queryString, $queryOptions)],
         $frusHistoryMonograph//tei:div[ft:query(., $queryString, $queryOptions)],
@@ -359,7 +359,7 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
                 try { srch:scored-vector-hits($otherPublications//tei:body[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($conferences//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($hac//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
-                try { srch:scored-vector-hits($frus//tei:TEI[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)][tei:text//tei:div]) } catch * { () },
+                try { srch:scored-vector-hits($frus//tei:TEI[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)][tei:text/tei:body/tei:div]) } catch * { () },
                 try { srch:scored-vector-hits($frusHistoryArticles//tei:body[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($frusHistoryDocuments//tei:body[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($frusHistoryMonograph//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
@@ -754,7 +754,7 @@ declare %private function srch:meta-list($rows as element()*) as element(dl)? {
  : decision; the reference site didn't show it either).
  :)
 declare %private function srch:frus-card($hit as element(tei:TEI), $match as map(*)) as map(*) {
-    let $doc := ($hit/tei:text//tei:div)[1]
+    let $doc := $hit/tei:text/tei:body/tei:div
     let $docId := $doc/@xml:id
     let $volId := $hit/@xml:id
     (: the division subtype is a teiHeader bibl in this data model, not an
@@ -813,7 +813,7 @@ declare %private function srch:render-hit($hit as element(), $match as map(*)) a
                 return $card("Travels: " || string-join($hit/trip[1]/name, ", "), (srch:meta-row("Matching Trips", $count), srch:keyword-row(srch:field-snippets($highlighted))))
             case element(tei:TEI) return
                 (: FRUS: the hit is the division file, its title the division's :)
-                map:merge((map { "title": srch:frus-title(($hit/tei:text//tei:div)[1]), "href": srch:frus-href(($hit/tei:text//tei:div)[1], $href) }, srch:frus-card($hit, $match)))
+                map:merge((map { "title": srch:frus-title($hit/tei:text/tei:body/tei:div), "href": srch:frus-href($hit/tei:text/tei:body/tei:div, $href) }, srch:frus-card($hit, $match)))
             case element(tei:div) return
                 if (ft:field($hit, "hsg-publication") = "frus" or starts-with(base-uri($hit), $srch:FRUS_COL)) then
                     map:merge((map { "title": srch:frus-title($hit), "href": srch:frus-href($hit, $href) }, srch:frus-card(root($hit)/tei:TEI, $match)))
