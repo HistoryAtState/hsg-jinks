@@ -20,10 +20,16 @@
 //   "1941", a month and year "1941-12", a full date "1941-12-07"; an hour
 //   (with optional minute) gives a 24-hour "HH:MM".
 //
-// Match options: "Match word forms" doesn't combine with "Match case" or
-// "Match punctuation" (stemming lower-cases and drops punctuation), so it is
+// Match options: "Word forms" doesn't combine with "Exact case" or
+// "Exact punctuation" (stemming lower-cases and drops punctuation), so it is
 // disabled, and so not submitted, while either is ticked. Its own tick stays
 // and comes back with it. The server applies the same rule.
+//
+// Search method (OP#1630): the Keywords radio, the default, would submit
+// mode=keyword; it is dropped from the submission, so a keyword search has
+// no mode parameter, as before the method had radios. The summary of the
+// "Search options" disclosure follows the boxes as they change, worded as
+// srch:options-state words it on the server.
 //
 // Loaded as a classic script at the end of <body> (base10's script.custom),
 // so the block keeps its bindings out of the global scope shared by all
@@ -132,12 +138,38 @@
         }
     };
 
+    const optionsState = () => {
+        const state = document.querySelector("[data-hsg-search-state]");
+        if (!state) {
+            return;
+        }
+        const ticked = (name) => document.querySelector(`input[type="checkbox"][name="${name}"]`)?.checked;
+        const on = [
+            ticked("stem") && !ticked("case") && !ticked("punct") ? "Word forms" : null,
+            ticked("case") ? "Exact case" : null,
+            ticked("punct") ? "Exact punctuation" : null,
+        ].filter(Boolean).map((label, i) => (i === 0 ? label : label.toLowerCase()));
+        const hybrid = document.querySelector('input[type="radio"][name="mode"][value="hybrid"]')?.checked;
+        state.textContent = (hybrid ? "Keywords and meaning" : "Keywords")
+            + (on.length ? ` \u00b7 ${on.join(", ")} on` : "");
+    };
+
     document.addEventListener("change", ({ target }) => {
         if (target.matches('input[type="checkbox"][name="within"], input[data-hsg-entire-site]')) {
             keepExclusive(target);
             toggleDocumentsOnly();
         } else if (target.matches('input[type="checkbox"][name="case"], input[type="checkbox"][name="punct"]')) {
             toggleWordForms();
+        }
+        if (target.matches('input[name="mode"], input[type="checkbox"][name="stem"], input[type="checkbox"][name="case"], input[type="checkbox"][name="punct"]')) {
+            optionsState();
+        }
+    });
+
+    // Keywords is the default: no mode parameter for it.
+    document.addEventListener("formdata", ({ formData }) => {
+        if (formData.get("mode") === "keyword") {
+            formData.delete("mode");
         }
     });
     toggleWordForms();
