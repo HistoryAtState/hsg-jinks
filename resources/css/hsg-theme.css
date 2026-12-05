@@ -170,10 +170,14 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 
 /* In-page anchor targets (footnotes, their backlinks) land below the pinned
    part of the page header with a margin, and keep one above the bottom
-   edge. */
-html {
-    scroll-padding-top: calc(var(--hsg-page-header-height) - var(--hsg-banner-height) + var(--uswds-space-3));
-    scroll-padding-bottom: var(--uswds-space-3);
+   edge; so does an element brought into view by keyboard focus. This is a
+   scroll margin on the elements, not a scroll padding on the page: the
+   browser keeps a text field's caret clear of the page's scroll padding,
+   and the header's own search box, pinned inside that padding, made every
+   keystroke scroll the page up toward it (OP#1628). */
+:is(:target, [id], a, button, input, select, textarea, summary, [tabindex]):not(.page-header *) {
+    scroll-margin-top: calc(var(--hsg-page-header-height) - var(--hsg-banner-height) + var(--uswds-space-3));
+    scroll-margin-bottom: var(--uswds-space-3);
 }
 
 /* Glide to in-page anchors instead of jumping, unless the visitor asked for
