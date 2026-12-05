@@ -580,6 +580,12 @@ declare %private function hsg:volumes-in-administration($admin-id as xs:string) 
  : Cleveland terms stay separate, matching the slugs the volume headers use.
  :)
 declare function hsg:administration-cards($context as map(*)) {
+    let $cards := hsg:administration-cards-oldest-first($context)
+    return if (hsg:administrations-newest-first($context)) then reverse($cards) else $cards
+};
+
+(: One card per presidency, so Nixon and Ford, one category, swap too. :)
+declare %private function hsg:administration-cards-oldest-first($context as map(*)) as element(li)* {
     for $category in hsg:administrations()/tei:category
     for $presidency in $category/tei:catDesc[tei:ptr[@type = 'portrait']]
     let $name := normalize-space($presidency/tei:term)
@@ -605,6 +611,32 @@ declare function hsg:administration-cards($context as map(*)) {
                 </div>
             </div>
         </li>
+};
+
+(:~
+ : Whether the landing page lists the administrations newest first
+ : (?sort-by=newest, OP#1626); oldest first by default, as the
+ : reference site lists them.
+ :)
+declare function hsg:administrations-newest-first($context as map(*)) as xs:boolean {
+    $context?request?parameters?sort-by = 'newest'
+};
+
+(:~
+ : The current order of the administration cards and the link that
+ : switches it, after "browse volume titles by administration": "(oldest
+ : first). (Sort by newest first)", or the reverse.
+ :)
+declare function hsg:administrations-sort-link($context as map(*)) as node()* {
+    let $newest := hsg:administrations-newest-first($context)
+    return (
+        text { "(" || (if ($newest) then "newest" else "oldest") || " first). (" },
+        if ($newest) then
+            <a href="?sort-by=oldest" class="hsg-admin-sort">Sort by oldest first</a>
+        else
+            <a href="?sort-by=newest" class="hsg-admin-sort">Sort by newest first</a>,
+        text { ")" }
+    )
 };
 
 (:~

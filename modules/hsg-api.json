@@ -26,6 +26,21 @@
                 "tags": [
                     "hsg"
                 ],
+                "parameters": [
+                    {
+                        "name": "sort-by",
+                        "in": "query",
+                        "description": "The order of the administrations: oldest first (the default) or newest first",
+                        "schema": {
+                            "type": "string",
+                            "default": "oldest",
+                            "enum": [
+                                "oldest",
+                                "newest"
+                            ]
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "HTML of the page",
