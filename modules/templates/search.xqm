@@ -805,55 +805,117 @@ declare function srch:pagination($context as map(*)) as element(nav)? {
                 </nav>
 };
 
-(:~ The search mode, one checkbox (OP#1473): ticked submits mode=hybrid,
- : unticked submits no mode, the keyword default. Keeps the choice across
- : landing and results. :)
-declare function srch:mode-toggle($context as map(*)) as element(div) {
-    let $hybrid := normalize-space(page:parameter($context, "mode", "keyword")) eq "hybrid"
-    return
-        <div class="usa-checkbox hsg-search-mode">
-            <input class="usa-checkbox__input" id="mode-hybrid" type="checkbox" name="mode" value="hybrid" form="hsg-search">
-            { if ($hybrid) then attribute checked { "checked" } else () }
-            </input>
-            <label class="usa-checkbox__label" for="mode-hybrid">Use the new hybrid mode with semantic search</label>
-        </div>
-};
-
-(:~ The match options, one checkbox each, ticked submits name=yes:
- : word forms (stem), case and punctuation. All unticked, the default,
- : matches words regardless of case and punctuation, exactly as written
- : otherwise. Word forms give way to either sensitivity (srch:read-params). :)
-declare function srch:match-options($context as map(*)) as element(div)+ {
-    for $option in (
-        map { "name": "stem", "label": "Match word forms (negotiation also finds negotiations, negotiating)" },
-        map { "name": "case", "label": "Match case (Goa, not GOA)" },
-        map { "name": "punct", "label": "Match punctuation (S/S and F-16 as written)" }
-    )
-    let $id := "match-" || $option?name
-    return
-        <div class="usa-checkbox hsg-search-mode">
-            <input class="usa-checkbox__input" id="{$id}" type="checkbox" name="{$option?name}" value="yes" form="hsg-search">
-            { if (normalize-space(page:parameter($context, $option?name, "")) eq "yes") then attribute checked { "checked" } else () }
-            </input>
-            <label class="usa-checkbox__label" for="{$id}">{$option?label}</label>
-        </div>
-};
-
-(:~ The search options under the search field, in one disclosure: the
- : hybrid mode and the three match options. Closed by default, so the search
- : field stays uncluttered; open whenever an option is on, so a results page
- : shows what was applied. :)
+(:~
+ : The search options under the search field (OP#1630, option F of the
+ : search options redesign): a disclosure whose summary says what is on
+ : even while it is closed, and inside it two groups, how to search and
+ : how exactly to match.
+ :
+ : The method is a pair of radio buttons. Keywords, the default, submits
+ : no parameter at all: resources/scripts/search-filters.js drops its
+ : mode=keyword from the submission, as Juri's single hybrid checkbox
+ : submitted nothing when unticked, so a keyword search keeps the URL
+ : hsg-shell gave it and old bookmarks match. Without JavaScript the
+ : form sends mode=keyword, which is read as the default anyway. Keywords
+ : and meaning submits mode=hybrid.
+ :
+ : The three match options are checkboxes, each submitting name=yes when
+ : ticked; they apply in either method. Word forms broadens a search,
+ : case and punctuation narrow it, and each says so. Word forms gives way
+ : to either sensitivity (srch:read-params), as before.
+ :)
 declare function srch:search-options($context as map(*)) as element(details) {
-    let $on := ("mode", "stem", "case", "punct") ! normalize-space(page:parameter($context, ., ""))
+    let $hybrid := normalize-space(page:parameter($context, "mode", "keyword")) eq "hybrid"
+    let $ticked := ("stem", "case", "punct")[normalize-space(page:parameter($context, ., "")) eq "yes"]
+    let $results := normalize-space(page:parameter($context, "q", "")) ne ""
     return
         <details class="hsg-search-options">
-            { if ($on = ("hybrid", "yes")) then attribute open { "open" } else () }
-            <summary class="hsg-search-options__summary">Search options</summary>
-            <fieldset class="usa-fieldset hsg-search-options__group">
-                <legend class="usa-sr-only">Search options</legend>
-                { srch:mode-toggle($context), srch:match-options($context) }
-            </fieldset>
+            {
+                (: open on a results page whose search has options on, so
+                   they can be seen and changed beside the results :)
+                if ($results and ($hybrid or exists($ticked))) then attribute open { "open" } else ()
+            }
+            <summary class="hsg-search-options__summary">
+                <span class="hsg-search-options__label">Search options</span>
+                <span class="hsg-search-options__state" data-hsg-search-state="">{srch:options-state($hybrid, $ticked)}</span>
+            </summary>
+            <div class="hsg-search-options__panel">
+                <div class="hsg-search-options__groups">
+                    <fieldset class="usa-fieldset hsg-search-options__group">
+                        <legend class="hsg-search-options__legend">Search method</legend>
+                        {
+                            for $method in (
+                                map { "value": "keyword", "label": "Keywords", "description": "Finds the words you type." },
+                                map { "value": "hybrid", "label": "Keywords and meaning", "description": "Hybrid mode: also finds related wording." }
+                            )
+                            let $id := "mode-" || $method?value
+                            return
+                                <div class="usa-radio hsg-search-option">
+                                    <input class="usa-radio__input" id="{$id}" type="radio" name="mode" value="{$method?value}" form="hsg-search">
+                                    { if (($method?value eq "hybrid") eq $hybrid) then attribute checked { "checked" } else () }
+                                    </input>
+                                    <label class="usa-radio__label" for="{$id}">{$method?label}
+                                        <span class="usa-radio__label-description">{$method?description}</span>
+                                    </label>
+                                </div>
+                        }
+                    </fieldset>
+                    <fieldset class="usa-fieldset hsg-search-options__group">
+                        <legend class="hsg-search-options__legend">Matching</legend>
+                        {
+                            for $option in (
+                                map { "name": "stem", "label": "Word forms (stemming)", "effect": "broadens", "example": "negotiation also finds negotiations, negotiating" },
+                                map { "name": "case", "label": "Exact case", "effect": "narrows", "example": "Goa, not GOA" },
+                                map { "name": "punct", "label": "Exact punctuation", "effect": "narrows", "example": "S/S and F-16 as written" }
+                            )
+                            let $id := "match-" || $option?name
+                            return
+                                <div class="usa-checkbox hsg-search-option">
+                                    <input class="usa-checkbox__input" id="{$id}" type="checkbox" name="{$option?name}" value="yes" form="hsg-search">
+                                    { if ($option?name = $ticked) then attribute checked { "checked" } else () }
+                                    </input>
+                                    <label class="usa-checkbox__label" for="{$id}">{$option?label}
+                                        <span class="hsg-search-option__effect hsg-search-option__effect--{$option?effect}">{
+                                            if ($option?effect eq "broadens") then "+ Broadens" else "&#x2212; Narrows"
+                                        }</span>
+                                        <span class="usa-checkbox__label-description">{$option?example}</span>
+                                    </label>
+                                </div>
+                        }
+                    </fieldset>
+                </div>
+                <a class="hsg-search-options__reset" href="{srch:reset-options-href($context)}">Reset options</a>
+            </div>
         </details>
+};
+
+(:~
+ : What the options summary says: the method, then the match options that
+ : are on, "Keywords · Word forms on". Word forms is left out while case or
+ : punctuation is on, as the search leaves it out. The script that keeps
+ : it current as boxes change (search-filters.js) words it the same way.
+ :)
+declare %private function srch:options-state($hybrid as xs:boolean, $ticked as xs:string*) as xs:string {
+    let $on := (
+        if ($ticked = "stem" and not($ticked = ("case", "punct"))) then "Word forms" else (),
+        if ($ticked = "case") then "Exact case" else (),
+        if ($ticked = "punct") then "Exact punctuation" else ()
+    )
+    return
+        (if ($hybrid) then "Keywords and meaning" else "Keywords")
+        || (if (exists($on)) then " · " || string-join(($on[1], subsequence($on, 2) ! lower-case(.)), ", ") || " on" else "")
+};
+
+(:~ The current search with the search options taken off: the same page
+ : and parameters, minus mode, the match options and the page offset. :)
+declare %private function srch:reset-options-href($context as map(*)) as xs:string {
+    let $query := string-join(
+        for $name in request:get-parameter-names()[not(. = ("mode", "stem", "case", "punct", "start"))]
+        for $value in request:get-parameter($name, ())[normalize-space(.) ne ""]
+        return encode-for-uri($name) || "=" || encode-for-uri($value),
+        "&amp;"
+    )
+    return $context?context-path || "/search" || (if ($query ne "") then "?" || $query else "")
 };
 
 (:~ The results summary's note on the match options, after the keyword. :)

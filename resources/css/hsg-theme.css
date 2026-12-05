@@ -1850,39 +1850,115 @@ table.usa-table :is(td, th) {
     border-radius: 0 4px 4px 0;
 }
 
-/* Search mode checkbox (OP#1473), under the search field: on the page's
-   background, not USWDS's white checkbox box. The results header keeps its
-   own space above. */
-.hsg-search-mode {
-    background-color: transparent;
-    margin-top: var(--uswds-space-1);
-}
-
-/* Search options: the mode and match checkboxes in one disclosure under the
-   search field, closed unless an option is on. */
+/* Search options (OP#1630, option F): a framed disclosure under the
+   search field. Its summary says what is on, open or closed; inside, the
+   search method and the match options sit side by side where there is
+   room, stacked on a phone, with a reset link below. */
 .hsg-search-options {
-    margin-top: var(--uswds-space-1);
+    margin-top: var(--uswds-space-105);
+    border: 1px solid var(--uswds-color-base-lighter);
+    border-radius: 4px;
+    background-color: var(--uswds-color-white);
 }
 
 .hsg-search-options__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--uswds-space-05) var(--uswds-space-105);
+    padding: var(--uswds-space-105) var(--uswds-space-2);
     cursor: pointer;
-    color: var(--uswds-color-primary);
-    font-weight: 600;
-    width: fit-content;
+    font-family: var(--uswds-font-sans);
 }
 
-.hsg-search-options__summary:hover {
+.hsg-search-options[open] > .hsg-search-options__summary {
+    border-bottom: 1px solid var(--uswds-color-base-lighter);
+}
+
+.hsg-search-options__label {
+    color: var(--uswds-color-primary-darker);
+    font-weight: 700;
     text-decoration: underline;
 }
 
-.hsg-search-options__group {
-    margin-top: var(--uswds-space-1);
-    padding-left: var(--uswds-space-2);
-    border-left: 2px solid var(--uswds-color-base-lighter);
+.hsg-search-options__summary:hover .hsg-search-options__label {
+    color: var(--uswds-color-primary);
 }
 
-.hsg-search-options__group .hsg-search-mode:first-of-type {
-    margin-top: 0;
+.hsg-search-options__state {
+    color: var(--uswds-color-base-dark);
+    font-size: 0.875rem;
+}
+
+.hsg-search-options__panel {
+    padding: var(--uswds-space-2);
+}
+
+.hsg-search-options__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--uswds-space-2) var(--uswds-space-4);
+}
+
+.hsg-search-options__group {
+    flex: 1 1 14rem;
+    min-width: 0;
+    margin: 0;
+}
+
+.hsg-search-options__legend {
+    margin: 0;
+    padding: 0;
+    font-family: var(--uswds-font-sans);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--uswds-color-base-darker);
+}
+
+/* The options sit on the panel's white, not in USWDS's own white boxes. */
+.hsg-search-option {
+    background-color: transparent;
+}
+
+.hsg-search-option :is(.usa-radio__label, .usa-checkbox__label) {
+    margin-top: var(--uswds-space-1);
+    font-family: var(--uswds-font-sans);
+    font-weight: 600;
+}
+
+.hsg-search-option :is(.usa-radio__label-description, .usa-checkbox__label-description) {
+    font-weight: normal;
+    font-size: 0.875rem;
+    color: var(--uswds-color-base-dark);
+}
+
+/* The chosen method in the navy the checked boxes use. */
+.hsg-search-option .usa-radio__input:checked + .usa-radio__label::before {
+    background-color: var(--uswds-color-primary-darker);
+    box-shadow: 0 0 0 2px var(--uswds-color-primary-darker), inset 0 0 0 2px var(--uswds-color-white);
+}
+
+.hsg-search-option__effect {
+    margin-left: var(--uswds-space-05);
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.hsg-search-option__effect--broadens {
+    color: var(--uswds-color-primary-dark);
+}
+
+/* USWDS red-60v, the color of code text such as a result's Encoded Date */
+.hsg-search-option__effect--narrows {
+    color: var(--uswds-color-code, #b50909);
+}
+
+.hsg-search-options__reset {
+    display: inline-block;
+    margin-top: var(--uswds-space-2);
+    padding-top: var(--uswds-space-1);
+    font-family: var(--uswds-font-sans);
+    font-size: 0.9375rem;
 }
 
 /* Results heading and its Sort by select. */

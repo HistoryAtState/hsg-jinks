@@ -1,6 +1,8 @@
-// The search options under the search field: "Match word forms" (stem),
-// "Match case" (case) and "Match punctuation" (punct), next to hybrid mode
-// in one "Search options" disclosure. Each searches a sibling of the
+// The search options under the search field (option F, OP#1630): one
+// "Search options" disclosure whose summary says what is on, with the
+// search method (Keywords, or Keywords and meaning: hybrid) and the match
+// "Matching" options "Word forms (stemming)" (stem), "Exact case" (case) and "Exact punctuation"
+// (punct). Each searches a sibling of the
 // hsg-fulltext field that the data packages define with its own analyzer
 // chain (hsg-fulltext-stemmed, -cased, -punct, -literal).
 //
@@ -22,21 +24,57 @@ const resultCount = (query) => {
 };
 
 describe("the search options form", () => {
-    it("is a closed disclosure holding hybrid mode and the three match options", () => {
+    it("is a closed disclosure holding the method and the three match options", () => {
         cy.visit("search");
         cy.get("details.hsg-search-options").should("not.have.attr", "open");
-        cy.get(".hsg-search-options summary").should("have.text", "Search options");
+        cy.get(".hsg-search-options__label").should("have.text", "Search options");
+        cy.get(".hsg-search-options__state").should("have.text", "Keywords");
+        cy.get(".hsg-search-options legend").then(($l) => [...$l].map((l) => l.textContent.trim()))
+            .should("deep.equal", ["Search method", "Matching"]);
+        cy.get(".hsg-search-options input[type='radio']")
+            .then(($r) => [...$r].map((r) => `${r.name}=${r.value}`))
+            .should("deep.equal", ["mode=keyword", "mode=hybrid"]);
         cy.get(".hsg-search-options input[type='checkbox']")
             .then(($boxes) => [...$boxes].map((box) => box.name))
-            .should("deep.equal", ["mode", "stem", "case", "punct"]);
+            .should("deep.equal", ["stem", "case", "punct"]);
         cy.get(".hsg-search-options input[type='checkbox']:checked").should("not.exist");
+        cy.get("label[for='match-stem'] .hsg-search-option__effect").should("have.text", "+ Broadens");
+        cy.get("label[for='match-case'] .hsg-search-option__effect").should("have.text", "\u2212 Narrows")
+            .and("have.css", "color", "rgb(181, 9, 9)");
+        cy.get("label[for='match-stem']").should("contain.text", "Word forms (stemming)");
     });
 
-    it("opens by itself when an option is on, with the option ticked", () => {
-        cy.visit("search?q=salt&within=documents&case=yes");
+    it("stays closed on a results page with no options on", () => {
+        cy.visit("search?q=salt&within=documents");
+        cy.get("details.hsg-search-options").should("not.have.attr", "open");
+    });
+
+    it("opens on a results page with options on, says what is on, and ticks it inside", () => {
+        cy.visit("search?q=salt&within=documents&case=yes&mode=hybrid");
         cy.get("details.hsg-search-options").should("have.attr", "open");
+        cy.get(".hsg-search-options__state").should("be.visible").and("have.text", "Keywords and meaning \u00b7 Exact case on");
+        cy.get("#mode-hybrid").should("be.checked");
         cy.get("#match-case").should("be.checked");
         cy.get("#match-stem, #match-punct").should("not.be.checked");
+    });
+
+    it("keeps the summary current as options change", () => {
+        cy.visit("search?q=salt");
+        cy.get(".hsg-search-options summary").click();
+        cy.get("label[for='match-stem']").click();
+        cy.get(".hsg-search-options__state").should("have.text", "Keywords \u00b7 Word forms on");
+        cy.get("label[for='match-punct']").click();
+        cy.get(".hsg-search-options__state").should("have.text", "Keywords \u00b7 Exact punctuation on");
+        cy.get("label[for='mode-hybrid']").click();
+        cy.get(".hsg-search-options__state").should("have.text", "Keywords and meaning \u00b7 Exact punctuation on");
+    });
+
+    it("resets the options, keeping the search", () => {
+        cy.visit("search?q=salt&within=documents&case=yes&mode=hybrid");
+        cy.contains(".hsg-search-options a", "Reset options").click();
+        cy.location("search").should("eq", "?q=salt&within=documents");
+        cy.get("#mode-keyword").should("be.checked");
+        cy.get(".hsg-search-options input[type='checkbox']:checked").should("not.exist");
     });
 
     it("submits a ticked option as name=yes", () => {

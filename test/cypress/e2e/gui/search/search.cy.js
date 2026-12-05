@@ -616,27 +616,28 @@ describe("search landing page layout and shared sidebar (OP#1436)", () => {
 // Hybrid mode: Lucene + eXist vector KNN (FRUS pilot). Default remains
 // keyword; mode=hybrid is opt-in.
 describe("hybrid search mode (semantic MVP)", () => {
-    it("landing form offers hybrid mode as one checkbox, unticked by default (OP#1473)", () => {
+    it("landing form offers the method as two radios, Keywords by default (OP#1473, OP#1630)", () => {
         cy.visit("search");
-        cy.get("#mode-hybrid").should("have.attr", "type", "checkbox").and("not.be.checked");
-        cy.get("label[for='mode-hybrid']").should("have.text", "Use the new hybrid mode with semantic search");
-        cy.get("input[name='mode']").should("have.length", 1);
+        cy.get("#mode-keyword").should("have.attr", "type", "radio").and("be.checked");
+        cy.get("#mode-hybrid").should("have.attr", "type", "radio").and("not.be.checked");
+        cy.get("label[for='mode-hybrid']").should("contain.text", "Keywords and meaning");
+        cy.get("input[name='mode']").should("have.length", 2);
     });
 
-    it("ticking the checkbox searches in hybrid mode, unticking goes back to keyword", () => {
+    it("choosing Keywords and meaning searches in hybrid mode; Keywords submits no mode", () => {
         cy.visit("search?q=Kissinger&within=documents");
-        // The checkbox sits in the closed "Search options" disclosure, which
-        // opens by itself only once an option is on.
+        // The radios sit in the closed "Search options" disclosure.
         cy.get(".hsg-search-options summary").click();
-        // USWDS draws the box on the label and hides the input itself.
+        // USWDS draws the button on the label and hides the input itself.
         cy.get("label[for='mode-hybrid']").click();
         cy.get("#hsg-search button[type='submit']").click();
         cy.location("search").should("include", "mode=hybrid");
         cy.get("#mode-hybrid").should("be.checked");
-        cy.get("label[for='mode-hybrid']").click();
+        // open by itself now that hybrid mode is on
+        cy.get("label[for='mode-keyword']").click();
         cy.get("#hsg-search button[type='submit']").click();
         cy.location("search").should("not.include", "mode=");
-        cy.get("#mode-hybrid").should("not.be.checked");
+        cy.get("#mode-keyword").should("be.checked");
     });
 
     it("mode=hybrid with FRUS scope returns results and keeps hybrid selected", () => {
@@ -652,6 +653,7 @@ describe("hybrid search mode (semantic MVP)", () => {
             .its("status").should("eq", 200);
         cy.visit("search?q=Kissinger&within=documents&mode=not-a-mode");
         cy.get("#mode-hybrid").should("not.be.checked");
+        cy.get("#mode-keyword").should("be.checked");
         cy.get(".usa-collection__item").should("have.length.at.least", 1);
     });
 
