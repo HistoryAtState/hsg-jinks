@@ -78,18 +78,32 @@ describe("cross-references into nested attachments", () => {
     // A ref to an id inside an attachment resolves to the document whose
     // page renders it, through nested attachments. No local document has
     // such a ref, so this calls global:frus-ref-uri over eXist's REST
-    // interface, which takes the admin login of a dev instance.
+    // interface, which takes the admin login of a dev instance. Where that
+    // login doesn't work (a server with an admin password, or with REST
+    // queries turned off), these tests are skipped rather than failed.
+    const restQuery = (query, options = {}) =>
+        cy.request({
+            url: new URL("/exist/rest/db", Cypress.config("baseUrl")).href,
+            qs: { _query: query, _wrap: "no" },
+            auth: { user: "admin", pass: "" },
+            ...options,
+        });
+
+    beforeEach(function () {
+        restQuery("1", { failOnStatusCode: false }).then((response) => {
+            if (response.status !== 200) {
+                this.skip();
+            }
+        });
+    });
+
     const refUri = (volume, target) => {
         const query = `
             import module namespace global="http://e-editiones.org/tei-publisher/odd-global" at "xmldb:exist:///db/apps/hsg-jinks/modules/odd-global.xqm";
             declare namespace tei="http://www.tei-c.org/ns/1.0";
             let $root := collection("/db/apps/frus-tei/data/${volume}")/tei:TEI[.//tei:bibl[@type = "frus-division-type"] = "document"][1]
             return global:frus-ref-uri(map { "root": $root, "context-path": "" }, <tei:ref target="${target}"/>)`;
-        return cy.request({
-            url: new URL("/exist/rest/db", Cypress.config("baseUrl")).href,
-            qs: { _query: query, _wrap: "no" },
-            auth: { user: "admin", pass: "" },
-        }).its("body").then((body) => String(body).trim());
+        return restQuery(query).its("body").then((body) => String(body).trim());
     };
 
     it("resolves an attachment of an attachment to the outermost document", () => {
