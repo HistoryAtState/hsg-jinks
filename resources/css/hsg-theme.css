@@ -795,6 +795,12 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     margin-left: var(--uswds-space-3);
 }
 
+/* An entry's page link (OP#1636) would inherit the hanging indent, which
+   moves its text a step left of its own floated box and over the entry. */
+.usa-prose ul.index > li > .hsg-facs-link {
+    text-indent: 0;
+}
+
 /* Division listing pages (chapters, compilations, subchapters; OP#1479,
    Figma node 4290-19956): the volume title as an overline, the division
    title and notes, pagination above and below, and one white card per
