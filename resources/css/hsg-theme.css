@@ -1191,6 +1191,15 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     list-style: none;
 }
 
+/* A FRUS list with no list type or rendition of its own (Sources, most
+   lists in documents) is a plain column of entries, as hsg-shell sets it:
+   no bullets. A bullet would have to come from the TEI, not from the
+   page's default list style; the content-list bullets of OP#1550 are for
+   the app's own pages (OP#1632). */
+.hsg-frus__prose ul.tei-list {
+    list-style: none;
+}
+
 /* Top-level lists in a FRUS document sit flush with the text column; only
    nested lists indent. */
 .hsg-frus__prose :is(ul, ol):not(:is(ul, ol) *) {
