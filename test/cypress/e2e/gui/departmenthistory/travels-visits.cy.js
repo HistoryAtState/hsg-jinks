@@ -127,3 +127,20 @@ describe("URL retention and error handling (#1150 acceptance criteria)", () => {
 // that ticket's own person-page redirect test) -- not re-tested here, since
 // no secretary in the current data has both a POCOM old-id and a travel file
 // to exercise the /travels/secretary/{oldId} path specifically.
+
+describe("travels listing headings (OP#1617)", () => {
+    // A listing says whose travels, as the visits listing says "Visits by
+    // Foreign Leaders of France": a destination's "Travels of the President
+    // to France", a person's "Travels of President Richard M. Nixon"; title
+    // and breadcrumb keep the bare name.
+    [
+        ["departmenthistory/travels/president/france", "Travels of the President to France", "France - Travels of the President"],
+        ["departmenthistory/travels/secretary/france", "Travels of the Secretary of State to France", "France - Travels of the Secretary"],
+        ["departmenthistory/travels/president/nixon-richard-m", "Travels of President Richard M. Nixon", "Richard M. Nixon - Travels of the President"],
+        ["departmenthistory/travels/secretary/kerry-john-forbes", "Travels of Secretary John Forbes Kerry", "John Forbes Kerry - Travels of the Secretary"],
+    ].forEach(([url, h1, title]) => it(url, () => {
+        cy.visit(url);
+        cy.get("main h1").should("have.text", h1);
+        cy.title().should("match", new RegExp(`^${title} - `));
+    }));
+});

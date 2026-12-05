@@ -37,7 +37,7 @@
     [% endtemplate %]
 
     <div class="usa-prose">
-        <h1>[[ dh:travels-listing-title($context?request?parameters?role, $context?request?parameters?personOrCountryId) ]]</h1>
+        <h1>[[ dh:travels-listing-heading($context?request?parameters?role, $context?request?parameters?personOrCountryId) ]]</h1>
         [% if dh:travels-show-president-hiatus($context?request?parameters?role, $context?request?parameters?personOrCountryId) %]
         [% include "templates/pages/departmenthistory/president-travels-hiatus.html" %]
         [% endif %]

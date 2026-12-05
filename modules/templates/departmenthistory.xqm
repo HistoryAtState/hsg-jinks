@@ -1725,6 +1725,24 @@ declare function dh:travels-listing-title($role as xs:string, $id as xs:string) 
 };
 
 (:~
+ : The page's h1. A country's listing names the travels and the place,
+ : "Travels of the President to France", as the visits listing heads its
+ : own "Visits by Foreign Leaders of France" (OP#1617); a person's
+ : listing names whose travels they are, "Travels of President Harry S.
+ : Truman", "Travels of Secretary John Forbes Kerry". The <title> and
+ : breadcrumb keep the bare name (dh:travels-listing-title), as the visits
+ : pages do.
+ :)
+declare function dh:travels-listing-heading($role as xs:string, $id as xs:string) as xs:string {
+    if (dh:travels-is-person($role, $id)) then
+        (if ($role = 'president') then "Travels of President " else "Travels of Secretary ")
+        || dh:travels-listing-title($role, $id)
+    else
+        (if ($role = 'president') then "Travels of the President to " else "Travels of the Secretary of State to ")
+        || dh:travels-listing-title($role, $id)
+};
+
+(:~
  : The hiatus notice is only meaningful for president (#1142's ticket
  : text; the secretary hiatus notice is a static line on the index page,
  : not a per-listing one), so any secretary listing gets false. On the
