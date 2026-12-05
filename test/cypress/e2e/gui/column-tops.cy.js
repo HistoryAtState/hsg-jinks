@@ -49,3 +49,25 @@ describe("column tops", () => {
         });
     });
 });
+
+// The title of a FRUS division is what the eye lines up with the sidebar
+// tops, and a [Page N] link floated before it is not: the h1 itself
+// starts at the top of the column (OP#1623).
+describe("FRUS titles at the column top", () => {
+    [
+        "/historicaldocuments/frus1981-88v05/d1",
+        "/historicaldocuments/frus1981-88v05/ch1",
+        "/historicaldocuments/frus1981-88v05/persons",
+        "/historicaldocuments/frus1981-88v05/terms",
+        "/historicaldocuments/frus1977-80v27/d1",
+    ].forEach((path) => it(path, () => {
+        cy.viewport(1440, 900);
+        cy.visit(path);
+        cy.get(".sticky-layout > main h1").first().should("be.visible").then(($h1) => {
+            const top = $h1[0].closest("main").getBoundingClientRect().top;
+            const sidebar = $h1[0].ownerDocument.querySelector(".sticky-layout > aside.before > :not([hidden])");
+            expect($h1[0].getBoundingClientRect().top - top, "h1 below the main column top").to.be.within(-1, 1);
+            expect(sidebar.getBoundingClientRect().top - top, "left sidebar below the main column top").to.be.within(-1, 1);
+        });
+    }));
+});
