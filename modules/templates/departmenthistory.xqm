@@ -134,6 +134,16 @@ declare function dh:monograph-prev-next($doc as document-node(), $current as xs:
  : [chapter title, if $division is one of its subchapters] > current
  : division title.
  :)
+(:~
+ : The section a monograph's breadcrumb starts from: More Resources for
+ : the Short History, which the menu and sidebar file there (OP#1605),
+ : though its address stays under /departmenthistory (OP#1635);
+ : Department History for the others (Buildings).
+ :)
+declare %private function dh:monograph-section($route as xs:string) as xs:string {
+    if ($route = 'short-history') then 'more-resources' else 'departmenthistory'
+};
+
 declare function dh:monograph-trail($doc as document-node(), $route as xs:string, $division as element(tei:div)) as map(*)+ {
     let $parent-division := $division/parent::tei:div[@xml:id]
     let $trail := (
@@ -143,12 +153,12 @@ declare function dh:monograph-trail($doc as document-node(), $route as xs:string
         else (),
         map { "label": normalize-space($division/tei:head[1]) }
     )
-    return hsg:section-trail("departmenthistory", $trail)
+    return hsg:section-trail(dh:monograph-section($route), $trail)
 };
 
 declare function dh:monograph-toc-trail($context as map(*), $publication as xs:string) as map(*)+ {
     let $doc := dh:monograph-doc($publication)
-    return hsg:section-trail("departmenthistory", (map { "label": dh:monograph-short-title($doc), "href": "/departmenthistory/" || $publication }))
+    return hsg:section-trail(dh:monograph-section($publication), (map { "label": dh:monograph-short-title($doc), "href": "/departmenthistory/" || $publication }))
 };
 
 (:~

@@ -84,9 +84,10 @@ describe("WWI and Marine Corps: static pamphlet pages with PDF downloads", () =>
 
 describe("breadcrumbs lead back to the section landing", () => {
     it("Short History chapter breadcrumb links back through the section", () => {
+        // the Short History is filed under More Resources (OP#1605, OP#1635)
         cy.visit("departmenthistory/short-history/foundations");
-        cy.get("nav[aria-label='breadcrumb']").first().contains("a", "Department History").click();
-        cy.location("pathname").should("match", /departmenthistory$/);
+        cy.get("nav[aria-label='breadcrumb']").first().contains("a", "More Resources").click();
+        cy.location("pathname").should("match", /more-resources$/);
     });
 });
 
