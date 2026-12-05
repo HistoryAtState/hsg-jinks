@@ -1937,6 +1937,8 @@ declare function hsg:content-title($context as map(*), $page as xs:string) as xs
  :)
 declare variable $hsg:SECTION-EXTRAS := map {
     "historicaldocuments": (
+        (: Left the menu in OP#1612; kept in the section list. :)
+        map { "id": "quarterly-releases", "url": "historicaldocuments/quarterly-releases" },
         map { "id": "pre-1861", "url": "historicaldocuments/pre-1861" },
         map { "id": "other-electronic-resources", "url": "historicaldocuments/other-electronic-resources" },
         map { "id": "vietnam-guide", "url": "historicaldocuments/guide-to-sources-on-vietnam-1969-1975" },

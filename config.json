@@ -167,8 +167,7 @@
         { "id" : "about-frus", "url" : "historicaldocuments/about-frus" },
         { "id" : "status-of-the-series", "url" : "historicaldocuments/status-of-the-series" },
         { "id" : "frus-history", "url" : "historicaldocuments/frus-history" },
-        { "id" : "ebooks", "url" : "historicaldocuments/ebooks" },
-        { "id" : "quarterly-releases", "url" : "historicaldocuments/quarterly-releases" }
+        { "id" : "ebooks", "url" : "historicaldocuments/ebooks" }
       ] },
       { "id" : "departmenthistory", "subitems" : [
         { "id" : "dh-overview", "url" : "departmenthistory" },

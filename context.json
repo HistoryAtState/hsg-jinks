@@ -111,10 +111,6 @@
                     {
                         "url" : "historicaldocuments/ebooks",
                         "id" : "ebooks"
-                    },
-                    {
-                        "url" : "historicaldocuments/quarterly-releases",
-                        "id" : "quarterly-releases"
                     }
                 ],
                 "id" : "historicaldocuments"
