@@ -117,3 +117,23 @@ describe("the Explore panel", () => {
         cy.get(".hsg-frus__administrations").should("not.exist");
     });
 });
+
+// The landing page lists the administrations oldest first, and a link
+// switches the order (OP#1626), like FRUS History's document list.
+describe("administrations order on /historicaldocuments", () => {
+    const names = () => cy.get("main .hsg-admin-card .usa-card__heading a")
+        .then(($a) => [...$a].map((a) => a.textContent.trim()));
+
+    it("lists oldest first and links to newest first", () => {
+        cy.visit("historicaldocuments");
+        names().then((oldest) => {
+            expect(oldest[0]).to.eq("Abraham Lincoln");
+            cy.contains("main p", "by administration (oldest first). (Sort by newest first)");
+            cy.contains("main p a", "Sort by newest first").click();
+            cy.location("search").should("eq", "?sort-by=newest");
+            names().should("deep.eq", [...oldest].reverse());
+        });
+        cy.contains("main p", "by administration (newest first). (Sort by oldest first)");
+        cy.contains("main p a", "Sort by oldest first").should("have.attr", "href", "?sort-by=oldest");
+    });
+});
