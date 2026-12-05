@@ -29,7 +29,7 @@ describe("countries landing", () => {
 describe("archives index headings", () => {
     [
         ["countries/archives", "World Wide Diplomatic Archives Index"],
-        ["countries/archives/all", "All Countries"],
+        ["countries/archives/all", "Archives by Country"],
         ["countries/archives/afghanistan", "World Wide Diplomatic Archives Index: Afghanistan"],
         ["countries/archives/bahamas", "World Wide Diplomatic Archives Index: Bahamas"],
         ["countries/archives/zimbabwe", "World Wide Diplomatic Archives Index: Zimbabwe"],

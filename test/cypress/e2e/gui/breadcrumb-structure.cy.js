@@ -26,7 +26,7 @@ const PAGES = [
     { path: "about/faq/what-is-frus" },
     { path: "conferences/2010-southeast-asia/photos" },
     { path: "countries", current: "Countries" },
-    { path: "countries/archives/all", current: "All Archives" },
+    { path: "countries/archives/all", current: "Archives by Country" },
     { path: "countries/argentina" },
     { path: "departmenthistory/people/madison-james", current: "James Madison" },
     { path: "departmenthistory/short-history/foundations" },
