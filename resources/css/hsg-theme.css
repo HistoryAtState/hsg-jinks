@@ -2396,11 +2396,15 @@ main {
    thing in each sits at the top of its column. Without this a FRUS
    document's h1 and a volume landing's administration tags started 24px
    low (their own top margins), sidebar headings about 20px low, and the
-   in-page navigation 16px low (its top padding). */
+   in-page navigation 16px low (its top padding). A division whose text
+   opens with a page break has the floated [Page N] link before its h1,
+   which kept the h1's margin, so a document's or the Persons list's
+   title still sat 24px low (OP#1623). */
 .sticky-layout > :is(main, aside) > :first-child,
 .sticky-layout > :is(main, aside) > :first-child > :first-child,
 .sticky-layout > :is(main, aside) > :first-child > :first-child > :first-child,
-.hsg-frus__prose h1.tei-head:first-child {
+.hsg-frus__prose h1.tei-head:first-child,
+.hsg-frus__prose .tei-pb:first-child + h1.tei-head {
     margin-top: 0;
 }
 
