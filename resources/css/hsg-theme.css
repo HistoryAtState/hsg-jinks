@@ -2825,3 +2825,11 @@ main :is(.usa-paragraph, .usa-collection__item) {
 .usa-collection .usa-collection .usa-collection__item--current .usa-collection__heading {
     font-weight: bold;
 }
+
+/* A notice's posted and updated dates: right-aligned and italic, as
+   production sets them, in every Note to Readers (OP#1620). */
+.usa-alert__text.hsg-notice__date {
+    text-align: right;
+    font-style: italic;
+    font-weight: normal;
+}
