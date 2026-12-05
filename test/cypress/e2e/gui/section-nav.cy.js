@@ -12,6 +12,7 @@ const cases = [
     // [path, section label, current entry, contents label above it or null]
     ["/historicaldocuments", "Historical Documents", "Foreign Relations of the United States", null],
     ["/historicaldocuments/status-of-the-series", "Historical Documents", "Status of the Foreign Relations Series", null],
+    ["/historicaldocuments/quarterly-releases/2018-q4", "Historical Documents", "Quarterly Releases", null],
     ["/historicaldocuments/pre-1861", "Historical Documents", "Pre-1861 U.S. foreign relations materials", null],
     ["/historicaldocuments/frus1977-80v27/d1", "Historical Documents", "Foreign Relations of the United States", "Contents"],
     ["/departmenthistory", "Department History", "Overview", null],

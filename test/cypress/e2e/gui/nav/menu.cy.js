@@ -24,8 +24,9 @@ const CATEGORIES = [
             ["About the Foreign Relations Series", "historicaldocuments/about-frus"],
             ["Status of the Foreign Relations Series", "historicaldocuments/status-of-the-series"],
             ["History of the Foreign Relations Series", "historicaldocuments/frus-history"],
+            // Quarterly Releases left the menu (OP#1612); the section
+            // list still has it (section-nav.cy.js).
             ["Ebooks Initiative", "historicaldocuments/ebooks"],
-            ["Quarterly Releases", "historicaldocuments/quarterly-releases"],
         ],
     },
     {
@@ -130,7 +131,6 @@ describe("primary navigation menu", { testIsolation: false }, () => {
                 ["Foreign Relations"],
                 ["Foreign Relations"],
                 ["Foreign Relations"],
-                [],
                 [],
             ]);
         });
