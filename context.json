@@ -122,12 +122,18 @@
                         "id" : "dh-overview"
                     },
                     {
+                        "url" : "departmenthistory/people",
+                        "id" : "dh-people"
+                    },
+                    {
                         "url" : "departmenthistory/people/secretaries",
-                        "id" : "secretaries"
+                        "id" : "secretaries",
+                        "parent" : "dh-people"
                     },
                     {
                         "url" : "departmenthistory/people/principals-chiefs",
-                        "id" : "principals-chiefs"
+                        "id" : "principals-chiefs",
+                        "parent" : "dh-people"
                     },
                     {
                         "url" : "departmenthistory/travels/secretary",

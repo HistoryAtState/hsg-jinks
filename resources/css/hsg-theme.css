@@ -2955,3 +2955,11 @@ main .tags-drilldown .usa-sidenav a:not(.usa-button):not(.uswds-button):not(.usa
     font-style: italic;
     font-weight: normal;
 }
+
+/* A menu entry listed under another (config "parent": Department History's
+   People holds the Secretaries' biographies and POCOM). USWDS menus don't
+   nest, so the child is indented under its parent in the dropdown; the
+   sidebar nests it in a usa-sidenav__sublist (hsg:section-nav). */
+.hsg-nav__submenu-item--child > a {
+    padding-left: var(--uswds-space-4);
+}
