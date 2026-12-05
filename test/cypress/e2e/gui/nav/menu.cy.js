@@ -59,11 +59,10 @@ const CATEGORIES = [
         items: [
             ["Overview", "more-resources"],
             ["Browse Resources by Subject Tag", "tags"],
+            // Contact Us and Frequently Asked Questions are in About Us alone (OP#1613).
             ["Conferences", "conferences"],
-            ["Contact Us", "about/contact-us"],
             ["Developer Resources & APIs", "developer"],
             ["Educational Resources", "education"],
-            ["Frequently Asked Questions", "about/faq"],
             ["Key Milestones", "milestones"],
             ["Open Government Initiative", "open"],
             ["A Short History of the Department", "departmenthistory/short-history"],
