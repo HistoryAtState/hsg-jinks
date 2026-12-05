@@ -43,9 +43,16 @@ describe("Department History wording", () => {
         cy.title().should("eq", `Afghanistan - Chiefs of Mission - People - Department History - ${SITE}`);
     });
 
-    it("a country's chiefs of mission: section heading, full dates, country alone in the breadcrumb", () => {
+    it("a country's chiefs of mission: one heading, full dates, country alone in the breadcrumb", () => {
         cy.visit("departmenthistory/people/chiefsofmission/afghanistan");
-        cy.get("main h2").should("contain.text", "Chiefs of Mission");
+        // The h1 names the list; no "Chiefs of Mission" h2 repeats it
+        // (OP#1615). "Other Nominees" still heads its own list.
+        cy.get("main h1").should("have.text", "Chiefs of Mission for Afghanistan");
+        cy.get("main h2").then(($h2) => {
+            const texts = [...$h2].map((h) => h.textContent.trim());
+            expect(texts).not.to.include("Chiefs of Mission");
+            expect(texts).to.include("Other Nominees");
+        });
         lastCrumb().should(($li) => expect(text($li)).to.eq("Afghanistan"));
         cy.get('main a[href$="/departmenthistory/people/hornibrook-william-harrison"]')
             .closest(".usa-collection__item")
