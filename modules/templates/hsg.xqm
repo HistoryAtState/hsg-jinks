@@ -79,7 +79,7 @@ declare variable $hsg:SECTION-CRUMBS := map {
     "countries": map { "i18n": "breadcrumb.countries", "label": "Countries" },
     "departmenthistory": map { "i18n": "breadcrumb.departmenthistory", "label": "Department History" },
     "developer": map { "i18n": "breadcrumb.developer", "label": "Developer" },
-    "education": map { "label": "Education" },
+    "education": map { "label": "Educational Resources" },
     "historicaldocuments": map { "i18n": "breadcrumb.historicaldocuments", "label": "Historical Documents" },
     "milestones": map { "i18n": "milestones.title", "label": "Milestones" },
     "more-resources": map { "i18n": "menu.resources", "label": "More Resources" },

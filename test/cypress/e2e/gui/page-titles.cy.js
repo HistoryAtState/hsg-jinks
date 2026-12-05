@@ -42,7 +42,7 @@ describe("page <title> (OP#1333, reference parity)", () => {
         ["departmenthistory/people/by-name/a", `A - Principals and Chiefs Alphabetical Listing - People - Department History - ${SITE}`],
         ["departmenthistory/short-history/foundations", `Foundations of Foreign Affairs, 1775-1823 - Short History - Department History - ${SITE}`],
         ["departmenthistory/visits/1985", `1985 - Visits by Foreign Leaders - Department History - ${SITE}`],
-        ["education", `Education Resources - ${SITE}`],
+        ["education", `Educational Resources - ${SITE}`],
         ["conferences/2007-detente", `Détente Conference - Conferences - ${SITE}`],
     ].forEach(([path, expected]) => {
         it(`/${path} is titled "${expected}"`, () => {

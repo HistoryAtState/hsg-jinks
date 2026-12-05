@@ -17,7 +17,7 @@
     }
     ---
     [% template! title %]
-    <title>Education Resources - Office of the Historian</title>
+    <title>Educational Resources - Office of the Historian</title>
     [% endtemplate %]
 
     [% template breadcrumb %]
@@ -25,7 +25,7 @@
     [% endtemplate %]
 
     <div class="section-landing usa-prose">
-        <h1>Education</h1>
+        <h1>Educational Resources</h1>
 
         <div class="usa-alert usa-alert--error">
             <div class="usa-alert__body">
@@ -54,7 +54,10 @@
             Teaching American History grant ever awarded on U.S. foreign policy.</p>
     </div>
 
+    [# The landing page has the Curriculum Modules list its subpages have
+       (OP#1610), nothing marked. #]
     [% template before %]
+    [% include "templates/pages/education/sidebar-modules.html" %]
     [[ hsg:section-nav($context) ]]
     [% endtemplate %]
 </template>

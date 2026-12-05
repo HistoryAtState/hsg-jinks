@@ -1,6 +1,11 @@
 <!--
-    Left sidebar of the Developer pages: the list of the site section they
-    belong to, from the site menu (hsg:section-nav, OP#1571). Pages inside
-    a publication show the publication's contents above it.
+    Left sidebar of the Developer pages: the subsection's own list
+    (OP#1610), the landing page and the Ebook Catalog API, as hsg-shell's
+    Developer Resources panel listed them, then the list of the site section
+    they belong to, from the site menu (hsg:section-nav, OP#1571).
 -->
+[[ hsg:subsection-nav($context, "developer", "Developer Resources", (
+    ["Overview", "developer"],
+    ["Ebook Catalog API", "developer/catalog"]
+), ()) ]]
 [[ hsg:section-nav($context) ]]

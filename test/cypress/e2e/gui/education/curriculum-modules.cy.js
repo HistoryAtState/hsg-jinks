@@ -4,10 +4,10 @@
 // usa-collection, and per-module detail pages, plus the #1169 sidebar/
 // listing ordering-bug fix and 404 handling for unknown/in-preparation ids.
 //
-// Sidebar (OP#1571): the landing page shows only the "More Resources"
-// section list, "Educational Resources" current. The listing and module
-// pages show a "Curriculum Modules" panel (#edu-modules-heading, the full
-// module list, the current module marked) above that section list.
+// Sidebar (OP#1571, OP#1610): every Education page shows a "Curriculum
+// Modules" panel (#edu-modules-heading, the full module list, the current
+// module marked) above the "More Resources" section list, "Educational
+// Resources" current.
 //
 // The module record collection (modules.xml, 8 records: 7 published, 1
 // in-preparation) is frozen archival data, not one of the growing
@@ -36,14 +36,23 @@ describe("education landing page", { testIsolation: false }, () => {
         cy.get("main ol li").last().should("contain.text", "2002");
     });
 
-    it("shows only the More Resources section list, Educational Resources current, not the module list (OP#1571)", () => {
-        cy.get("aside.before nav.hsg-sidebar-panel").should("have.length", 1)
-            .and("have.class", "hsg-section-nav");
+    it("is titled and crumbed \"Educational Resources\", as the menu and the section list name it (OP#1610)", () => {
+        cy.title().should("eq", "Educational Resources - Office of the Historian");
+        cy.get("main h1").should("have.text", "Educational Resources");
+        cy.get("nav[aria-label='breadcrumb']").first().find("li").last().should("have.text", "Educational Resources");
+    });
+
+    it("shows the Curriculum Modules panel, nothing marked, above the More Resources section list, Educational Resources current (OP#1610)", () => {
+        cy.get("aside.before nav.hsg-sidebar-panel").should("have.length", 2);
+        cy.get("aside.before nav.hsg-sidebar-panel").first().find("#edu-modules-heading")
+            .should("have.text", "Curriculum Modules");
+        cy.get("aside.before nav.hsg-sidebar-panel").first().find("li").should("have.length", publishedModules.length);
+        cy.get("aside.before nav.hsg-sidebar-panel").first().find("a.usa-current").should("not.exist");
+        cy.get("aside.before nav.hsg-sidebar-panel").last().should("have.class", "hsg-section-nav");
         cy.get("#section-nav-heading").should("have.text", "More Resources");
         cy.contains("aside.before .hsg-section-nav a", "Educational Resources")
             .should("have.attr", "aria-current", "page")
             .and("have.class", "usa-current");
-        cy.get("#edu-modules-heading").should("not.exist");
     });
 });
 

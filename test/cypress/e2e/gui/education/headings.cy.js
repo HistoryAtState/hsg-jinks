@@ -14,7 +14,7 @@ const shouldBeHeaded = (expected) =>
 
 describe("education page headings", () => {
     [
-        ["education", "Education"],
+        ["education", "Educational Resources"],
         ["education/modules", "Curriculum Modules"],
         [
             "education/modules/border-vanishes-intro",

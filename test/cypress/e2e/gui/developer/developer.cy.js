@@ -62,3 +62,20 @@ describe("URL preservation and 404 handling (OP#1190 acceptance criteria)", () =
         });
     });
 });
+
+// The Developer pages list the subsection's own pages above the section
+// list (OP#1610), as hsg-shell's Developer Resources panel did.
+describe("Developer Resources subsection list", () => {
+    [["developer", "Overview"], ["developer/catalog", "Ebook Catalog API"]].forEach(([path, current]) => {
+        it(`/${path} lists the landing page and the Catalog API, ${current} current`, () => {
+            cy.visit(path);
+            cy.get("aside.before nav.hsg-subsection-nav #developer-heading").should("have.text", "Developer Resources");
+            cy.get("aside.before nav.hsg-subsection-nav a").then(($a) => {
+                expect([...$a].map((a) => a.textContent.trim())).to.deep.eq(["Overview", "Ebook Catalog API"]);
+                expect([...$a].map((a) => a.getAttribute("href").replace(/^.*\/(developer)/, "$1"))).to.deep.eq(["developer", "developer/catalog"]);
+            });
+            cy.get("aside.before nav.hsg-subsection-nav a[aria-current='page']").should("have.text", current);
+            cy.get("aside.before nav.hsg-subsection-nav + nav.hsg-section-nav").should("exist");
+        });
+    });
+});
