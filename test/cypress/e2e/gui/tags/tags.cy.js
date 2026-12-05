@@ -137,6 +137,12 @@ describe("tag browse page: direct hits, dig-deeper, and empty states", () => {
             .should("have.css", "font-family").and("match", /Public Sans/);
     });
 
+    it("lists the Secretaries in the taxonomy's chronological order, as hsg-shell (OP#1622)", () => {
+        cy.visit("tags/secretaries-of-state");
+        cy.get(".tags-drilldown a").then(($a) => [...$a].slice(0, 4).map((a) => a.firstChild.textContent.trim()))
+            .should("deep.eq", ["Jefferson, Thomas (S)", "Randolph, Edmund Jennings", "Pickering, Timothy", "Marshall, John"]);
+    });
+
     it("an entry with nothing tagged anywhere beneath it renders a non-blank empty state", () => {
         // washington-george, not lincoln-abraham: FRUS coverage starts in
         // 1861, so a Washington entry can never gain a tagged volume, while

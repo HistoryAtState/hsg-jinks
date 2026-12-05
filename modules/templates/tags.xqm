@@ -134,7 +134,9 @@ declare function tags:hit-count($entry as element(tei:category), $terms as eleme
  : Immediate child categories/tags with their own descendant-inclusive hit
  : counts, for drill-down rendering. The terms are counted per id once, and
  : each child sums its ids' counts, rather than comparing every term with
- : every id of every child (OP#1629).
+ : every id of every child (OP#1629). Children come in the taxonomy's own
+ : order, as on hsg-shell: for Secretaries of State and Presidents that is
+ : chronological, which the pages' intros promise (OP#1622).
  :)
 declare function tags:children-with-counts($entry as element(tei:category), $terms as element(tei:term)*) as map(*)* {
     let $counts := map:merge(
@@ -143,7 +145,6 @@ declare function tags:children-with-counts($entry as element(tei:category), $ter
         return map:entry($id, count($term))
     )
     for $child in $entry/tei:category
-    order by $child/tei:catDesc/tei:term
     return map {
         "entry": $child,
         "count": sum(tags:descendant-ids($child) ! ($counts(.), 0)[1])
