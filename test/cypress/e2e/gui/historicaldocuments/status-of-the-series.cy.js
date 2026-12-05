@@ -80,6 +80,24 @@ describe("the status of the series page", { testIsolation: false }, () => {
         });
     });
 
+    // The year's anticipated releases follow its releases so far, above
+    // last year's (OP#1614). Holds whichever sections the data shows.
+    it("lists Anticipated in a year right after Published in that year", () => {
+        cy.get("main h1", { timeout: 15000 }).should("exist");
+        cy.get("main").then(($main) => {
+            const h2s = $main.find("h2").toArray().map((h2) => h2.textContent.trim());
+            const anticipated = h2s.findIndex((t) => /^Anticipated in \d{4}$/.test(t));
+            if (anticipated < 0) return;
+            const year = h2s[anticipated].slice(-4);
+            const published = h2s.indexOf(`Published in ${year}`);
+            if (published >= 0) expect(anticipated, "position").to.eq(published + 1);
+            h2s.forEach((t, i) => {
+                const m = t.match(/^Published in (\d{4})$/);
+                if (m && Number(m[1]) < Number(year)) expect(i, t).to.be.greaterThan(anticipated);
+            });
+        });
+    });
+
     it("lists volumes and their chapters newest first within a year", () => {
         cy.get("main h1", { timeout: 15000 }).should("exist");
         const descending = (dates, label) =>
