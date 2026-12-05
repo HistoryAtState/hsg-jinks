@@ -458,6 +458,15 @@
                     <param name="entries" value="ext:register-group-entries(.)"/>
                     <pb:template xml:space="preserve"><section xmlns="" class="hsg-alpha__group" id="[[id]]"><h2 class="hsg-alpha__letter">[[letter]]</h2><ul class="tei-list index hsg-alpha__list">[[entries]]</ul></section></pb:template>
                 </model>
+                <model behaviour="pass-through" predicate="ext:register-group-start(.) and ext:register-entry-id(.) != ''">
+                    <desc>As below, for a first entry a document links to by id (OP#1624).</desc>
+                    <param name="id" value="ext:register-group-id(.)"/>
+                    <param name="letter" value="ext:register-letter(.)"/>
+                    <param name="entry-id" value="ext:register-entry-id(.)"/>
+                    <param name="first" value="node()"/>
+                    <param name="entries" value="ext:register-group-entries(.)"/>
+                    <pb:template xml:space="preserve"><section xmlns="" class="hsg-alpha__group" id="[[id]]"><h2 class="hsg-alpha__letter">[[letter]]</h2><ul class="tei-list index hsg-alpha__list"><li class="tei-item index" id="[[entry-id]]">[[first]]</li>[[entries]]</ul></section></pb:template>
+                </model>
                 <model behaviour="pass-through" predicate="ext:register-group-start(.)">
                     <desc>The first entry of a letter group in a flat register list: a letter
                         heading, this entry, and the entries of the same letter that follow it.
@@ -468,6 +477,14 @@
                     <param name="first" value="node()"/>
                     <param name="entries" value="ext:register-group-entries(.)"/>
                     <pb:template xml:space="preserve"><section xmlns="" class="hsg-alpha__group" id="[[id]]"><h2 class="hsg-alpha__letter">[[letter]]</h2><ul class="tei-list index hsg-alpha__list"><li class="tei-item index">[[first]]</li>[[entries]]</ul></section></pb:template>
+                </model>
+                <model behaviour="pass-through" predicate="ext:get-division-subtype(.) eq 'index' and ext:register-entry-id(.) != ''">
+                    <desc>A persons or terms entry carries the id of its standOff record, which
+                        documents link to (persons#p_RR_1), so the link lands on it and the
+                        :target highlight marks it (OP#1624).</desc>
+                    <param name="entry-id" value="ext:register-entry-id(.)"/>
+                    <param name="content" value="node()"/>
+                    <pb:template xml:space="preserve"><li xmlns="" class="tei-item index" id="[[entry-id]]">[[content]]</li></pb:template>
                 </model>
                 <model behaviour="listItem" cssClass="index" predicate="ext:get-division-subtype(.) eq 'index'"/>
                 <model behaviour="pass-through" predicate="parent::list[@type = 'description' or (not(@type) and parent::item/parent::list[@type = 'description'])]">
