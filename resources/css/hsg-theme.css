@@ -1684,6 +1684,12 @@ table.usa-table :is(td, th) {
     background: none;
 }
 
+/* The sections nest under "Entire Office of the Historian Website", indented
+   by the width of a checkbox and its gap, as parts of the whole (OP#1627). */
+.hsg-filter-subsections {
+    margin-left: var(--uswds-space-4);
+}
+
 /* The landing page's Volumes group: no options before a search, only this. */
 .hsg-filter-group__note {
     margin: var(--uswds-space-1) 0 0;

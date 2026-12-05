@@ -877,8 +877,9 @@ declare %private function srch:match-phrase($match as map(*)) as xs:string {
  : section is chosen and is exclusive with the others
  : (resources/scripts/search-filters.js). It has no name: searching the whole
  : site is the absence of a within parameter, so URLs and legacy links stay
- : as they were. :)
-declare %private function srch:section-checkboxes($form as xs:string?, $selected as xs:string*) as element(div)* {
+ : as they were. The sections are nested under it, indented, as parts of
+ : the whole site, as hsg-shell nests them (OP#1627). :)
+declare %private function srch:section-checkboxes($form as xs:string?, $selected as xs:string*) as element(div)+ {
     <div class="usa-checkbox">
         <input class="usa-checkbox__input" type="checkbox" id="within-entire-site" data-hsg-entire-site="">
         {
@@ -888,17 +889,21 @@ declare %private function srch:section-checkboxes($form as xs:string?, $selected
         </input>
         <label class="usa-checkbox__label" for="within-entire-site">Entire Office of the Historian Website</label>
     </div>,
-    for $section in srch:sections()
-    return
-        <div class="usa-checkbox">
-            <input class="usa-checkbox__input" type="checkbox" name="within" id="within-{$section?id}" value="{$section?id}">
-            {
-                if (exists($form)) then attribute form { $form } else (),
-                if ($section?id = $selected) then attribute checked { "checked" } else ()
-            }
-            </input>
-            <label class="usa-checkbox__label" for="within-{$section?id}">{$section?label}</label>
-        </div>
+    <div class="hsg-filter-subsections">
+    {
+        for $section in srch:sections()
+        return
+            <div class="usa-checkbox">
+                <input class="usa-checkbox__input" type="checkbox" name="within" id="within-{$section?id}" value="{$section?id}">
+                {
+                    if (exists($form)) then attribute form { $form } else (),
+                    if ($section?id = $selected) then attribute checked { "checked" } else ()
+                }
+                </input>
+                <label class="usa-checkbox__label" for="within-{$section?id}">{$section?label}</label>
+            </div>
+    }
+    </div>
 };
 
 (: ============== date filter (landing page and results sidebar) ============== :)
