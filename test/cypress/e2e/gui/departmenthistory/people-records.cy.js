@@ -71,3 +71,13 @@ describe("by-year listing", () => {
         });
     });
 });
+
+describe("service records in the by-name and by-year listings (OP#1616)", () => {
+    // A person's positions are a sublist of their entry: no rule between
+    // the name and the positions, nor between the positions.
+    ["departmenthistory/people/by-name/a", "departmenthistory/people/by-year/1900"].forEach((url) => it(url, () => {
+        cy.visit(url);
+        cy.get("main .usa-collection .usa-collection > .usa-collection__item").should("have.length.at.least", 5)
+            .each(($li) => expect($li.css("border-top-width"), $li.text().slice(0, 40)).to.eq("0px"));
+    }));
+});
