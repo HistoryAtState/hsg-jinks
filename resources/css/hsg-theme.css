@@ -2769,3 +2769,28 @@ main :is(.usa-paragraph, .usa-collection__item) {
         display: none;
     }
 }
+
+/* <hi rend="…"> in the app's own TEI (data/content, the landing pages)
+   and in the data packages (frus-history, …): TEI Publisher's
+   useSourceRendition turns @rend into a bare class of the same name,
+   which no stylesheet defined, so "Foreign Relations of the United
+   States" and FRUS came out upright (OP#1611). FRUS volumes use
+   @rendition instead, styled in frus-renditions.css. */
+.tei-hi.italic,
+.tei-hi.italics {
+    font-style: italic;
+}
+
+.tei-hi.bold,
+.tei-hi.strong {
+    font-weight: bold;
+}
+
+.tei-hi.underline {
+    text-decoration: underline;
+}
+
+.tei-hi.superscript {
+    vertical-align: super;
+    font-size: smaller;
+}
