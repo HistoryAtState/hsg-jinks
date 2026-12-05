@@ -463,7 +463,7 @@
                     <param name="id" value="ext:register-group-id(.)"/>
                     <param name="letter" value="ext:register-letter(.)"/>
                     <param name="entry-id" value="ext:register-entry-id(.)"/>
-                    <param name="first" value="node()"/>
+                    <param name="first" value="(ext:page-breaks-before(.), node())"/>
                     <param name="entries" value="ext:register-group-entries(.)"/>
                     <pb:template xml:space="preserve"><section xmlns="" class="hsg-alpha__group" id="[[id]]"><h2 class="hsg-alpha__letter">[[letter]]</h2><ul class="tei-list index hsg-alpha__list"><li class="tei-item index" id="[[entry-id]]">[[first]]</li>[[entries]]</ul></section></pb:template>
                 </model>
@@ -474,7 +474,7 @@
                         would match this model again); the others take the index item model.</desc>
                     <param name="id" value="ext:register-group-id(.)"/>
                     <param name="letter" value="ext:register-letter(.)"/>
-                    <param name="first" value="node()"/>
+                    <param name="first" value="(ext:page-breaks-before(.), node())"/>
                     <param name="entries" value="ext:register-group-entries(.)"/>
                     <pb:template xml:space="preserve"><section xmlns="" class="hsg-alpha__group" id="[[id]]"><h2 class="hsg-alpha__letter">[[letter]]</h2><ul class="tei-list index hsg-alpha__list"><li class="tei-item index">[[first]]</li>[[entries]]</ul></section></pb:template>
                 </model>
@@ -483,10 +483,14 @@
                         documents link to (persons#p_RR_1), so the link lands on it and the
                         :target highlight marks it (OP#1624).</desc>
                     <param name="entry-id" value="ext:register-entry-id(.)"/>
-                    <param name="content" value="node()"/>
+                    <param name="content" value="(ext:page-breaks-before(.), node())"/>
                     <pb:template xml:space="preserve"><li xmlns="" class="tei-item index" id="[[entry-id]]">[[content]]</li></pb:template>
                 </model>
-                <model behaviour="listItem" cssClass="index" predicate="ext:get-division-subtype(.) eq 'index'"/>
+                <model behaviour="listItem" cssClass="index" predicate="ext:get-division-subtype(.) eq 'index'">
+                    <desc>An index entry, opened by the page breaks between it and the entry before
+                        it, which the list model drops (ext:page-breaks-before, OP#1636).</desc>
+                    <param name="content" value="(ext:page-breaks-before(.), node())"/>
+                </model>
                 <model behaviour="pass-through" predicate="parent::list[@type = 'description' or (not(@type) and parent::item/parent::list[@type = 'description'])]">
                     <param name="rendclass" value="replace(@rendition, '#', 'document_')"/>
                     <param name="content" value="node()"/>

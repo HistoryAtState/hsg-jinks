@@ -205,6 +205,17 @@ declare function ext:register-nav($list as element(tei:list)) as element(nav)? {
 };
 
 (:~
+ : The page breaks between an index entry and the one before it (OP#1636).
+ : A list passes only its items (a page break directly in a "ul" would be
+ : invalid HTML), so a register's page breaks were dropped; each now opens
+ : the first entry on its page, where its "[Page N]" link floats right as it
+ : does in prose.
+ :)
+declare function ext:page-breaks-before($item as element(tei:item)) as element(tei:pb)* {
+    $item/preceding-sibling::tei:pb[following-sibling::tei:item[1] is $item]
+};
+
+(:~
  : The id a register entry is linked by (OP#1624): a document's
  : person and term links point at persons#p_RR_1, terms#t_ABM_1, the ids
  : of the structured entries in the register's standOff (listPerson/person,
