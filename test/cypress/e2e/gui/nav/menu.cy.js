@@ -34,6 +34,8 @@ const CATEGORIES = [
         submenu: "submenu-departmenthistory",
         items: [
             ["Overview", "departmenthistory"],
+            // People, with the two below indented under it (OP#1634)
+            ["People", "departmenthistory/people"],
             ["Biographies of the Secretaries of State", "departmenthistory/people/secretaries"],
             ["Principal Officers and Chiefs of Mission", "departmenthistory/people/principals-chiefs"],
             ["Travels of the Secretary of State", "departmenthistory/travels/secretary"],
@@ -331,5 +333,30 @@ describe("cacheable menu fragments (nginx SSI)", () => {
             expect(res.body).to.contain("historicaldocuments");
             expect(res.body).to.not.contain("mobile menubar");
         });
+    });
+});
+
+describe("Department History's People (OP#1634)", () => {
+    it("indents the Secretaries' biographies and POCOM under People in the menu", () => {
+        cy.visit("departmenthistory");
+        cy.get("#submenu-departmenthistory li.hsg-nav__submenu-item--child a")
+            .then(($a) => [...$a].map((a) => a.getAttribute("href").replace(/.*\/hsg-jinks\//, "")))
+            .should("deep.eq", ["departmenthistory/people/secretaries", "departmenthistory/people/principals-chiefs"]);
+    });
+
+    it("nests them under People in the sidebar, marking the current page", () => {
+        cy.visit("departmenthistory/people/secretaries");
+        cy.get("aside .hsg-section-nav > ul > li").filter((_, li) => li.firstElementChild.textContent.trim() === "People")
+            .should("have.length", 1)
+            .within(() => {
+                cy.get("> a").should("have.attr", "href").and("match", /\/departmenthistory\/people$/);
+                cy.get("ul.usa-sidenav__sublist a").should("have.length", 2)
+                    .first().should("have.class", "usa-current").and("contain.text", "Biographies of the Secretaries of State");
+            });
+    });
+
+    it("marks People on the People page", () => {
+        cy.visit("departmenthistory/people");
+        cy.contains("aside .hsg-section-nav a.usa-current", "People").should("have.attr", "aria-current", "page");
     });
 });

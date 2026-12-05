@@ -2064,7 +2064,7 @@ declare function hsg:section-nav($context as map(*), $current as xs:string?) as 
     let $all-entries :=
         for $section in $sections
         for $entry in ($section?subitems?*, $hsg:SECTION-EXTRAS($section?id))
-        return map { "section": $section?id, "id": $entry?id, "url": $entry?url }
+        return map { "section": $section?id, "id": $entry?id, "url": $entry?url, "parent": $entry?parent }
     (: More Resources holds publications consciously moved out of their
        original place (Short History, under departmenthistory/): an entry
        only More Resources lists belongs to it, with every page below it,
@@ -2101,16 +2101,32 @@ declare function hsg:section-nav($context as map(*), $current as xs:string?) as 
             <h2 class="hsg-sidebar-panel__title" id="{$heading-id}">{hsg:i18n("menu." || $section?id, $section?id)}</h2>
             <ul class="usa-sidenav hsg-sidebar-panel__list">
             {
-                for $entry in $ordered
-                let $is-current := $entry?url = $current?url
+                (: an entry with a parent ("parent" in the menu config:
+                   Department History's People holds the Secretaries'
+                   biographies and POCOM) is listed under it, in a sublist :)
+                let $link := function($entry as map(*)) {
+                    <a href="{$context?context-path}/{$entry?url}">
+                    {
+                        if ($entry?url = $current?url) then (attribute class { "usa-current" }, attribute aria-current { if ($entry?url = $page) then "page" else "true" }) else (),
+                        hsg:i18n("menu." || $entry?id, $entry?id)
+                    }
+                    </a>
+                }
+                for $entry in $ordered[empty(.?parent) or not(.?parent = $ordered ! .?id)]
+                let $children := $ordered[.?parent = $entry?id]
                 return
                     <li class="usa-sidenav__item">
-                        <a href="{$context?context-path}/{$entry?url}">
-                        {
-                            if ($is-current) then (attribute class { "usa-current" }, attribute aria-current { if ($entry?url = $page) then "page" else "true" }) else (),
-                            hsg:i18n("menu." || $entry?id, $entry?id)
-                        }
-                        </a>
+                    {
+                        $link($entry),
+                        if (exists($children)) then
+                            <ul class="usa-sidenav__sublist">
+                            {
+                                for $child in $children
+                                return <li class="usa-sidenav__item">{$link($child)}</li>
+                            }
+                            </ul>
+                        else ()
+                    }
                     </li>
             }
             </ul>

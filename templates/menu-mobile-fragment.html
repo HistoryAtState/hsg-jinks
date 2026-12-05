@@ -27,7 +27,7 @@
                         <summary><span>[[ hsg:i18n('menu.' || $item?id, $item?id) ]]</span></summary>
                         <ul>
                             [% for $subitem in $item?subitems?* %]
-                            <li>
+                            <li class="[[ if (exists($subitem?parent)) then 'hsg-nav__submenu-item--child' else '' ]]">
                                 <a href="[[ $context-path ]]/[[ $subitem?url ]]"><span>[[ hsg:i18n('menu.' || $subitem?id, $subitem?id) ]]</span></a>
                             </li>
                             [% endfor %]

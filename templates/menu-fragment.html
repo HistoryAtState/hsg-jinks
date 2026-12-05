@@ -37,7 +37,7 @@
                     </button>
                     <ul class="usa-nav__submenu" id="submenu-[[ $item?id ]]" hidden="hidden">
                         [% for $subitem in $item?subitems?* %]
-                        <li class="usa-nav__submenu-item">
+                        <li class="usa-nav__submenu-item[[ if (exists($subitem?parent)) then ' hsg-nav__submenu-item--child' else '' ]]">
                             <a href="[[ $context-path ]]/[[ replace($subitem?url, 'browse\.html', $context?defaults?browse) ]]"><span>[[ hsg:i18n('menu.' || $subitem?id, $subitem?id) ]]</span></a>
                         </li>
                         [% endfor %]
