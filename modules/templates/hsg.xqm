@@ -1525,7 +1525,11 @@ declare function hsg:doclist-document($target as element(tei:TEI), $publication 
         $type as xs:string, $context as map(*)) {
     let $number := hsg:document-number($target)
     let $id := normalize-space(($target//tei:bibl[@type='frus-division-id'])[1])
-    let $head := normalize-space(($target//tei:text/tei:body//tei:head)[1])
+    (: A line break in the head ("No. 381<lb/>The Ambassador...") reads as
+       a space in the one-line listing title, not as nothing (OP#1633). :)
+    let $head := normalize-space(string-join(
+        ($target//tei:text/tei:body//tei:head)[1]//(text()[not(ancestor::tei:note)] | tei:lb) ! (if (. instance of element()) then " " else string(.))
+    ))
     (: The head already begins with the number ("72. Telegram..."); fall back
        to a synthesised label only for a pending document with no real head. :)
     let $title := if ($head != '') then $head else ('Document ' || $number)
