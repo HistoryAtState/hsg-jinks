@@ -130,11 +130,24 @@ declare function tags:hit-count($entry as element(tei:category), $terms as eleme
     return count($terms[. = $ids])
 };
 
-(:~ Immediate child categories/tags with their own descendant-inclusive hit counts, for drill-down rendering. :)
+(:~
+ : Immediate child categories/tags with their own descendant-inclusive hit
+ : counts, for drill-down rendering. The terms are counted per id once, and
+ : each child sums its ids' counts, rather than comparing every term with
+ : every id of every child (OP#1629).
+ :)
 declare function tags:children-with-counts($entry as element(tei:category), $terms as element(tei:term)*) as map(*)* {
+    let $counts := map:merge(
+        for $term in $terms
+        group by $id := string($term)
+        return map:entry($id, count($term))
+    )
     for $child in $entry/tei:category
     order by $child/tei:catDesc/tei:term
-    return map { "entry": $child, "count": tags:hit-count($child, $terms) }
+    return map {
+        "entry": $child,
+        "count": sum(tags:descendant-ids($child) ! ($counts(.), 0)[1])
+    }
 };
 
 (:~
@@ -308,7 +321,12 @@ declare function tags:show-tag($context as map(*)) as element(div) {
                     (: Production's sentence, with its counts computed live:
                        the resources tagged beneath this entry and the
                        distinct tags they carry (hsg-shell tags:show-tag). :)
-                    let $below := $terms[. = $entry//tei:category/@xml:id]
+                    (: The ids are bound first and looked up in a map: as a
+                       predicate path, $entry//tei:category/@xml:id was
+                       evaluated again for each of the ~21,000 terms, three of
+                       the four seconds /tags/people took (OP#1629). :)
+                    let $ids := map:merge($entry//tei:category/@xml:id ! map:entry(string(.), true()))
+                    let $below := $terms[map:contains($ids, string(.))]
                     return (
                         <p>No resources have been specifically identified as &#x201C;{$entry/tei:catDesc/tei:term/string()},&#x201D;
                         but {count($below/root(.)/tei:TEI)} resources beneath this level in the taxonomy have been tagged
