@@ -29,13 +29,51 @@
         results. Example searches linked below will pre-fill the search form with the
         parameters of your search to see the results.</p>
 
-        <h2 id="hybrid">Hybrid mode</h2>
-        <p>Tick <strong>Use the new hybrid mode with semantic search</strong> under the search
-        field to combine keyword ranking with semantic (meaning-based) retrieval. Hybrid is
-        opt-in; keyword search remains the default.
-        The first release applies semantic ranking to Historical Documents (FRUS) only;
-        other sections still contribute keyword hits. Hybrid does not replace Lucene
-        operators (phrases, AND/OR/NOT, wildcards); use Keyword mode when those matter most.</p>
+        <h2 id="search-options">Search options</h2>
+        <p>Under the search field, <strong>Search options</strong> opens two sets of choices:
+        how to search, and how exactly to match the words you type. When it is closed, its
+        summary tells you which options are on. <strong>Reset options</strong> turns them all off
+        and keeps your search.</p>
+
+        <h3 id="search-method">Search method</h3>
+        <p><strong>Keywords</strong>, the default, finds the words you type, in any of the
+        ways described under <a href="#keywords">Searching with Keywords</a> below.</p>
+        <p id="hybrid"><strong>Keywords and meaning</strong> (hybrid mode) also finds passages on
+        the same subject that use other words, by their meaning (semantic search), and ranks
+        them together with the keyword matches. For now it finds passages by meaning in
+        Historical Documents (the <em>Foreign Relations</em> volumes) only; other sections
+        contribute their keyword matches. Phrases, Booleans and wildcards work only on the
+        keyword side, so choose Keywords when those matter most. Compare:</p>
+        <div class="usa-summary-box"><div class="usa-summary-box__body">
+            <p><a href="[[ $context-path ]]/search?q=anti-semitism&amp;within=documents">anti-semitism</a> (Keywords)</p>
+            <p><a href="[[ $context-path ]]/search?q=anti-semitism&amp;within=documents&amp;mode=hybrid">anti-semitism</a> (Keywords and meaning)</p>
+        </div></div>
+
+        <h3 id="matching">Matching</h3>
+        <p>These three options work with either search method. Word forms broadens a search;
+        exact case and exact punctuation narrow it.</p>
+        <p id="word-forms"><strong>Word forms (stemming)</strong> also finds the other forms of
+        each word: <em>negotiation</em> also finds <em>negotiations</em> and
+        <em>negotiating</em>. It does not combine with exact case or exact punctuation, which
+        turn it off. Compare:</p>
+        <div class="usa-summary-box"><div class="usa-summary-box__body">
+            <p><a href="[[ $context-path ]]/search?q=negotiation&amp;within=documents">negotiation</a> (as typed)</p>
+            <p><a href="[[ $context-path ]]/search?q=negotiation&amp;within=documents&amp;stem=yes">negotiation</a> (with its word forms)</p>
+        </div></div>
+        <p id="exact-case"><strong>Exact case</strong> finds a word only in the case you typed
+        it: <em>SALT</em>, the arms talks, but not <em>salt</em>. Compare:</p>
+        <div class="usa-summary-box"><div class="usa-summary-box__body">
+            <p><a href="[[ $context-path ]]/search?q=SALT&amp;within=documents">SALT</a> (any case)</p>
+            <p><a href="[[ $context-path ]]/search?q=SALT&amp;within=documents&amp;case=yes">SALT</a> (exact case)</p>
+        </div></div>
+        <p id="exact-punctuation"><strong>Exact punctuation</strong> keeps the punctuation
+        inside words as you typed it, so <em>S/S</em> (the Executive Secretariat) and
+        <em>F-16</em> are found as written rather than as separate letters and numbers.
+        Compare:</p>
+        <div class="usa-summary-box"><div class="usa-summary-box__body">
+            <p><a href="[[ $context-path ]]/search?q=F-16&amp;within=documents">F-16</a> (punctuation ignored)</p>
+            <p><a href="[[ $context-path ]]/search?q=F-16&amp;within=documents&amp;punct=yes">F-16</a> (exact punctuation)</p>
+        </div></div>
 
         <h2 id="defaults">Defaults</h2>
         <ul class="usa-list">
@@ -45,7 +83,8 @@
             <strong>any</strong> of the terms. To perform that kind of search now, just place an
             <a href="#booleans">OR</a> boolean operator between each term.)</li>
             <li>All keyword searches are <strong>case-insensitive</strong>, so searching
-            for "SALT" will return the same results as searching for "salt."</li>
+            for "SALT" will return the same results as searching for "salt," unless you
+            turn on <a href="#exact-case">Exact case</a>.</li>
             <li>You can refine a query by:
                 <ol class="usa-list">
                     <li>narrowing its scope to specific sections of the website;</li>
@@ -269,12 +308,34 @@
         <p><a href="[[ $context-path ]]/search?q=&amp;volume-id=frus1969-76v10&amp;volume-id=frus1969-76v35&amp;within=documents&amp;start-date=1974-08-09&amp;end-date=1974-08-10&amp;start-time=12:00&amp;end-time=18:30&amp;sort-by=date-asc">live example</a></p>
     </div>
 
+    [# The Search section's list, on the left as every section's list is. Search
+       has no menu entry for hsg:section-nav to read, so it is written here. #]
     [% template before %]
-    <nav aria-label="Search Tips contents" class="usa-sidenav">
-        <ul class="usa-sidenav__sublist">
-            <li class="usa-sidenav__item"><a href="#defaults">Defaults</a></li>
-            <li class="usa-sidenav__item"><a href="#scope">Scope</a></li>
-            <li class="usa-sidenav__item"><a href="#keywords">Searching with Keywords</a>
+    <nav class="hsg-sidebar-panel hsg-section-nav" aria-labelledby="section-nav-heading">
+        <h2 class="hsg-sidebar-panel__title" id="section-nav-heading">Search</h2>
+        <ul class="usa-sidenav hsg-sidebar-panel__list">
+            <li class="usa-sidenav__item"><a href="[[ $context-path ]]/search">Search</a></li>
+            <li class="usa-sidenav__item"><a href="[[ $context-path ]]/search/tips" class="usa-current" aria-current="page">Search Tips</a></li>
+        </ul>
+    </nav>
+    [% endtemplate %]
+
+    [# The page's contents, in the right-hand sidebar as the site's other in-page
+       navigation is (OP#1631). #]
+    [% template after %]
+    <nav aria-labelledby="search-tips-contents-heading" class="usa-in-page-nav__nav">
+        <h2 class="usa-in-page-nav__heading" id="search-tips-contents-heading">On this page</h2>
+        <ul class="usa-in-page-nav__list">
+            <li class="usa-in-page-nav__item"><a href="#search-options">Search options</a>
+                <ul class="usa-sidenav__sublist">
+                    <li class="usa-sidenav__item"><a href="#search-method">Search method</a></li>
+                    <li class="usa-sidenav__item"><a href="#hybrid">Hybrid mode</a></li>
+                    <li class="usa-sidenav__item"><a href="#matching">Matching</a></li>
+                </ul>
+            </li>
+            <li class="usa-in-page-nav__item"><a href="#defaults">Defaults</a></li>
+            <li class="usa-in-page-nav__item"><a href="#scope">Scope</a></li>
+            <li class="usa-in-page-nav__item"><a href="#keywords">Searching with Keywords</a>
                 <ul class="usa-sidenav__sublist">
                     <li class="usa-sidenav__item"><a href="#phrases">Phrases</a></li>
                     <li class="usa-sidenav__item"><a href="#booleans">Booleans</a></li>
@@ -282,7 +343,7 @@
                     <li class="usa-sidenav__item"><a href="#proximity">Proximity</a></li>
                 </ul>
             </li>
-            <li class="usa-sidenav__item"><a href="#dates-filter">Filtering by Date and Time</a>
+            <li class="usa-in-page-nav__item"><a href="#dates-filter">Filtering by Date and Time</a>
                 <ul class="usa-sidenav__sublist">
                     <li class="usa-sidenav__item"><a href="#exact-date">Exact Date</a></li>
                     <li class="usa-sidenav__item"><a href="#exact-date-time">Exact Date and Time</a></li>
@@ -290,7 +351,7 @@
                     <li class="usa-sidenav__item"><a href="#date-time-range">Date and Time Range</a></li>
                 </ul>
             </li>
-            <li class="usa-sidenav__item"><a href="#volumes-filter">Filtering by Volume</a></li>
+            <li class="usa-in-page-nav__item"><a href="#volumes-filter">Filtering by Volume</a></li>
         </ul>
     </nav>
     [% endtemplate %]
