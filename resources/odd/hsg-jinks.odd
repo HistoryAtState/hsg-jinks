@@ -670,6 +670,11 @@
                     (global:iiif-facs-id) so a page whose @facs names no scan keeps the plain
                     label fallback; a page break with no @facs at all is not shown.</desc>
                 <model output="print" behaviour="omit"/>
+                <model predicate="ext:supplementary-division(.)" behaviour="omit">
+                    <desc>No page links in a supplementary division (a press release, errata,
+                        About the Digital Edition), which is not part of the printed volume's
+                        run of pages (OP#1625).</desc>
+                </model>
                 <model predicate="@n and exists(global:iiif-facs-id($parameters, .))" behaviour="link" cssClass="facs pb hsg-facs-link">
                     <param name="content" value="'[Page ' || @n || ']'"/>
                     <param name="uri" value="'pg_' || @n"/>

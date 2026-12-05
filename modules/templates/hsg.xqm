@@ -8,6 +8,7 @@ declare namespace xi="http://www.w3.org/2001/XInclude";
 import module namespace config="http://www.tei-c.org/tei-simple/config" at "../config.xqm";
 import module namespace page="http://teipublisher.com/ns/templates/page" at "page.xqm";
 import module namespace global="http://e-editiones.org/tei-publisher/odd-global" at "../odd-global.xqm";
+import module namespace ext="http://history.state.gov/ns/frus/odd-ext" at "../frus-ext.xqm";
 
 (:~
  : Build an absolute, externally-resolvable URL for a path relative to this
@@ -1039,10 +1040,11 @@ declare function hsg:volume-published-info($publicationStmt as element(tei:publi
 
 (:~
  : The "Open" call to action: the volume's first published division, in
- : document order, so the front matter's first section ("About the Digital
- : Edition", a press release, the preface) when the volume has one. None
- : for a volume with no published content, which also has no table of
- : contents.
+ : document order, so the front matter's first section (About the Series,
+ : the preface) when the volume has one. Supplementary divisions, a press
+ : release, errata, About the Digital Edition, are passed by
+ : (ext:supplementary-division, OP#1625). None for a volume with no
+ : published content, which also has no table of contents.
  :)
 declare function hsg:volume-open-link($context as map(*)) as element(a)? {
     let $doc := $context?doc?content
@@ -1052,7 +1054,10 @@ declare function hsg:volume-open-link($context as map(*)) as element(a)? {
     let $openable := $text//xi:include
         [map:contains($divisions, string(@xpointer))]
         [not(ends-with(normalize-space(($divisions(string(@xpointer))//tei:bibl[@type = 'frus-division-type'])[1]), '-pending'))]
-    let $target := head($openable)/@xpointer/string()
+    let $target := (
+        $openable[not(ext:supplementary-division($divisions(string(@xpointer))))],
+        $openable
+    )[1]/@xpointer/string()
     return
         if (empty($target) or not(hsg:volume-published($publication))) then ()
         else

@@ -237,3 +237,23 @@ declare function ext:register-entry-id($item as element(tei:item)) as xs:string 
 declare %private function ext:register-key($name as node()) as xs:string {
     lower-case(replace(string($name), "[\s\p{P}]+", ""))
 };
+
+(:~
+ : A supplementary division (OP#1625): one that is not part of the
+ : printed volume's run of pages, so it shows no "[Page N]" facsimile
+ : links and the landing page's Open button passes it by. A press
+ : release (frus-division-subtype "press-release") is a separate sheet
+ : issued with the volume; an errata list ("errata") was inserted after
+ : printing; "About the Digital Edition" was never printed. The last has
+ : no subtype of its own (it shares "about-frus-series" with About the
+ : Series), so it is known by its division id.
+ :
+ : $node is the division's document or any node in it.
+ :)
+declare function ext:supplementary-division($node as node()?) as xs:boolean {
+    let $tei := (($node/ancestor-or-self::tei:TEI)[last()], root($node)/tei:TEI)[1]
+    let $bibls := $tei/tei:teiHeader//tei:bibl
+    return
+        normalize-space(($bibls[@type = 'frus-division-subtype'])[1]) = ('press-release', 'errata')
+        or normalize-space(($bibls[@type = 'frus-division-id'])[1]) = 'about-the-digital-edition'
+};
