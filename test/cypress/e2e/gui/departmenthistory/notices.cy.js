@@ -41,3 +41,22 @@ describe("Travels of the President hiatus notice", () => {
             .should("contain.text", "Travels of the President database");
     });
 });
+
+describe("Note to Readers dates (OP#1620)", () => {
+    // Every notice sets its posted and updated dates the same way:
+    // right-aligned, italic, regular weight.
+    [
+        "departmenthistory/people/principals-chiefs",
+        "departmenthistory/travels/president/france",
+        "departmenthistory/short-history",
+        "milestones",
+        "education",
+    ].forEach((url) => it(url, () => {
+        cy.visit(url);
+        cy.contains(".usa-alert__text", /Notice\s+posted/)
+            .should("have.class", "hsg-notice__date")
+            .and("have.css", "text-align", "right")
+            .and("have.css", "font-style", "italic")
+            .and("have.css", "font-weight", "400");
+    }));
+});
