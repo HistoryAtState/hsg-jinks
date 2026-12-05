@@ -563,9 +563,11 @@ html {
 }
 
 /* Label/value rows: a fixed label column, every value in the second one. */
+/* The label column is as wide as its longest label, so the values sit
+   one gap away from it rather than across a fixed 8.75rem (OP#1619). */
 .hsg-frus__meta {
     display: grid;
-    grid-template-columns: 8.75rem 1fr;
+    grid-template-columns: max-content 1fr;
     gap: var(--uswds-space-05) var(--uswds-space-2);
     margin: 0;
     font-size: 0.875rem;

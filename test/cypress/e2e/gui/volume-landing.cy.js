@@ -47,6 +47,20 @@ describe("volume landing page", { testIsolation: false }, () => {
         cy.get(".hsg-frus__pubdate").should("have.text", "2020");
     });
 
+    it("sets the values one gap from the longest label (OP#1619)", () => {
+        cy.get(".hsg-frus__meta").then(($dl) => {
+            const dts = [...$dl.find("dt")];
+            const widest = Math.max(...dts.map((dt) => {
+                const r = dt.ownerDocument.createRange();
+                r.selectNodeContents(dt);
+                return r.getBoundingClientRect().right;
+            }));
+            const ddLeft = $dl.find("dd")[0].getBoundingClientRect().left;
+            // the grid's column gap is 1rem (space-2)
+            expect(ddLeft - widest).to.be.within(0, 20);
+        });
+    });
+
     it("opens the volume at its first section, front matter included", () => {
         cy.get("a.hsg-frus__open").should("have.text", "Open").and("have.attr", "href").and("match", /\/frus1981-88v05\/pressrelease$/);
     });
