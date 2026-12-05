@@ -53,23 +53,25 @@ declare function status:report($context as map(*)) as element()* {
     let $planned := $changes[@status eq "planned"]/root(.)/tei:TEI
     let $being-digitized := $revisions[@status eq "being-digitized"]/root(.)/tei:TEI
     return (
-        (: Newest first: this year's releases above last year's. :)
+        (: Newest first: this year's releases above last year's, with this
+           year's anticipated releases between them, next to the year's
+           releases so far (OP#1614). :)
         if (exists($published-this-year)) then
             <div>
                 <h2>Published in {$this-year}</h2>
                 {status:list-published-volumes($context, status:newest-first($published-this-year, $this-year), $this-year)}
             </div>
         else (),
-        if (exists($published-last-year)) then
-            <div>
-                <h2>Published in {$last-year}</h2>
-                {status:list-published-volumes($context, status:newest-first($published-last-year, $last-year), $last-year)}
-            </div>
-        else (),
         if (exists($anticipated-this-year)) then
             <div>
                 <h2>Anticipated in {$this-year}</h2>
                 {status:list-anticipated-volumes($context, $anticipated-this-year)}
+            </div>
+        else (),
+        if (exists($published-last-year)) then
+            <div>
+                <h2>Published in {$last-year}</h2>
+                {status:list-published-volumes($context, status:newest-first($published-last-year, $last-year), $last-year)}
             </div>
         else (),
         if (exists($chapters-outstanding)) then
