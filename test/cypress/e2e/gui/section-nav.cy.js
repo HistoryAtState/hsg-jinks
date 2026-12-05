@@ -81,11 +81,16 @@ describe("section navigation", () => {
         });
     });
 
-    it("shows no section list on the home page or search", () => {
+    it("shows no section list on the home page", () => {
         cy.visit("/");
         cy.get(".hsg-section-nav").should("not.exist");
+    });
+
+    it("lists the Search section's own pages on Search Tips (OP#1631)", () => {
         cy.visit("/search/tips");
-        cy.get(".hsg-section-nav").should("not.exist");
+        cy.get(".hsg-section-nav a").then(($a) => {
+            expect([...$a].map((el) => el.textContent.trim())).to.deep.equal(["Search", "Search Tips"]);
+        });
     });
 
     it("drops the Historical Documents card band", () => {

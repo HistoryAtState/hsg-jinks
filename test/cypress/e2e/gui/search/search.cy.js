@@ -682,9 +682,45 @@ describe("hybrid search mode (semantic MVP)", () => {
             .and("match", /\/historicaldocuments\/frus/);
     });
 
-    it("tips page documents Hybrid mode", () => {
+    it("tips page lists its contents in the right-hand sidebar, Hybrid mode included (OP#1631)", () => {
         cy.visit("search/tips");
-        cy.contains("h2", "Hybrid mode").should("exist");
+        cy.get("aside nav.usa-in-page-nav__nav").should("have.length", 1).within(() => {
+            cy.contains("a", "Hybrid mode").should("have.attr", "href", "#hybrid");
+            cy.contains("a", "Matching").should("have.attr", "href", "#matching");
+            cy.contains("a", "Filtering by Volume").should("have.attr", "href", "#volumes-filter");
+        });
+        cy.get("aside nav.usa-in-page-nav__nav").then(($nav) => {
+            expect($nav[0].getBoundingClientRect().left).to.be.greaterThan(Cypress.config("viewportWidth") / 2);
+        });
+    });
+
+    it("tips page has the Search section list on the left, as other sections do", () => {
+        cy.visit("search/tips");
+        cy.get("aside.before nav.hsg-section-nav").should("have.length", 1).within(() => {
+            cy.get("h2").should("have.text", "Search");
+            cy.get("a").should("have.length", 2);
+            cy.contains("a", "Search Tips").should("have.attr", "aria-current", "page");
+        });
+        cy.get("aside.before nav.hsg-section-nav").then(($nav) => {
+            expect($nav[0].getBoundingClientRect().right).to.be.lessThan(Cypress.config("viewportWidth") / 2);
+        });
+    });
+
+    it("tips page documents the search options with live examples (OP#1631)", () => {
+        cy.visit("search/tips");
+        cy.contains("h2", "Search options").should("have.attr", "id", "search-options");
+        ["search-method", "matching", "hybrid", "word-forms", "exact-case", "exact-punctuation"]
+            .forEach((id) => cy.get(`main #${id}`).should("exist"));
+        cy.contains("main h3", "Matching").should("have.attr", "id", "matching");
+        cy.get("main #hybrid").should("contain.text", "Keywords and meaning").and("contain.text", "meaning");
+        cy.get("main #word-forms").should("contain.text", "Word forms");
+        // each option has an example that turns it on, next to one without
+        cy.get("main a[href*='q=anti-semitism'][href*='mode=hybrid']").should("have.length", 1);
+        cy.get("main a[href*='q=anti-semitism']:not([href*='mode='])").should("have.length", 1);
+        ["stem=yes", "case=yes", "punct=yes"].forEach((param) => {
+            cy.get(`main a[href*='${param}']`).should("have.length", 1);
+        });
+        cy.contains("main", "Use the new hybrid mode").should("not.exist");
     });
 
     // A swallowed vector leg, or relevance re-sorted by raw ft:score, makes
