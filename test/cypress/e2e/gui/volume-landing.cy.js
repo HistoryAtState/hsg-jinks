@@ -61,8 +61,9 @@ describe("volume landing page", { testIsolation: false }, () => {
         });
     });
 
-    it("opens the volume at its first section, front matter included", () => {
-        cy.get("a.hsg-frus__open").should("have.text", "Open").and("have.attr", "href").and("match", /\/frus1981-88v05\/pressrelease$/);
+    it("opens the volume at its first section, front matter included, past the press release", () => {
+        // The press release comes first, but is supplementary (OP#1625).
+        cy.get("a.hsg-frus__open").should("have.text", "Open").and("have.attr", "href").and("match", /\/frus1981-88v05\/abouttheseries$/);
     });
 
     it("lists the compilation with nested chapters and document ranges in the sidebar TOC", () => {
