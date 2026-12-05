@@ -552,6 +552,19 @@ describe("search landing page layout and shared sidebar (OP#1436)", () => {
         });
     });
 
+    it("nests the sections under Entire Office of the Historian Website (OP#1627)", () => {
+        cy.visit("search?q=salt");
+        cy.get(".hsg-filter-subsections input[name='within']").should("have.length.at.least", 6);
+        cy.get("#within-entire-site").closest(".usa-checkbox").next().should("have.class", "hsg-filter-subsections");
+        cy.get("#within-entire-site").then(($entire) => {
+            cy.get("#within-documents").should(($docs) => {
+                const indent = $docs[0].nextElementSibling.getBoundingClientRect().left
+                    - $entire[0].nextElementSibling.getBoundingClientRect().left;
+                expect(indent).to.be.within(24, 40);
+            });
+        });
+    });
+
     it("the landing page has no Sort by and a single Search button", () => {
         cy.visit("search");
         cy.get("#sort-by").should("not.exist");
