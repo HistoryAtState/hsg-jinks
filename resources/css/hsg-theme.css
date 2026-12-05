@@ -2645,6 +2645,25 @@ main :is(.usa-paragraph, .usa-collection__item) {
     margin-top: var(--uswds-space-3);
 }
 
+/* A tag drill-down is page content, not navigation chrome: its names are
+   set like the page's text, serif and near-black, rather than in the
+   sidebar's gray sans; blue and underlined on hover or focus, as
+   content links are (OP#1622). */
+main .tags-drilldown .usa-sidenav a:not(.usa-button):not(.uswds-button):not(.usa-current) {
+    font-family: var(--uswds-font-alt);
+    color: var(--uswds-color-base-darkest, #1b1b1b);
+}
+
+/* The count pill stays in the interface sans. */
+main .tags-drilldown .tags-drilldown__count {
+    font-family: var(--uswds-font-ui);
+}
+
+main .tags-drilldown .usa-sidenav a:not(.usa-button):not(.uswds-button):not(.usa-current):is(:hover, :focus) {
+    color: var(--uswds-color-primary, #005ea2);
+    text-decoration: underline;
+}
+
 /* Tag drill-down counts (/tags/presidents and the like): a soft gray pill
    set a little apart from the tag name. min-width and centering keep
    one- and two-digit counts the same rounded size down the list. */

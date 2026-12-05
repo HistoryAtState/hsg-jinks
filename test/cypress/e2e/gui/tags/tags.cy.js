@@ -127,6 +127,16 @@ describe("tag browse page: direct hits, dig-deeper, and empty states", () => {
         });
     });
 
+    it("sets drill-down names like page text, serif and near-black (OP#1622)", () => {
+        cy.visit("tags/secretaries-of-state");
+        cy.contains(".tags-drilldown a", "Acheson, Dean Gooderham").then(($a) => {
+            expect($a.css("font-family")).to.match(/Merriweather/);
+            expect($a.css("color")).to.eq("rgb(27, 27, 27)");
+        });
+        cy.contains(".tags-drilldown a", "Acheson, Dean Gooderham").find(".tags-drilldown__count")
+            .should("have.css", "font-family").and("match", /Public Sans/);
+    });
+
     it("an entry with nothing tagged anywhere beneath it renders a non-blank empty state", () => {
         // washington-george, not lincoln-abraham: FRUS coverage starts in
         // 1861, so a Washington entry can never gain a tagged volume, while
