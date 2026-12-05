@@ -203,3 +203,37 @@ declare function ext:register-nav($list as element(tei:list)) as element(nav)? {
         else
             ()
 };
+
+(:~
+ : The id a register entry is linked by (OP#1624): a document's
+ : person and term links point at persons#p_RR_1, terms#t_ABM_1, the ids
+ : of the structured entries in the register's standOff (listPerson/person,
+ : list/item), while the entries shown are a separate hand-ordered list.
+ : An entry whose name points at its record (persName or term with
+ : @sameAs="#p_RR_1", as the legacy frus TEI's xml:id there would convert
+ : to) takes that id. Otherwise, as in frus-tei today, where the shown
+ : entries carry no ids, it takes the id of the standOff record whose name
+ : (persName, or term) matches the entry's bold lead-in, compared without
+ : case, spaces or punctuation; "" when no record, or more than one,
+ : matches.
+ :)
+declare function ext:register-entry-id($item as element(tei:item)) as xs:string {
+    let $register := $item/ancestor::tei:div[@xml:id = ('persons', 'terms')][1]
+    let $lead := ($item/tei:hi)[1]
+    let $pointer := substring-after(($lead//(tei:persName | tei:term)/@sameAs)[1], '#')
+    return
+        if (empty($register) or empty($lead) or exists($item/tei:list)) then ""
+        else if ($pointer ne '' and exists(root($item)//tei:standOff//*[@xml:id = $pointer])) then $pointer
+        else
+            let $key := ext:register-key($lead)
+            let $records :=
+                if ($register/@xml:id = 'persons') then
+                    root($item)//tei:standOff//tei:person[tei:persName ! ext:register-key(.) = $key]
+                else
+                    root($item)//tei:standOff//tei:item[@xml:id][tei:term ! ext:register-key(.) = $key]
+            return if (count($records) eq 1) then string($records/@xml:id) else ""
+};
+
+declare %private function ext:register-key($name as node()) as xs:string {
+    lower-case(replace(string($name), "[\s\p{P}]+", ""))
+};
