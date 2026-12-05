@@ -2794,3 +2794,32 @@ main :is(.usa-paragraph, .usa-collection__item) {
     vertical-align: super;
     font-size: smaller;
 }
+
+/* A person's service record nested under their name in the POCOM by-name
+   and by-year listings (dh:people-list): a sublist of the entry, as in
+   production, not a second row of cards. USWDS rules every collection
+   item off with a border-top, which put a line between each name and its
+   positions (OP#1616). The year's positions stay bold on by-year. */
+.usa-collection .usa-collection {
+    margin: var(--uswds-space-1, 0.5rem) 0 0;
+    padding-left: var(--uswds-space-205, 1.25rem);
+}
+
+.usa-collection .usa-collection > .usa-collection__item {
+    border-top: 0;
+    padding: 0 0 var(--uswds-space-1, 0.5rem);
+}
+
+.usa-collection .usa-collection .usa-collection__heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: normal;
+}
+
+.usa-collection .usa-collection .usa-collection__meta {
+    margin: 0;
+}
+
+.usa-collection .usa-collection .usa-collection__item--current .usa-collection__heading {
+    font-weight: bold;
+}
