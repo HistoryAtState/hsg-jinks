@@ -189,10 +189,8 @@
         { "id" : "resources-overview", "url" : "more-resources" },
         { "id" : "tags", "url" : "tags" },
         { "id" : "conferences", "url" : "conferences" },
-        { "id" : "contact-us", "url" : "about/contact-us" },
         { "id" : "developer", "url" : "developer" },
         { "id" : "education", "url" : "education" },
-        { "id" : "faq", "url" : "about/faq" },
         { "id" : "milestones", "url" : "milestones" },
         { "id" : "open", "url" : "open" },
         { "id" : "short-history", "url" : "departmenthistory/short-history" }

@@ -188,20 +188,12 @@
                         "id" : "conferences"
                     },
                     {
-                        "url" : "about/contact-us",
-                        "id" : "contact-us"
-                    },
-                    {
                         "url" : "developer",
                         "id" : "developer"
                     },
                     {
                         "url" : "education",
                         "id" : "education"
-                    },
-                    {
-                        "url" : "about/faq",
-                        "id" : "faq"
                     },
                     {
                         "url" : "milestones",
