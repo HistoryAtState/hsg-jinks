@@ -1075,7 +1075,11 @@ html {
 }
 
 /* Previous / next pager on chapter and document pages. */
+/* clear: a division may end in a floated paragraph (#float-right, the
+   "Last updated" line of About the Digital Edition), which the pager
+   otherwise rides up beside (OP#1621). */
 .hsg-frus__pager {
+    clear: both;
     display: flex;
     justify-content: space-between;
     align-items: baseline;
