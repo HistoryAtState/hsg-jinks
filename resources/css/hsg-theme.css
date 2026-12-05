@@ -3095,3 +3095,49 @@ figure:has(> .tei-media > .hsg-video) {
         padding-right: var(--uswds-space-05, 0.25rem);
     }
 }
+
+/* Rollups above the search results (srch:title-rollups): FRUS volumes whose
+   titles match, and matching chapters and sections, each one disclosure, so
+   they don't crowd the document results. */
+.hsg-rollups {
+    display: grid;
+    gap: var(--uswds-space-1);
+    margin: var(--uswds-space-2) 0;
+}
+
+.hsg-rollup {
+    border: 1px solid var(--uswds-color-base-lighter);
+    border-radius: 4px;
+    padding: var(--uswds-space-1) var(--uswds-space-2);
+}
+
+.hsg-rollup__summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--uswds-color-primary);
+}
+
+.hsg-rollup__note {
+    margin: var(--uswds-space-1) 0 0;
+    color: var(--uswds-color-base-dark);
+}
+
+.hsg-rollup__group {
+    margin-top: var(--uswds-space-1);
+}
+
+.hsg-rollup__volume {
+    margin: 0;
+    font-weight: 600;
+    color: var(--uswds-color-base-dark);
+}
+
+.hsg-rollup__type {
+    color: var(--uswds-color-base-dark);
+}
+
+.hsg-rollup__list {
+    margin: var(--uswds-space-05) 0 0;
+    display: grid;
+    gap: var(--uswds-space-05);
+}

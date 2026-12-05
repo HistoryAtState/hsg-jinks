@@ -230,11 +230,23 @@ declare %private function srch:searched-collections($uris as xs:string*) as map(
     map:merge(for $uri in $uris return map:entry($uri, collection($uri)))
 };
 
+(:~ ft:query options for FRUS division files with the given search role
+ : ("leaf" or "container", frus-tei's frus-search-role facet), on top of the
+ : search's own facets. :)
+declare %private function srch:frus-role-options($queryConfig as map(*), $role as xs:string) as map(*) {
+    map:merge(($srch:ft-query-options,
+        map { "facets": map:merge(($queryConfig?facets?facets, map { "frus-search-role": $role })) }))
+};
+
 declare %private function srch:query-sections($queryConfig as map(*), $docs as map(*)) as element()* {
     let $queryString := $queryConfig?query-string
     let $queryOptions := map:merge(($srch:ft-query-options, $queryConfig?fields, $queryConfig?facets))
-    (: frus omits ?fields, same limitation-driven exception hsg-shell carried for large result sets :)
-    let $frusQueryOptions := map:merge(($srch:ft-query-options, $queryConfig?facets))
+    (: frus omits ?fields, same limitation-driven exception hsg-shell carried
+       for large result sets. Its results are the leaf divisions
+       (frus-search-role "leaf"); divisions that include others are rolled
+       up above the results instead (srch:title-rollups), and tables of
+       contents have no role, so neither shows them. :)
+    let $frusQueryOptions := srch:frus-role-options($queryConfig, "leaf")
     let $otherPublications := $docs("/db/apps/other-publications")
     let $conferences := $docs("/db/apps/conferences")
     let $hac := $docs("/db/apps/hac")
@@ -256,8 +268,8 @@ declare %private function srch:query-sections($queryConfig as map(*), $docs as m
         (: FRUS is indexed at each division file's tei:TEI (frus-tei's
            collection.xconf): a hit stands for the file's one division,
            with its footnotes. A file without a division (a volume's root
-           file) is left out. :)
-        $frus//tei:TEI[ft:query(., $queryString, $frusQueryOptions)][tei:text/tei:body/tei:div],
+           file) has no search role, so the role facet leaves it out. :)
+        $frus//tei:TEI[ft:query(., $queryString, $frusQueryOptions)],
         $frusHistoryArticles//tei:body[ft:query(., $queryString, $queryOptions)],
         $frusHistoryDocuments//tei:body[ft:query(., $queryString, $queryOptions)],
         $frusHistoryMonograph//tei:div[ft:query(., $queryString, $queryOptions)],
@@ -341,6 +353,9 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
                 $queryConf?facets,
                 if (exists($dateFilter)) then map { "filter-query": $dateFilter } else ()
             ))
+            (: FRUS lists leaf divisions only, as the keyword leg does. map:put,
+               since map:merge keeps the first "facets" entry, from $opts :)
+            let $frusOpts := map:put($opts, "facets", map:merge(($queryConf?facets?facets, map { "frus-search-role": "leaf" })))
             let $otherPublications := $docs("/db/apps/other-publications")
             let $conferences := $docs("/db/apps/conferences")
             let $hac := $docs("/db/apps/hac")
@@ -359,7 +374,7 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
                 try { srch:scored-vector-hits($otherPublications//tei:body[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($conferences//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($hac//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
-                try { srch:scored-vector-hits($frus//tei:TEI[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)][tei:text/tei:body/tei:div]) } catch * { () },
+                try { srch:scored-vector-hits($frus//tei:TEI[ft:query-vector(., $vec, $srch:VECTOR_K, $frusOpts)]) } catch * { () },
                 try { srch:scored-vector-hits($frusHistoryArticles//tei:body[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($frusHistoryDocuments//tei:body[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($frusHistoryMonograph//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
@@ -495,9 +510,10 @@ declare %private function srch:results($context as map(*)) as map(*) {
                 catch * { () }
             (: how long the query itself took, kept with the cached entry so
                a cached page 2 still reports the real cost of the search :)
+            let $rollups := try { srch:rollups($p, $queryConf, $docs) } catch * { map {} }
             let $took := seconds-from-duration(util:system-dateTime() - $started)
             let $entry := map {
-                "id": $queryId, "hits": $sorted, "results-vol-ids": $volIds, "took": $took,
+                "id": $queryId, "hits": $sorted, "results-vol-ids": $volIds, "took": $took, "rollups": $rollups,
                 "range-start": $range?start, "range-end": $range?end, "created": current-dateTime()
             }
             let $store := cache:put($cacheName, $cacheKey, map { "created": $cache?created, "purged": $cache?purged, "queries": map:put($cache?queries, $queryId, $entry) })
@@ -514,10 +530,142 @@ declare %private function srch:results($context as map(*)) as map(*) {
             "end": $p?start + count($window) - 1,
             "results-vol-ids": $results?results-vol-ids,
             "took": $results?took,
+            "rollups": $results?rollups,
             "range-start": $results?("range-start"),
             "range-end": $results?("range-end")
         }
     ))
+};
+
+(: ============== title rollups ============== :)
+
+(:~ How many containers the rollup lists, the best matches first. :)
+declare variable $srch:ROLLUP-MAX := 100;
+
+(:~ How many semantic matches join the rollup in hybrid mode. A KNN search
+ : always returns its k nearest containers, close or not, and its scores
+ : don't compare across queries ("china" scores 0.87 against the chapter
+ : "Japan"), so only the nearest few are taken. :)
+declare variable $srch:ROLLUP-SEMANTIC := 5;
+
+(:~
+ : The FRUS hits rolled up above the results instead of listed among them:
+ : volumes whose own title matches the keyword ("China, 1973–1976"), and the
+ : divisions that include other divisions (frus-search-role "container":
+ : most chapters, subchapters and compilations) that match the search, with
+ : its match options, volumes and dates. A container's indexed text is its
+ : heading and any prose of its own; the divisions it includes are indexed
+ : in their own files. In hybrid mode, the nearest containers in meaning
+ : ($srch:ROLLUP-SEMANTIC) join the keyword matches, fused the way the
+ : results are. Only when the search has
+ : a keyword and covers FRUS. Strings only, so the search cache holds no
+ : nodes for them.
+ :)
+declare %private function srch:rollups($p as map(*), $queryConf as map(*), $docs as map(*)) as map(*) {
+    let $frus := $docs($srch:FRUS_COL)
+    return
+        if (normalize-space($p?q) eq "" or empty($frus)) then
+            map {}
+        else
+            let $escaped := srch:escape-unsupported-characters($p?q)
+            let $volumes :=
+                if (exists($p?("volume-id"))) then ()
+                else
+                    for $tei in $frus//tei:TEI[ft:query(., "hsg-volume-title:(" || $escaped || ")", $srch:ft-query-options)]
+                    (: the title is in each volume's <id>_includes file :)
+                    let $id := substring-before($tei/@xml:id, "_includes")
+                    where $id ne ""
+                    order by $id
+                    return map { "id": $id, "title": (hsg:publication-title($id)[. ne ""], $id)[1], "href": "/historicaldocuments/" || $id }
+            let $options := map:merge((srch:frus-role-options($queryConf, "container"), map { "fields": "hsg-url" }))
+            let $keyword :=
+                for $tei in $frus//tei:TEI[ft:query(., $queryConf?query-string, $options)]
+                order by ft:score($tei) descending
+                return $tei
+            let $semantic :=
+                if ($p?mode ne "hybrid") then ()
+                else
+                    try {
+                        let $vec := vector:embed($p?q, $srch:EMBED_MODEL)
+                        let $dateFilter := $queryConf?("date-query")
+                        let $vOptions := map:merge(($options,
+                            if (exists($dateFilter)) then map { "filter-query": $dateFilter } else ()))
+                        let $ranked :=
+                            for $row in srch:scored-vector-hits($frus//tei:TEI[ft:query-vector(., $vec, $srch:ROLLUP-SEMANTIC, $vOptions)])
+                            order by $row?score descending empty least
+                            return $row?node
+                        return subsequence($ranked, 1, $srch:ROLLUP-SEMANTIC)
+                    } catch * { () }
+            let $containers := if (exists($semantic)) then srch:fuse-rrf($keyword, $semantic) else $keyword
+            let $listed :=
+                for $tei at $rank in subsequence($containers, 1, $srch:ROLLUP-MAX)
+                let $href := (string(ft:field($tei, "hsg-url"))[. ne ""], "/historicaldocuments/" || normalize-space(($tei/tei:teiHeader//tei:bibl[@type = "frus-volume-id"])[1]) || "/" || $tei/tei:text/tei:body/tei:div/@xml:id)[1]
+                let $type := replace(string(($tei/tei:teiHeader//tei:bibl[@type = "frus-division-type"])[1]), "-pending$", "")
+                return map {
+                    "rank": $rank,
+                    "volume": tokenize($href, "/")[3],
+                    "type": switch ($type) case "toc" return "Contents" default return upper-case(substring($type, 1, 1)) || substring($type, 2),
+                    "title": srch:frus-title($tei/tei:text/tei:body/tei:div),
+                    "href": $href
+                }
+            return map { "volumes": array { $volumes }, "containers": array { $listed }, "container-count": count($containers) }
+};
+
+(:~
+ : The rollup rows above the results, on their first page, each a
+ : disclosure: "3 volumes with "china" in the title" and "14 chapters and
+ : sections match "law of the sea"", the latter grouped by volume, the
+ : volume with the best match first.
+ :)
+declare function srch:title-rollups($context as map(*)) as element(div)? {
+    let $r := srch:results($context)
+    let $volumes := $r?rollups?volumes?*
+    let $containers := $r?rollups?containers?*
+    let $total := $r?rollups?("container-count")
+    let $q := "&#8220;" || $r?q || "&#8221;"
+    let $plural := function($n, $one, $many) { format-number($n, "#,##0") || " " || (if ($n eq 1) then $one else $many) }
+    return
+        if ($r?start gt 1 or empty(($volumes, $containers))) then
+            ()
+        else
+            <div class="hsg-rollups">
+            {
+                if (exists($volumes)) then
+                    <details class="hsg-rollup">
+                        <summary class="hsg-rollup__summary">{$plural(count($volumes), "volume", "volumes") || " with " || $q || " in the title"}</summary>
+                        <ul class="usa-list usa-list--unstyled hsg-rollup__list">
+                        {
+                            for $v in $volumes
+                            return <li><a href="{$context?context-path}{$v?href}">{$v?title}</a></li>
+                        }
+                        </ul>
+                    </details>
+                else (),
+                if (exists($containers)) then
+                    <details class="hsg-rollup">
+                        <summary class="hsg-rollup__summary">{$plural($total, "chapter or section matches", "chapters and sections match") || " " || $q}</summary>
+                        {
+                            if ($total gt count($containers)) then
+                                <p class="hsg-rollup__note">Showing the {count($containers)} best matches.</p>
+                            else (),
+                            for $c in $containers
+                            group by $vol := $c?volume
+                            order by min($c?rank)
+                            return
+                                <div class="hsg-rollup__group">
+                                    <p class="hsg-rollup__volume">{(hsg:publication-title($vol)[. ne ""], $vol)[1]}</p>
+                                    <ul class="usa-list usa-list--unstyled hsg-rollup__list">
+                                    {
+                                        for $one in $c
+                                        return <li><span class="hsg-rollup__type">{$one?type || ": "}</span><a href="{$context?context-path}{$one?href}">{$one?title}</a></li>
+                                    }
+                                    </ul>
+                                </div>
+                        }
+                    </details>
+                else ()
+            }
+            </div>
 };
 
 (: ============== per-type result rendering registry ============== :)
