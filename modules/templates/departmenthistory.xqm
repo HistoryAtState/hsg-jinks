@@ -1478,8 +1478,9 @@ declare function dh:chiefs-listing-content($context as map(*)) as element()+ {
         )
         else
             let $mission := dh:chiefs-country-doc($id)
+            (: No "Chiefs of Mission" h2 above the list: the h1 already says
+               it, and an organization's page has none either (OP#1615). :)
             return (
-                <h2>Chiefs of Mission</h2>,
                 dh:mission-chiefs-list($context, $mission/chiefs/*, $mission/territory-id/string()),
                 dh:mission-other-list($context, $mission/other-nominees/chief, "Other Nominees")
             )
