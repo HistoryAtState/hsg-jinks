@@ -846,7 +846,7 @@ declare function srch:search-options($context as map(*)) as element(details) {
                         {
                             for $method in (
                                 map { "value": "keyword", "label": "Keywords", "description": "Finds the words you type." },
-                                map { "value": "hybrid", "label": "Keywords and meaning", "description": "Hybrid mode: also finds related wording." }
+                                map { "value": "hybrid", "label": "Keywords and meaning", "description": "Hybrid mode: also finds related wording, e.g. nuclear accident in Ukraine also finds Chernobyl." }
                             )
                             let $id := "mode-" || $method?value
                             return
@@ -864,9 +864,9 @@ declare function srch:search-options($context as map(*)) as element(details) {
                         <legend class="hsg-search-options__legend">Matching</legend>
                         {
                             for $option in (
-                                map { "name": "stem", "label": "Word forms (stemming)", "effect": "broadens", "example": "negotiation also finds negotiations, negotiating" },
-                                map { "name": "case", "label": "Exact case", "effect": "narrows", "example": "Goa, not GOA" },
-                                map { "name": "punct", "label": "Exact punctuation", "effect": "narrows", "example": "S/S and F-16 as written" }
+                                map { "name": "stem", "label": "Word forms (stemming)", "effect": "broadens", "example": "hijack also finds hijacking, hijacked, hijackers" },
+                                map { "name": "case", "label": "Exact case", "effect": "narrows", "example": "AID, the agency, not aid" },
+                                map { "name": "punct", "label": "Exact punctuation", "effect": "narrows", "example": "Moscow’s, not every Moscow" }
                             )
                             let $id := "match-" || $option?name
                             return
