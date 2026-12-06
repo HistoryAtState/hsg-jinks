@@ -3190,6 +3190,10 @@ figure:has(> .tei-media > .hsg-video) {
     /* a horizontal drag on the bars picks dates; a vertical one scrolls
        the page (search-timeline.js) */
     touch-action: pan-y;
+    /* bars narrower than pb-timeline's 14px rather than a timeline wider
+       than the screen; on phones there are fewer of them
+       (search-timeline.js) */
+    --pb-timeline-min-width: 0;
     --pb-timeline-height: 90px;
     --pb-timeline-color-bin: var(--uswds-color-primary);
     --pb-timeline-color-highlight: var(--uswds-color-primary-dark);

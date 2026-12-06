@@ -127,6 +127,14 @@ describe("search timelines", () => {
             .should("have.length.at.least", 2);
     });
 
+    it("fits a phone's width once opened, with at most 24 bars", () => {
+        cy.viewport(390, 844);
+        cy.visit("search?q=cuba&within=documents");
+        cy.get("details.hsg-timeline--results summary").click();
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length.at.least", 2).and("have.length.at.most", 24);
+        cy.document().its("documentElement.scrollWidth").should("be.at.most", 390);
+    });
+
     it("is open from tablet width up", () => {
         cy.viewport(640, 900);
         cy.visit("search?q=cuba&within=documents");
