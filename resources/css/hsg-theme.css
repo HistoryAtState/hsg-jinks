@@ -3316,3 +3316,31 @@ figure:has(> .tei-media > .hsg-video) {
 .article-container .hsg-article-date {
     margin-top: 0;
 }
+
+/* Text contrast of at least 4.5:1 (WCAG 2.2 AA 1.4.3), where the USWDS
+   navy palette falls short:
+   - the banner's "Here's how you know" (#73b3e7 on the banner's
+     #0b4778, 4.26:1) is primary-lighter (7.7:1), white on hover;
+   - pagination links outside the search and FRUS pagers (#2378c3 on the
+     page's #ecf1f7, 4.06:1) are primary-dark (5.9:1), as those pagers' are;
+   - links in a summary box (primary-dark on info-lighter, 4.45:1) are
+     primary-darker (6.4:1). */
+.usa-banner__button {
+    color: var(--uswds-color-primary-lighter);
+}
+
+.usa-banner__button:hover {
+    color: var(--uswds-color-white);
+}
+
+.usa-banner__button:hover::after {
+    background-color: var(--uswds-color-white);
+}
+
+.usa-pagination__link {
+    color: var(--uswds-color-primary-dark);
+}
+
+.usa-summary-box a:not(.usa-button) {
+    color: var(--uswds-color-primary-darker);
+}

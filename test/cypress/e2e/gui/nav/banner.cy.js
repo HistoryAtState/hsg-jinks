@@ -77,7 +77,9 @@ if (bannerEnabled) {
         });
 
         // Figma "USA Header" banner (I4336:64988;4159:47550): white text on
-        // blue-70v, "Here's how you know" in #73b3e7. Without the flag (see
+        // blue-70v. Figma's "Here's how you know" in #73b3e7 is 4.26:1 on it,
+        // below WCAG's 4.5:1, so it is primary-lighter (#d9e8f6, 7.7:1)
+        // instead (hsg-theme.css). Without the flag (see
         // hsg-theme.css) the text, and the guidance below it, start at the
         // logo's edge.
         it("follows the theme's colours and lines up with the logo", () => {
@@ -85,7 +87,7 @@ if (bannerEnabled) {
             cy.visit("/");
             cy.get(".usa-banner").should("have.css", "background-color", "rgb(11, 71, 120)");
             cy.get(".usa-banner__header-text").should("have.css", "color", "rgb(255, 255, 255)");
-            cy.get(".usa-banner__button-text").should("have.css", "color", "rgb(115, 179, 231)");
+            cy.get(".usa-banner__button-text").should("have.css", "color", "rgb(217, 232, 246)");
             cy.get(".usa-logo").then(($logo) => {
                 const logoLeft = $logo[0].getBoundingClientRect().left;
                 cy.get(".usa-banner__header-text").should(($t) => {
