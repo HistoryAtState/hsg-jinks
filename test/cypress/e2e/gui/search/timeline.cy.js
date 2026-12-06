@@ -75,6 +75,29 @@ describe("search timelines", () => {
             .should(($summary) => expect($summary[0].tabIndex).to.equal(0));
     });
 
+    it("gives each bar a count of documents only, with no list of them", () => {
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-timeline pb-timeline").first().invoke("attr", "url").then((url) => {
+            cy.location("origin").then((origin) => cy.request(origin + url)).its("body").then((bins) => {
+                const values = Object.values(bins);
+                expect(values.length).to.be.greaterThan(1);
+                values.forEach((count) => expect(count).to.be.a("number"));
+            });
+        });
+    });
+
+    it("names the unit beside a bar's count in its tooltip", () => {
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-timeline pb-timeline")
+            .shadow()
+            .find(".bin-container")
+            .filter((i, bin) => Number(bin.dataset.value) > 1)
+            .first()
+            .trigger("mouseenter")
+            .trigger("mousemove", "center");
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".tooltip-text").invoke("text").should("match", /: [\d,]+ documents$/);
+    });
+
     it("looks like the rollups above it: the same box and summary", () => {
         cy.visit("search?q=cuba&within=documents");
         cy.get(".hsg-rollup > summary").first().then(($rollup) => {
@@ -159,7 +182,7 @@ describe("search timelines", () => {
         hitCount().then((total) => {
             cy.get(".hsg-timeline pb-timeline").first().invoke("attr", "url").then((url) => {
                 cy.location("origin").then((origin) => cy.request(origin + url)).its("body").then((bins) => {
-                    const sum = Object.values(bins).reduce((n, bin) => n + bin.count, 0);
+                    const sum = Object.values(bins).reduce((n, count) => n + count, 0);
                     expect(sum).to.equal(total);
                 });
             });

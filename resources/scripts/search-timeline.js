@@ -17,7 +17,19 @@
         }
         await customElements.whenDefined("pb-timeline");
         await timeline.updateComplete;
+        withUnit(timeline);
         document.dispatchEvent(new CustomEvent("pb-results-received", { detail: { key: channel } }));
+    }
+
+    // The counts in pb-timeline's tooltips, for a bar or a selection, with
+    // their unit: "301 documents". pb-timeline formats both through its
+    // _numberWithCommas (pb-components 3.0.0-next-4.24), and only them.
+    function withUnit(timeline) {
+        const format = new Intl.NumberFormat("en-US");
+        timeline._numberWithCommas = (value) => {
+            const n = Number(value);
+            return `${format.format(n)} ${n === 1 ? "document" : "documents"}`;
+        };
     }
 
     // Searches again within the picked bins, sent as the dates parameter

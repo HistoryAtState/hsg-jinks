@@ -259,7 +259,7 @@
         "/api/search/timeline/{id}/{kind}": {
             "get": {
                 "summary": "Timeline data of a search",
-                "description": "Counts of a cached search's FRUS results by date, for pb-timeline (srch:timeline-data): kind 'results' counts the result set, 'semantic' the 500 FRUS divisions nearest the query. Each date maps to its count and links to up to three documents; undated ones are left out. The search is named by its cache id, since pb-timeline appends start and end to the url. Empty when the search is no longer cached.",
+                "description": "Counts of a cached search's FRUS results by date, for pb-timeline (srch:timeline-data): kind 'results' counts the result set, 'semantic' the 500 FRUS divisions nearest the query. Each date maps to its count of documents; undated ones are left out. The search is named by its cache id, since pb-timeline appends start and end to the url. Empty when the search is no longer cached.",
                 "operationId": "searchapi:timeline",
                 "x-error-handler": "hsg-errors:handle",
                 "tags": [
