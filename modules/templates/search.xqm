@@ -797,15 +797,30 @@ declare function srch:timeline($context as map(*)) as element()? {
                a template, inserted and loaded only once the disclosure is
                first opened (search-timeline.js): a pb-timeline never loaded
                throws on every mouseup, a pick on another timeline included. :)
-            <section class="hsg-timelines" aria-label="Timelines of the results">
+            (: titled by the keyword, quoted as the rollups quote it; a
+               search with none has documents found, not matching :)
+            let $q := normalize-space($r?q)
+            let $quoted := if ($q ne "") then "&#8220;" || $q || "&#8221;" else ()
+            return
+            <section class="hsg-timelines" aria-label="{
+                if (exists($quoted)) then "Timelines of documents matching " || $quoted
+                else "Timeline of the documents found"
+            }">
             {
-                for $kind in ("results", "semantic"[$r?mode eq "hybrid" and exists($r?q)])
+                for $kind in ("results", "semantic"[$r?mode eq "hybrid" and exists($quoted)])
                 return
-                    <details class="hsg-disclosure hsg-timeline hsg-timeline--{$kind}">
+                    (: the "Showing" label and its clear button only once dates
+                       are picked (hsg-theme.css): before, they only repeat
+                       the timeline's own span :)
+                    <details class="hsg-disclosure hsg-timeline hsg-timeline--{$kind}{ if (exists($r?dates)) then ' hsg-timeline--picked' else '' }">
                     { if ($kind eq "results") then attribute data-open-from { "tablet" } else () }
                         <summary class="hsg-disclosure__summary">{
-                            if ($kind eq "results") then "Results by date"
-                            else "When this topic was discussed: the " || $srch:TIMELINE_K || " closest semantic matches by date"
+                            if ($kind eq "semantic") then
+                                "Timeline of the " || $srch:TIMELINE_K || " documents closest in meaning to " || $quoted
+                            else if (exists($quoted)) then
+                                "Timeline of documents matching " || $quoted
+                            else
+                                "Timeline of the documents found"
                         }</summary>
                         <template class="hsg-timeline__template">
                             <pb-timeline url="{$context?context-path}/api/search/timeline/{$r?id}/{$kind}" subscribe="hsg-timeline-{$kind}"
