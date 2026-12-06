@@ -826,47 +826,25 @@ declare function srch:timeline($context as map(*)) as element()? {
 
 (:~
  : The data of one timeline, as pb-timeline reads it: for each bar, keyed
- : by its first day (srch:timeline-counts), the count of FRUS divisions and
- : links to the best-ranked three. Undated divisions are left out. $kind "results" counts the search's
- : result set; "semantic" the $srch:TIMELINE_K nearest FRUS divisions to the
- : query. Empty when the search is no longer cached.
+ : by its first day (srch:timeline-counts), the count of FRUS divisions,
+ : with no list of them, so no hit is read for its title or link.
+ : Undated divisions are left out. $kind "results" counts the search's
+ : result set, from the date facet counted when the search ran; "semantic"
+ : the $srch:TIMELINE_K nearest FRUS divisions to the query. Empty when the
+ : search is no longer cached.
  :)
 declare function srch:timeline-data($id as xs:string, $kind as xs:string, $contextPath as xs:string) as map(*) {
     let $entry := cache:get($srch:CACHE, $id)
-    (: only the hits the tooltips link need reading: the first
-       $srch:TIMELINE_INFO, best first when a page has sorted the search by
-       relevance, cut before they are filtered, since filtering all 290,000
-       of "state" took 10 s :)
-    let $hits :=
-        if (empty($entry?params)) then ()
-        else if ($kind eq "semantic") then srch:timeline-semantic-hits($entry?params)
-        else
-            let $ranked := if (map:contains($entry?orders, "relevance")) then $entry?orders?relevance else $entry?hits
-            return subsequence($ranked, 1, $srch:TIMELINE_INFO)[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
     let $bins :=
-        if ($kind eq "results" and exists($entry?("date-counts"))) then $entry?("date-counts")
-        else srch:timeline-counts($hits, ())
-    let $counts := $bins?counts
-    (: the tooltips link the best-ranked hits of each day, from the first
-       $srch:TIMELINE_INFO hits only, since each needs its node read :)
-    let $info := map:merge(
-        for $hit in subsequence($hits, 1, $srch:TIMELINE_INFO)
-        let $date := srch:timeline-bin(srch:timeline-day($hit), $bins?scope)
-        where map:contains($counts, $date)
-        group by $date
-        return map:entry($date, array {
-            for $h in subsequence($hit, 1, 3)
-            return serialize(
-                <a href="{$contextPath}{ft:field($h, 'hsg-url')}" part="tooltip-link">{srch:frus-title($h/tei:text/tei:body/tei:div)}</a>)
-        })
-    )
-    return map:merge(
-        for $date in map:keys($counts)
-        return map:entry($date, map {
-            "count": $counts?($date),
-            "info": ($info($date), array {})[1]
-        })
-    )
+        if (empty($entry?params)) then
+            map { "counts": map {} }
+        else if ($kind eq "semantic") then
+            srch:timeline-counts(srch:timeline-semantic-hits($entry?params), ())
+        else if (exists($entry?("date-counts"))) then
+            $entry?("date-counts")
+        else
+            srch:timeline-counts($entry?hits[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)], ())
+    return $bins?counts
 };
 
 (:~
@@ -955,9 +933,6 @@ declare %private function srch:timeline-bin($day as xs:string, $scope as xs:stri
     else if ($scope eq "M") then substring($day, 1, 7) || "-01"
     else $day
 };
-
-(:~ How many of a search's best-ranked hits the timeline's tooltips link from. :)
-declare variable $srch:TIMELINE_INFO as xs:integer := 500;
 
 (:~ The FRUS divisions nearest the search's query, filtered as its vector leg is. :)
 declare %private function srch:timeline-semantic-hits($p as map(*)) as element()* {
