@@ -541,8 +541,8 @@ declare %private function srch:order($hits as element()*, $sortBy as xs:string, 
  : absorbs repeat lookups after the first.
  :)
 declare %private function srch:results($context as map(*)) as map(*) {
-    (: as in hsg-shell, "took" is the time this request spent getting its
-       results: the whole search, or only the cache lookup and any sort :)
+    (: "took" is the time the search took: this request's, or for a search
+       served from the cache, the time it took when it ran :)
     let $started := util:system-time()
     let $p := srch:read-params($context)
     let $sortBy := $p?("sort-by")
@@ -595,7 +595,9 @@ declare %private function srch:results($context as map(*)) as map(*) {
                 "results-vol-ids": $volIds, "rollups": $rollups, "date-counts": $dateCounts,
                 (: for the timelines (srch:timeline-data), which work from the cache :)
                 "params": $p,
-                "range-start": $range?start, "range-end": $range?end, "created": current-dateTime()
+                "range-start": $range?start, "range-end": $range?end, "created": current-dateTime(),
+                (: the search's own time, reported again when it is reused :)
+                "took": seconds-from-duration(util:system-time() - $started)
             }
     (: The entry comes from the cache, so its maps are read with the lookup
        operator: calling a cached map as a function ($orders($sortBy)) fails in
@@ -615,9 +617,13 @@ declare %private function srch:results($context as map(*)) as map(*) {
     let $window := subsequence($sorted, $p?start, $p?("per-page"))
     (: The page asks for its results several times, and the first call does
        the work: the sidebar's volume filter is rendered before the summary.
-       So the first call keeps its time for the others to report. :)
+       So the first call keeps its time for the others to report. The time
+       is the search's own, kept with it in the cache, so the next page,
+       another order or a reload report the time it took when it ran: a
+       cache lookup takes next to nothing, and used to say "0.000s". :)
     let $took := (
         request:get-attribute($srch:TOOK_ATTR),
+        $entry?took,
         seconds-from-duration(util:system-time() - $started)
     )[1]
     let $keep := request:set-attribute($srch:TOOK_ATTR, $took)

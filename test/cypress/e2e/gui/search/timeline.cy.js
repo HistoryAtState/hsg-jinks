@@ -37,6 +37,17 @@ describe("search timelines", () => {
         });
     });
 
+    it("reports the time the search took, also when the page comes from the cache", () => {
+        const took = () => cy.get(".hsg-results-summary").invoke("text").then((text) => text.match(/Search completed in ([\d.]+)s/)[1]);
+        cy.visit("search?q=cuba&within=documents&mode=hybrid");
+        took().then((first) => {
+            cy.reload();
+            took().should("equal", first).and("not.equal", "0.000");
+            cy.visit("search?q=cuba&within=documents&mode=hybrid&start=11");
+            took().should("equal", first);
+        });
+    });
+
     it("offers a whole-site search the same search limited to Historical Documents, instead of a timeline", () => {
         cy.visit("search?q=cuba&mode=hybrid");
         cy.get(".usa-collection").should("exist");
