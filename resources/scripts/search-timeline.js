@@ -58,6 +58,22 @@
     document.addEventListener("pb-timeline-date-changed", picked);
     document.addEventListener("pb-timeline-reset-selection", () => search([]));
 
+    // The dates picked on the timeline narrow the search's own results, so
+    // they and the form's start and end dates go together. Applying new
+    // start or end dates replaces them, though: the bars were drawn for the
+    // old ones.
+    document.addEventListener("formdata", (event) => {
+        if (event.target.id !== "hsg-search" || !event.formData.has("dates")) {
+            return;
+        }
+        const now = new URLSearchParams(window.location.search);
+        const changed = ["start-date", "end-date", "start-time", "end-time"]
+            .some((name) => (event.formData.get(name) || "") !== (now.get(name) || ""));
+        if (changed) {
+            event.formData.delete("dates");
+        }
+    });
+
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", start);
     } else {

@@ -256,7 +256,7 @@ declare %private function srch:with-dates($queryConf as map(*), $dates as xs:str
                 $queryConf?facets?facets,
                 map { "date": fold-left($dates, [], function($paths, $date) { array:append($paths, tokenize($date, "-")) }) }
             ))
-        })
+        }) => map:put("dates", $dates)
 };
 
 (:~ Resolves each collection in scope once, for both legs. The legs bind a
@@ -385,14 +385,19 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
         try {
             let $vec := vector:embed($q, $srch:EMBED_MODEL)
             let $dateFilter := $queryConf?("date-query")
+            (: the dates picked on the timeline are not a filter of the KNN
+               search: filtered, it would find the VECTOR_K nearest within
+               them, hits the bar never counted. The nearest are found as for
+               the search without them, and those outside them dropped. :)
+            let $facets := map:remove($queryConf?facets?facets, "date")
             let $opts := map:merge((
                 $srch:ft-query-options,
-                $queryConf?facets,
+                map { "facets": $facets },
                 if (exists($dateFilter)) then map { "filter-query": $dateFilter } else ()
             ))
             (: FRUS lists leaf divisions only, as the keyword leg does. map:put,
                since map:merge keeps the first "facets" entry, from $opts :)
-            let $frusOpts := map:put($opts, "facets", map:merge(($queryConf?facets?facets, map { "frus-search-role": "leaf" })))
+            let $frusOpts := map:put($opts, "facets", map:merge(($facets, map { "frus-search-role": "leaf" })))
             let $otherPublications := $docs("/db/apps/other-publications")
             let $conferences := $docs("/db/apps/conferences")
             let $hac := $docs("/db/apps/hac")
@@ -426,7 +431,15 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
                 for $row in $scored
                 order by $row?score descending empty least, $row?id
                 return $row?node
-            return subsequence($ranked, 1, $srch:VECTOR_K)
+            let $nearest := subsequence($ranked, 1, $srch:VECTOR_K)
+            return
+                if (exists($queryConf?dates)) then
+                    for $hit in $nearest
+                    let $day := srch:timeline-day($hit)
+                    where some $date in $queryConf?dates satisfies starts-with($day, $date)
+                    return $hit
+                else
+                    $nearest
         } catch * {
             ()
         }
@@ -1278,14 +1291,41 @@ declare function srch:results-summary($context as map(*)) as element(p) {
                         else "within " || string-join($r?within, ", "),
                         if (exists($r?("range-start")) and exists($r?("range-end"))) then
                             "between " || format-dateTime($r?("range-start"), "[MNn] [D], [Y]") || " and " || format-dateTime($r?("range-end"), "[MNn] [D], [Y]")
-                        else ()
+                        else (),
+                        if (exists($r?dates)) then "dated (by earliest date) " || srch:dates-label($r?dates) else ()
                     ), " ")
                     || ", sorted by " || (switch ($r?("sort-by")) case "date-asc" return "dates (oldest first)" case "date-desc" return "dates (most recent first)" default return "relevance")
                 }.
                 { if (exists($r?took)) then " Search completed in " || format-number($r?took, "0.000") || "s." else () }
+                { srch:dates-clear($context, $r) }
             </p>
         else
-            <p class="usa-prose hsg-results-summary">No results were found.</p>
+            <p class="usa-prose hsg-results-summary">No results were found.{ srch:dates-clear($context, $r) ! (" ", .) }</p>
+};
+
+(:~ The dates picked on the timeline, for the summary: "1962", "October
+ : 1962", "October 22, 1962", or the first and last of a range. :)
+declare %private function srch:dates-label($dates as xs:string*) as xs:string {
+    let $label := function($date as xs:string) as xs:string {
+        let $parts := tokenize($date, "-")
+        return
+            switch (count($parts))
+            case 1 return $date
+            case 2 return format-date(xs:date($date || "-01"), "[MNn] [Y]")
+            default return format-date(xs:date($date), "[MNn] [D], [Y]")
+    }
+    let $sorted := sort($dates)
+    return
+        if (count($sorted) eq 1) then "in " || $label($sorted)
+        else "from " || $label($sorted[1]) || " to " || $label($sorted[last()])
+};
+
+(:~ A link to the same search without the dates picked on the timeline. :)
+declare %private function srch:dates-clear($context as map(*), $r as map(*)) as element(a)? {
+    if (exists($r?dates)) then
+        <a class="hsg-dates-clear" href="{$context?context-path}/search?{srch:pagination-query-string(map:remove($r, "dates"), 1)}">Clear the timeline selection</a>
+    else
+        ()
 };
 
 (:~ One card per hit: chips, title link, metadata list. The
@@ -1331,6 +1371,7 @@ declare %private function srch:pagination-query-string($r as map(*), $start as x
         $r?("end-date")[. ne ""] ! ("end-date=" || .),
         $r?("start-time")[. ne ""] ! ("start-time=" || .),
         $r?("end-time")[. ne ""] ! ("end-time=" || .),
+        if (exists($r?dates)) then "dates=" || encode-for-uri(string-join($r?dates, ";")) else (),
         "sort-by=" || $r?("sort-by"),
         if ($r?mode eq "hybrid") then "mode=hybrid" else (),
         ("stem", "case", "punct")[$r?match?(.)] ! (. || "=yes")
@@ -1735,6 +1776,15 @@ declare function srch:filters($context as map(*), $volumes as xs:boolean) as ele
             srch:date-filter($context, $within, $srch:FORM_ID, "hsg-filter-group hsg-date-filter",
                 <legend class="hsg-filter-group__title">Date</legend>, "disable"),
             if ($volumes) then srch:filter-volumes($context, $within) else srch:filter-volumes-placeholder($within)
+        }
+        {
+            (: the dates picked on the timeline ride along with every submit
+               of the search form; search-timeline.js drops them when the
+               form's own dates change, which replace them :)
+            let $dates := srch:read-params($context)?dates
+            return
+                if (exists($dates)) then <input type="hidden" name="dates" form="{$srch:FORM_ID}" value="{string-join($dates, ';')}" data-hsg-dates=""/>
+                else ()
         }
         <div class="hsg-search-filters__actions">
             <a class="usa-button usa-button--outline" href="{srch:reset-href($context)}">Reset filters</a>
