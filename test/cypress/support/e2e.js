@@ -15,6 +15,8 @@
 
 // Import commands.js using ES2015 syntax:
 import './commands'
+// axe accessibility checks (cy.injectAxe, cy.checkA11y), used by gui/a11y.cy.js
+import 'cypress-axe'
 
 // Handle uncaught exceptions from application code
 // Some errors in pb-components are non-critical and shouldn't fail tests
