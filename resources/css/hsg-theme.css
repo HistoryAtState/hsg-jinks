@@ -2979,6 +2979,16 @@ main .tags-drilldown .usa-sidenav a:not(.usa-button):not(.uswds-button):not(.usa
     max-width: 48rem;
 }
 
+/* In TEI content (conferences, HAC, FRUS History) the player sits in the
+   figure element the ODD's figure model emits, and the browser's default
+   figure margin (40px each side) indented it from the text. A video's
+   figure keeps only its vertical spacing, so the player lines up with the
+   text as it does on the Diplomatic Couriers pages. Image figures keep
+   their own margins. */
+figure:has(> .tei-media > .hsg-video) {
+    margin-inline: 0;
+}
+
 .hsg-video__frame,
 .hsg-video__placeholder {
     aspect-ratio: 16 / 9;
