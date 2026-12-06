@@ -45,6 +45,34 @@ describe("search timelines", () => {
         cy.get(".hsg-timelines").should("exist");
     });
 
+    it("shows exactly when the sidebar's Date and Volumes filters do", () => {
+        const sidebar = (enabled) =>
+            cy.get("fieldset[data-hsg-documents-only]").each(($group) => {
+                expect($group.prop("disabled")).to.equal(!enabled);
+            });
+        // Historical Documents alone: the filters, and the timeline
+        cy.visit("search?q=cuba&within=documents");
+        sidebar(true);
+        cy.get(".hsg-timelines").should("exist");
+        cy.get(".hsg-timeline-nudge").should("not.exist");
+        // with another section: no filters, no timeline, the link to it
+        cy.visit("search?q=cuba&within=documents&within=department");
+        sidebar(false);
+        cy.get(".hsg-timelines").should("not.exist");
+        cy.get(".hsg-timeline-nudge a").should("have.attr", "href").and("match", /within=documents/).and("not.match", /within=department/);
+        // without Historical Documents: no FRUS hits, so neither
+        cy.visit("search?q=cuba&within=department");
+        sidebar(false);
+        cy.get(".hsg-timelines").should("not.exist");
+        cy.get(".hsg-timeline-nudge").should("not.exist");
+    });
+
+    it("narrows only the historical documents by picked dates when other sections are searched too", () => {
+        cy.visit("search?q=cuba&within=documents&within=department&dates=1962&per-page=100");
+        cy.get(".hsg-results-summary").should("contain.text", "with the historical documents dated (by earliest date) in 1962");
+        cy.get(".usa-collection__item a[href*='/departmenthistory/']").should("exist");
+    });
+
     it("has no timeline on the search landing page", () => {
         cy.visit("search");
         cy.get(".hsg-timelines, .hsg-timeline-nudge").should("not.exist");
