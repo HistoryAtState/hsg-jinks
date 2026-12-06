@@ -3122,15 +3122,16 @@ figure:has(> .tei-media > .hsg-video) {
 .hsg-disclosure__summary {
     cursor: pointer;
     font-weight: 600;
-    color: var(--uswds-color-primary);
+    /* the links' color: primary alone is under 4.5:1 on the page */
+    color: var(--uswds-color-primary-dark);
 }
 
 .hsg-disclosure__summary::marker {
-    color: var(--uswds-color-primary);
+    color: var(--uswds-color-primary-dark);
 }
 
 .hsg-disclosure__summary:hover {
-    color: var(--uswds-color-primary-dark);
+    color: var(--uswds-color-primary-darker);
 }
 
 .hsg-disclosure__summary:focus-visible {
