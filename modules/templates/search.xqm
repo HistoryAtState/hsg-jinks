@@ -786,7 +786,7 @@ declare function srch:timeline($context as map(*)) as element()? {
                of sections with Historical Documents among them, is offered
                the same search limited to it :)
             if ($r?within = ("entire-site", "documents")) then
-                <p class="hsg-timeline-nudge">See these results by date: <a href="{$context?context-path}/search?{srch:pagination-query-string(map:put(map:remove($r, 'volume-id'), 'within', 'documents'), 1)}">search Historical Documents only</a></p>
+                <p class="hsg-timeline-nudge"><a href="{$context?context-path}/search?{srch:pagination-query-string(map:put(map:remove($r, 'volume-id'), 'within', 'documents'), 1)}">See historical documents in these results on a timeline</a></p>
             else
                 ()
         else
