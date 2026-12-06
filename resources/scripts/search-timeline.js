@@ -139,6 +139,37 @@
     // open, so a closed one costs no request.
     const tablet = window.matchMedia("(min-width: 40em)");
 
+    // pb-timeline labels its yearly scales only at round years: the 1-year
+    // scale every 10 years, the 5-year scale every 50 and the 10-year scale
+    // every 100. A span that crosses none, such as 1955-1985 in 5-year bars
+    // on a phone, got no tick and no band at all. Its monthly scale names
+    // the year only over a January, so April to September 1986 showed no
+    // year. Where a scale's bins have no band, the first bin gets one: the
+    // whole span ("1955 - 1989", pb-timeline's own form) or the year; and a
+    // yearly scale with no tick gets the first bin's year as its tick.
+    function labelSpan(timeline) {
+        const setData = timeline.setData;
+        timeline.setData = function (dataObj) {
+            const scope = dataObj && dataObj.scope;
+            const bins = (dataObj && dataObj.data || []).filter((bin) => bin.category !== "?");
+            const size = { "Y": 1, "5Y": 5, "10Y": 10 }[scope];
+            if (bins.length && (size || scope === "M") && !bins.some((bin) => bin.title)) {
+                const first = bins[0];
+                if (size) {
+                    const last = Number(bins[bins.length - 1].category) + size - 1;
+                    first.title = `${first.category} - ${last}`;
+                    if (!bins.some((bin) => bin.binTitle)) {
+                        first.binTitle = String(first.category);
+                    }
+                } else {
+                    first.title = String(first.category).slice(0, 4);
+                }
+                first.seperator = true;
+            }
+            return setData.call(this, dataObj);
+        };
+    }
+
     function start() {
         document.querySelectorAll("details.hsg-timeline").forEach((details) => {
             const template = details.querySelector("template.hsg-timeline__template");
@@ -158,6 +189,7 @@
                         if (!tablet.matches) {
                             timeline.setAttribute("max-interval", "24");
                         }
+                        labelSpan(timeline);
                         load(timeline);
                     }
                 }
