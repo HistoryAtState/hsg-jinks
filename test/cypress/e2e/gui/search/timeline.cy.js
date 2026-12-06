@@ -148,6 +148,34 @@ describe("search timelines", () => {
         cy.document().its("documentElement.scrollWidth").should("be.at.most", 390);
     });
 
+    it("labels its bars at phone and desktop widths", () => {
+        [390, 1280].forEach((width) => {
+            cy.viewport(width, 900);
+            cy.visit("search?q=cuba&within=documents");
+            cy.get("details.hsg-timeline--results").then(($d) => {
+                if (!$d[0].open) {
+                    cy.get("details.hsg-timeline--results > summary").click();
+                }
+            });
+            cy.get(".hsg-timeline pb-timeline").shadow().find("p.bin-title").filter((i, p) => p.textContent.trim() !== "").should("have.length.at.least", 1).first().should("be.visible");
+            cy.get(".hsg-timeline pb-timeline").shadow().find(".bins-title").should("have.length.at.least", 1).first().should("be.visible");
+        });
+    });
+
+    it("labels a span that crosses no round year, as 1958 to 1988 in 5-year bars on a phone", () => {
+        const counts = {};
+        for (let year = 1958; year <= 1988; year++) {
+            counts[`${year}-01-01`] = (year % 7) + 1;
+        }
+        cy.intercept("GET", "**/api/search/timeline/*/results*", counts);
+        cy.viewport(390, 844);
+        cy.visit("search?q=cuba&within=documents");
+        cy.get("details.hsg-timeline--results > summary").click();
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length", 7);
+        cy.get(".hsg-timeline pb-timeline").shadow().find("p.bin-title").filter((i, p) => p.textContent.trim() !== "").should("have.length", 1).and("be.visible").invoke("text").invoke("trim").should("equal", "1955");
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bins-title").should("be.visible").invoke("text").invoke("trim").should("equal", "1955 - 1989");
+    });
+
     it("is open from tablet width up", () => {
         cy.viewport(640, 900);
         cy.visit("search?q=cuba&within=documents");
