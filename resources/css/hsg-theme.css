@@ -3142,6 +3142,11 @@ figure:has(> .tei-media > .hsg-video) {
     gap: var(--uswds-space-05);
 /* The timelines above a Historical Documents search (srch:timeline, TEI
    Publisher's pb-timeline), in the site's colors. */
+.hsg-dates-clear {
+    margin-left: var(--uswds-space-1, 0.5rem);
+    white-space: nowrap;
+}
+
 .hsg-timelines {
     display: grid;
     gap: var(--uswds-space-2);
