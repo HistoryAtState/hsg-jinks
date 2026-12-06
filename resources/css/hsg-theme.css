@@ -3187,6 +3187,9 @@ figure:has(> .tei-media > .hsg-video) {
 }
 
 .hsg-timeline pb-timeline {
+    /* a horizontal drag on the bars picks dates; a vertical one scrolls
+       the page (search-timeline.js) */
+    touch-action: pan-y;
     --pb-timeline-height: 90px;
     --pb-timeline-color-bin: var(--uswds-color-primary);
     --pb-timeline-color-highlight: var(--uswds-color-primary-dark);

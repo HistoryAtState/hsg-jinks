@@ -205,6 +205,54 @@ describe("search timelines", () => {
         });
     });
 
+    it("picks a bar with a tap on a phone", () => {
+        cy.viewport(390, 844);
+        cy.visit("search?q=cuba&within=documents");
+        cy.get("details.hsg-timeline--results summary").click();
+        cy.get(".hsg-timeline pb-timeline")
+            .shadow()
+            .find(".bin-container")
+            .filter((i, bin) => Number(bin.dataset.value) > 0)
+            .first()
+            .then(($bin) => {
+                const counted = Number($bin[0].dataset.value);
+                const rect = $bin[0].getBoundingClientRect();
+                const point = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+                const touch = new Touch({ identifier: 1, target: $bin[0], ...point });
+                $bin[0].dispatchEvent(new TouchEvent("touchstart", { bubbles: true, composed: true, cancelable: true, touches: [touch], targetTouches: [touch], changedTouches: [touch] }));
+                $bin[0].dispatchEvent(new TouchEvent("touchend", { bubbles: true, composed: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [touch] }));
+                cy.location("search").should("include", "dates=");
+                hitCount().should("equal", counted);
+            });
+    });
+
+    it("picks several bars with a sideways drag on a phone", () => {
+        cy.viewport(390, 844);
+        cy.visit("search?q=cuba&within=documents");
+        cy.get("details.hsg-timeline--results summary").click();
+        cy.get(".hsg-timeline pb-timeline")
+            .shadow()
+            .find(".bin-container")
+            .then(($bins) => {
+                const bins = [...$bins].filter((bin) => Number(bin.dataset.value) > 0);
+                const first = bins[0];
+                const last = bins[Math.min(3, bins.length - 1)];
+                first.scrollIntoView({ block: "center" });
+                const at = (bin) => {
+                    const rect = bin.getBoundingClientRect();
+                    return { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+                };
+                const send = (type, bin, list) => {
+                    const touch = new Touch({ identifier: 1, target: first, ...at(bin) });
+                    first.dispatchEvent(new TouchEvent(type, { bubbles: true, composed: true, cancelable: true, touches: list ? [touch] : [], changedTouches: [touch] }));
+                };
+                send("touchstart", first, true);
+                send("touchmove", last, true);
+                send("touchend", last, false);
+                cy.location("search").should("match", /dates=[^&]*%3B|dates=[^&]*;/);
+            });
+    });
+
     it("shows the picked dates and clears them", () => {
         cy.visit("search?q=cuba&within=documents");
         hitCount().then((total) => {
