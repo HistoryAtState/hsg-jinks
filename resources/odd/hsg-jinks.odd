@@ -93,6 +93,40 @@
 </ul>
 </div></pb:template>
         </model><model predicate="parent::body or parent::front or parent::back" behaviour="section"/><model behaviour="block"/></elementSpec>
+                <elementSpec ident="media" mode="change">
+                    <!-- The YouTube player for a FRUS video (figure[@type = 'video']/media).
+                         frus.odd renders media as a plain link, for print and ePub; the app
+                         embeds the video and keeps that link below it, for readers whose
+                         network blocks YouTube. youtube-nocookie sets no cookie until the
+                         reader plays the video. odd:merge replaces, so the frus.odd link
+                         models are repeated after the embed. Video ids may contain "_", which
+                         the XPath class \w leaves out, hence the explicit character class. -->
+                    <model behaviour="block" predicate="@mimeType = 'video/youtube' and matches(@url, '^https://www\.youtube\.com/watch\?v=[A-Za-z0-9_-]+')">
+                        <param name="id" value="replace(@url, '^.*[?]v=([A-Za-z0-9_-]+).*$', '$1')"/>
+                        <param name="title" value="normalize-space(desc)"/>
+                        <param name="url" value="string(@url)"/>
+                        <pb:template xml:space="preserve"><div xmlns="" class="hsg-video"><div class="hsg-video__frame"><iframe src="https://www.youtube-nocookie.com/embed/[[id]]" title="[[title]]" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen="allowfullscreen"></iframe></div><p class="hsg-video__link"><a href="[[url]]">Watch “[[title]]” on YouTube</a></p></div></pb:template>
+                    </model>
+                    <model behaviour="link" predicate="starts-with(@url, 'https://www.youtube.com/')">
+                        <param name="uri" value="@url"/>
+                        <param name="content" value="'Watch “' || normalize-space(desc) || '” on YouTube'"/>
+                    </model>
+                    <model behaviour="link">
+                        <param name="uri" value="@url"/>
+                        <param name="content" value="'Watch “' || normalize-space(desc) || '”'"/>
+                    </model>
+                </elementSpec>
+                <elementSpec ident="figure" mode="change">
+                    <!-- A video not yet on YouTube is encoded as a figure with its title in
+                         figDesc and no media: show the reel and title with a note in place
+                         of the player. Every other figure keeps frus.odd's model. -->
+                    <model behaviour="block" predicate="@type = 'video' and not(media)">
+                        <param name="head" value="head"/>
+                        <param name="title" value="normalize-space(figDesc)"/>
+                        <pb:template xml:space="preserve"><div xmlns="" class="hsg-video hsg-video--pending"><p class="hsg-video__head">[[head]]</p><div class="hsg-video__placeholder"><p class="hsg-video__title">[[title]]</p><p class="hsg-video__note">Video coming soon</p></div></div></pb:template>
+                    </model>
+                    <model behaviour="figure"/>
+                </elementSpec>
                 <elementSpec ident="xi:include" mode="change"><model predicate="$parameters?mode='volume-landing'" behaviour="listItem" pb:mode="interior">
             <desc>Process xincludes on a landing page</desc>
             <param name="content" value="id(@xpointer, doc(util:collection-name(.) || '/' || @href))/ancestor::TEI//titleStmt/title"/>
