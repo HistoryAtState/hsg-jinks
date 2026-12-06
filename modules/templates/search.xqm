@@ -1302,7 +1302,7 @@ declare function srch:results-summary($context as map(*)) as element(p) {
                     || ", sorted by " || (switch ($r?("sort-by")) case "date-asc" return "dates (oldest first)" case "date-desc" return "dates (most recent first)" default return "relevance")
                 }.
                 { if (exists($r?took)) then " Search completed in " || format-number($r?took, "0.000") || "s." else () }
-                { srch:dates-clear($context, $r) }
+                { srch:dates-clear($context, $r) ! (" ", .) }
             </p>
         else
             <p class="usa-prose hsg-results-summary">No results were found.{ srch:dates-clear($context, $r) ! (" ", .) }</p>

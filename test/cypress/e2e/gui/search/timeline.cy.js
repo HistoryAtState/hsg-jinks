@@ -258,9 +258,19 @@ describe("search timelines", () => {
         hitCount().then((total) => {
             cy.visit("search?q=cuba&within=documents&dates=1960");
             cy.get(".hsg-results-summary").should("contain.text", "dated (by earliest date) in 1960");
+            cy.get(".hsg-results-summary").invoke("text").then((text) =>
+                expect(text.replace(/\s+/g, " ")).to.match(/\.\s+Clear the timeline selection/));
             cy.get(".hsg-dates-clear").click();
             cy.location("search").should("not.include", "dates=");
             hitCount().should("equal", total);
+        });
+    });
+
+    it("leaves a space before the clear link in hybrid mode and under a start and end date", () => {
+        ["search?q=cuba&within=documents&mode=hybrid&dates=1960", "search?q=cuba&within=documents&start-date=1958&end-date=1961&dates=1960"].forEach((url) => {
+            cy.visit(url);
+            cy.get(".hsg-results-summary").invoke("text").then((text) =>
+                expect(text.replace(/\s+/g, " ")).to.match(/\. Clear the timeline selection/));
         });
     });
 
