@@ -6,9 +6,9 @@ that "tools/sync-frus-guidelines.sh --check" can detect drift.
 
 source    https://github.com/joewiz/frus-tei-guidelines
 version   2.0.0-alpha.1
-branch    frus-unbound-alpha
-commit    3d9415358d80b4be34f9055d831ec925dd945ba2
-synced    2026-08-20T14:49:20Z
+branch    feat/tei-media-video
+commit    ea32dc3041b5448f08e6a3e0461f333582ea1ae4
+synced    2026-12-06T04:12:21Z
 
 Live in the app:
   resources/odd/frus.odd        the FRUS processing model + schema customization.

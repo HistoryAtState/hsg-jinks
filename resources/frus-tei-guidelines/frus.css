@@ -114,9 +114,9 @@ title {
 
 title:before {
     content: oxy_xpath("\
-if (string-length(root(.)//bibl[@type eq 'frus-document-number']) gt 0) then\
+if (root(.)//bibl[@type eq 'frus-division-n'][not(contains(., '.'))]) then\
     concat(\
-        root(.)//bibl[@type eq 'frus-document-number'],\
+        root(.)//bibl[@type eq 'frus-division-n'],\
         '. '\
     )\
 else if (string-length(root(.)//bibl[@type eq 'frus-attachment-label']) gt 0) then\
@@ -125,6 +125,8 @@ else if (string-length(root(.)//bibl[@type eq 'frus-attachment-label']) gt 0) th
         root(.)//bibl[@type eq 'frus-attachment-label'],\
         '] '\
     )\
+else if (root(.)//bibl[@type eq 'frus-division-n'][contains(., '.')]) then\
+    '[Unlabeled Attachment] '\
 else\
     ()\
     ");
@@ -276,6 +278,162 @@ unclear::after {
     color: gray;
 }
 
+/* gap: material the source records as having been excised.
+
+   Two encodings sit in the corpus at once, and will for a while. Apex
+   delivers a compact notation, <gap><desc>[1p(8)]</desc></gap>, and
+   gap-compact-to-full.xsl parses it into attributes. Both are styled, and
+   deliberately differently: an unparsed gap keeps its raw notation on a
+   dashed outline, so a reviewer can see at a glance which volumes have been
+   through the parse and which have not.
+
+   The square brackets are the house convention for every gap and stay
+   ROMAN. Italic is not decoration either: @reason="not-declassified" is
+   the hook, and ONLY an excision's statement is italicized. A gap
+   recording damage or garble is a different kind of editorial note and
+   prints upright — [illegible], [garble] — so the two cannot be mistaken
+   for each other at a glance. That is why the bracket and the text it encloses are
+   separate pseudo-elements: one content string could not be styled apart.
+   oXygen's :before(2)/:after(2) extension is what makes the split possible.
+
+   MIND THE ORDER: a higher-numbered pseudo-element sits FURTHER FROM the
+   element, not later in the flow. So :before(2) prints before :before, and
+   the OPENING BRACKET is :before(2) while the statement is :before. Getting
+   this backwards renders "less than 1 line[ not declassified]".
+
+   A parsed gap has to compose its own statement, because its attributes say
+   what was excised and nothing else in the file does. CSS cannot pluralize,
+   so quantity="1" and max="1" need rules of their own -- and those carry the
+   same specificity as the general ones, so they only win by coming after
+   them. Do not reorder this block. */
+
+gap,
+gap > desc {
+    display: inline;
+}
+
+gap {
+    color: #6b3a3a;
+    background-color: #f7edea;
+    border: 1px solid #dcc2bb;
+    border-radius: 3px;
+    padding: 0 .3em;
+}
+
+/* still in the vendor's notation: show it as delivered, and say so */
+gap:not([reason]) {
+    color: gray;
+    border-style: dashed;
+}
+
+gap:not([reason]):empty:before {
+    content: "[gap]";
+}
+
+/* the brackets, roman and outermost */
+gap[reason]:before(2) {
+    content: "[";
+}
+
+gap[reason]:after(2) {
+    content: "]";
+}
+
+/* an excision, italic */
+gap[reason='not-declassified']:after {
+    content: " not declassified";
+    font-style: italic;
+}
+
+/* the statement, where an excision carries it in a desc */
+gap[reason='not-declassified'] > desc {
+    font-style: italic;
+}
+
+/* One desc, and one only, is NOT free text: the paragraph form's prose on
+   an excision. gap-compact-to-full.xsl writes it and gap-conformance.sch
+   requires the line count in it to equal @quantity, so editing one without
+   the other makes the document contradict itself.
+
+   Every other desc is editorial prose a person has to be able to write.
+   The style guide sets out several that ARE the desc — [Omitted here is
+   material unrelated to Laos.], [garble—Viet Cong?], [illegible in the
+   original] — and on an unparsed gap the desc is the literal notation,
+   which an editor may need to correct before the parse runs. Those stay
+   editable, by having no rule here. */
+gap[reason='not-declassified'] > desc {
+    -oxy-editable: false;
+}
+
+/* the statement, where a gap carries it in attributes alone */
+gap[reason='not-declassified'][quantity][unit='line']:empty:before {
+    content: attr(quantity) " lines";
+    font-style: italic;
+}
+
+gap[reason='not-declassified'][max][unit='line']:empty:before {
+    content: "less than " attr(max) " lines";
+    font-style: italic;
+}
+
+gap[reason='not-declassified'][unit='name']:empty:before {
+    content: "name";
+    font-style: italic;
+}
+
+gap[reason='not-declassified'][unit='number']:empty:before {
+    content: "number";
+    font-style: italic;
+}
+
+gap[reason='not-declassified'][unit='portion-marking']:empty:before {
+    content: "portion marking";
+    font-style: italic;
+}
+
+gap[reason='not-declassified'][unit='handling-restriction']:empty:before {
+    content: "handling restriction";
+    font-style: italic;
+}
+
+gap[reason='not-declassified'][unit='text']:empty:before {
+    content: "text";
+    font-style: italic;
+}
+
+/* Damage, garble and editorial omission. Upright, and the reason alone —
+   most carry no extent, and a comma written unconditionally produced
+   "[, illegible]", so the comma belongs to the rule that renders an
+   extent, under the same conditions, and cannot appear without one.
+
+   All three rules below are :empty, which is how a desc takes over. The
+   style guide writes several of these statements out in full — [Omitted
+   here is material unrelated to Laos.], [garble—Viet Cong?], [illegible
+   in the original] — and there the desc IS the statement, so the bare
+   reason word must not print after it. */
+gap[reason]:not([reason='not-declassified']):empty:after {
+    content: attr(reason);
+}
+
+gap[reason]:not([reason='not-declassified'])[quantity][unit]:empty:before {
+    content: attr(quantity) " " attr(unit);
+}
+
+gap[reason]:not([reason='not-declassified'])[quantity][unit]:empty:after {
+    content: ", " attr(reason);
+}
+
+/* the singulars, which must follow the plurals they override */
+gap[reason='not-declassified'][quantity='1'][unit='line']:empty:before {
+    content: "1 line";
+    font-style: italic;
+}
+
+gap[reason='not-declassified'][max='1'][unit='line']:empty:before {
+    content: "less than 1 line";
+    font-style: italic;
+}
+
 list {
     margin-bottom: .2em;
 }
@@ -397,6 +555,50 @@ row {
 row[role = "label"], cell[role = "label"] {
     font-weight: bold;
 }
+
+/* A brace groups the rows it spans. The editor types the character itself into
+   a cell carrying @rows — 1,290 cells in the published corpus, 916 of them "}"
+   and 373 "{" — and the renderer's job is to make it read as a bracket over the
+   group rather than as stray punctuation on one line.
+
+   history.state.gov has always done this by swapping in an image:
+   release/modules/tei-render.xql:1341 still picks brace-open.png or
+   brace-close.png from the typed character and stretches it to height:{@rows}em,
+   and the EPUB build ships both files. That works because that path emits real
+   HTML, where @rows becomes rowspan. Nothing carried the treatment into Author
+   mode or the direct-to-Prince PDF, so a convention with 1,290 uses has been
+   rendering as a loose "}" in both ever since.
+
+   Scaling the glyph is what CSS alone can do, and the ladder stops at three
+   rows because the two renderers differ on spanning:
+
+     Author mode gets @rows from Java, not from CSS — oXygen's TEI P5 bundle
+     installs TEITableCellSpanProvider, which reads @cols and @rows — so a brace
+     cell really does span its group there and the step is measured against the
+     group's height.
+
+     Prince has no equivalent: there is no CSS property to set a rowspan for
+     generic (non-HTML) XML in Prince 16, so the cell occupies one row however
+     tall its content. Up to three rows the enlarged glyph still sits inside the
+     group's own height; past that it inflates its own row and pushes the table
+     apart, which is worse than under-sizing. Three rows covers 1,102 of the
+     1,290 cells.
+
+   So the ladder is capped by the weaker of the two. Lifting the cap means
+   giving the Prince path real spanning — most likely by going through HTML, as
+   tei-render.xql already does — after which the step becomes height:{@rows}em
+   against a stretched SVG, the same arithmetic that path has used since before
+   2016. */
+cell[role = "brace"] {
+    text-align: center;
+    vertical-align: middle;
+    line-height: 1;
+    padding: 0 0.15em;
+    font-size: 1.9em;
+}
+
+cell[role = "brace"][rows = "2"] { font-size: 3.8em; }
+cell[role = "brace"][rows = "3"] { font-size: 5.7em; }
 
 cell {
     display: table-cell;
@@ -580,6 +782,20 @@ seg[rendition~="#float-left"], dateline[rendition~="#float-left"] {
 seg[rendition~="#float-right"], dateline[rendition~="#float-right"] {
     display: inline;
     float: right;
+}
+
+/* Decision 6 again, for the other kind of carrier: #center on an INLINE element
+   means "this is its own centred line". text-align alone cannot do that — it
+   positions inline content inside a block, so on a <seg> it has no visible
+   effect and the label collapses into the surrounding line. The legacy
+   vocabulary spelled this "display: block; text-align: center"; 68,393 legacy
+   segs carry it, essentially all of them bracketed editorial labels in an
+   <opener> ([Inclosure.], [Endorsement.]) sitting above a floated document
+   number. Verified in Chrome, 2026-08-03. */
+seg[rendition~="#center"] {
+    display: block;
+    text-align: center;
+    text-indent: 0;
 }
 
 cell[rendition~="#center"],
