@@ -281,6 +281,7 @@
                         "required": true,
                         "schema": {
                             "type": "string",
+                            "pattern": "^(results|semantic)$",
                             "enum": [
                                 "results",
                                 "semantic"
