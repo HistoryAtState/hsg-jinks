@@ -117,7 +117,10 @@ describe("FAQ: accordion landing, section, prev/next, exact-division guard", () 
 
     it("does not flash closed answers open while USWDS loads", () => {
         // Hold back uswds.min.js, and look at the answers as soon as they are
-        // parsed: USWDS has not run yet.
+        // parsed: USWDS has not run yet. An earlier test loaded the page, so
+        // clear the browser cache first: a cached script never reaches the
+        // intercept, USWDS runs at once and the check sees it loaded.
+        cy.wrap(Cypress.automation("remote:debugger:protocol", { command: "Network.clearBrowserCache" }));
         cy.intercept("**/resources/js/uswds.min.js", (req) => {
             req.on("response", (res) => res.setDelay(3000));
         });
