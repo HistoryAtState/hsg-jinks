@@ -133,10 +133,9 @@
         });
     }
 
-    // Each timeline is a disclosure (srch:timeline). The results one opens
-    // from the USWDS tablet breakpoint up and stays closed on phones; the
-    // semantic one stays closed. A timeline loads its data once it is first
-    // open, so a closed one costs no request.
+    // The timeline is a disclosure (srch:timeline). It opens from the USWDS
+    // tablet breakpoint up and stays closed on phones. It loads its data
+    // once it is first open, so a closed one costs no request.
     const tablet = window.matchMedia("(min-width: 40em)");
 
     // pb-timeline labels its yearly scales only at round years: the 1-year
