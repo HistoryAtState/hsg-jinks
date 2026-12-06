@@ -139,7 +139,7 @@
                     key="header"/>
                 <!-- required core elements -->
                 <moduleRef
-                    include="p title relatedItem editor publisher pubPlace date pb cb list item hi head label lb gap desc unclear quote bibl biblScope del graphic note ref gloss term divGen measure"
+                    include="p title relatedItem editor publisher pubPlace date pb cb list item hi head label lb gap desc unclear quote bibl biblScope del graphic media note ref gloss term divGen measure"
                     key="core"/>
                 <!-- required textstructure elements (TEI, text, and body) -->
                 <moduleRef include="TEI text front body back div opener closer signed salute dateline postscript titlePage docTitle titlePart docImprint docDate byline" key="textstructure"/>
@@ -177,6 +177,116 @@
                     <model behaviour="break" useSourceRendition="true">
                         <param name="type" value="'line'"/>
                     </model>
+                </elementSpec>
+                <!-- The excision vocabulary. TEI leaves @reason open (a token
+                     fallback after its suggested values), so "illegable" or a
+                     plural "not-declassifieds" would validate and then render as
+                     nothing at all. Closed here instead, to the four statements
+                     the FRUS Style Guide's "Brackets" section actually makes.
+
+                     Optional, not required: the compact notation Apex delivers
+                     carries no attributes at all, and the published corpus has
+                     155 bare gaps.
+
+                     not-declassified is the only one set in italic; the rest are
+                     editorial notes and print upright. omitted and garble carry
+                     their statement in a <desc> when the compiler writes one out
+                     ("Omitted here is material unrelated to Laos.",
+                     "garble-Viet Cong?"). -->
+                <elementSpec ident="gap" mode="change">
+                    <!-- Rendering. Inherited from teipublisher.odd this was the stock
+                         three-branch model, which knows nothing of the FRUS grammar: an
+                         attribute-only gap fell through to a literal "[...]", so [3] and
+                         [<1] and [name] all printed alike and the extent was simply lost,
+                         and the paragraph form printed its desc bare, with no brackets and
+                         no "not declassified". The parsed encoding therefore printed LESS
+                         than the notation it replaces. These models compose the statement
+                         the Style Guide specifies instead.
+
+                         The brackets are emitted by the models rather than written into the
+                         content, so they can be set roman while the statement inside them is
+                         italic — ::before inherits font-style, hence the explicit normal.
+                         Only @reason="not-declassified" is italicized; damage, garble and
+                         omission are editorial notes and print upright.
+
+                         Model order is match order. not-declassified first, then any other
+                         reason, then the unparsed vendor notation (which brackets itself and
+                         must not be bracketed again), then @extent for the legacy corpus,
+                         then the bare gap. -->
+                    <model behaviour="inline" predicate="@reason = 'not-declassified'">
+                        <desc>[3 lines not declassified], [less than 1 line not declassified],
+                            [1 paragraph (8 lines) not declassified], [name not
+                            declassified].</desc>
+                        <param name="content"
+                            value="concat(
+                                     (if (desc) then string(desc)
+                                      else if (@unit = 'line') then
+                                        (if (@max)
+                                         then concat('less than ', @max, ' line',
+                                                     (if (@max = '1') then '' else 's'))
+                                         else concat(@quantity, ' line',
+                                                     (if (@quantity = '1') then '' else 's')))
+                                      else translate(@unit, '-', ' ')),
+                                     ' not declassified')"/>
+                        <outputRendition xml:space="preserve">font-style: italic;</outputRendition>
+                        <outputRendition scope="before" xml:space="preserve">content: '['; font-style: normal;</outputRendition>
+                        <outputRendition scope="after" xml:space="preserve">content: ']'; font-style: normal;</outputRendition>
+                    </model>
+                    <model behaviour="inline" predicate="@reason">
+                        <desc>[illegible], [garble], [garble—Viet Cong?], [Omitted here is
+                            material unrelated to Laos.]. Upright. A desc IS the statement,
+                            so the reason word is not printed after it.</desc>
+                        <param name="content"
+                            value="if (desc) then string(desc)
+                                   else if (@quantity and @unit)
+                                     then concat(@quantity, ' ', translate(@unit, '-', ' '),
+                                                 ', ', @reason)
+                                   else string(@reason)"/>
+                        <outputRendition scope="before" xml:space="preserve">content: '[';</outputRendition>
+                        <outputRendition scope="after" xml:space="preserve">content: ']';</outputRendition>
+                    </model>
+                    <model behaviour="inline" predicate="desc">
+                        <desc>The vendor notation, not yet parsed: [1p(8)]. It carries its own
+                            brackets, so none are added, and it is greyed to show it has not
+                            been through the parse.</desc>
+                        <param name="content" value="string(desc)"/>
+                        <outputRendition xml:space="preserve">color: grey;</outputRendition>
+                    </model>
+                    <model behaviour="inline" predicate="@extent">
+                        <desc>The legacy corpus's extent form. Carried over unchanged.</desc>
+                        <param name="content" value="@extent"/>
+                        <outputRendition scope="before" xml:space="preserve">content: '[..';</outputRendition>
+                        <outputRendition scope="after" xml:space="preserve">content: '..]';</outputRendition>
+                        <outputRendition xml:space="preserve">color: grey;</outputRendition>
+                    </model>
+                    <model behaviour="inline">
+                        <desc>A bare gap, of which the published corpus has 155.</desc>
+                        <outputRendition scope="before" xml:space="preserve">content: '[...]';</outputRendition>
+                    </model>
+                    <attList>
+                        <attDef ident="reason" mode="change">
+                            <valList mode="replace" type="closed">
+                                <valItem ident="not-declassified">
+                                    <desc>Material withheld on declassification review.
+                                        Renders in italic inside the brackets.</desc>
+                                </valItem>
+                                <valItem ident="illegible">
+                                    <desc>Text unreadable in the original through faded
+                                        typing or damage.</desc>
+                                </valItem>
+                                <valItem ident="garble">
+                                    <desc>Text garbled in transmission. A desc carries the
+                                        compiler's alternate reading where there is
+                                        one.</desc>
+                                </valItem>
+                                <valItem ident="omitted">
+                                    <desc>Material the editors left out for reasons of
+                                        space. The desc carries the bracketed statement
+                                        that stands in its place.</desc>
+                                </valItem>
+                            </valList>
+                        </attDef>
+                    </attList>
                 </elementSpec>
                 <elementSpec ident="anchor" mode="change">
                     <model output="print" behaviour="inline">
@@ -611,6 +721,26 @@
                 <elementSpec ident="pb" mode="change">
                     <model behaviour="omit"/>
                 </elementSpec>
+                <elementSpec ident="bibl" mode="change">
+                    <!-- Someone else's bibliography. A peer publication numbers its
+                         documents the way FRUS does - "Akten zur Auswaertigen Politik der
+                         Bundesrepublik Deutschland (AAPD), 1981, Document 209, footnote
+                         10" - and frus1981-88v36 has a document 209 for that to land on.
+                         Wrapping the citation in <gi>bibl</gi> is what tells the
+                         cross-reference enrichment to leave it alone.
+
+                         It renders as a link that goes nowhere: the colour the references
+                         carry, so the eye groups them with the citations they sit among,
+                         and no anchor, because there is nothing to follow. A
+                         <gi>ref</gi> inside one is a real reference and renders through
+                         its own models above, so a bibl that carries one is a link where
+                         it should be and inert everywhere else. -->
+                    <model behaviour="inline">
+                        <param name="content" value="."/>
+                        <outputRendition xml:space="preserve">color: #0000cc;</outputRendition>
+                    </model>
+                </elementSpec>
+
                 <elementSpec ident="ref" mode="change">
                     <!-- compact frus: prefixed cross-references (TEI listPrefixDef,
                          declared in the volume’s {vol-id}_includes.xml): the prefix expands to the
@@ -703,6 +833,22 @@
                         <param name="height" value="@height"/>
                         <param name="scale" value="@scale"/>
                         <param name="title" value="desc"/>
+                    </model>
+                </elementSpec>
+                <elementSpec ident="media" mode="change">
+                    <!-- A video: figure[@type = 'video']/media[@url][@mimeType]/desc.
+                         @url is the YouTube watch URL and desc is the video's title.
+                         The base model is a plain link, which serves print, ePub and
+                         any reader without a player; hsg-jinks.odd adds the embed. -->
+                    <model behaviour="link" predicate="starts-with(@url, 'https://www.youtube.com/')">
+                        <param name="uri" value="@url"/>
+                        <param name="content"
+                            value="'Watch “' || normalize-space(desc) || '” on YouTube'"/>
+                    </model>
+                    <model behaviour="link">
+                        <param name="uri" value="@url"/>
+                        <param name="content"
+                            value="'Watch “' || normalize-space(desc) || '”'"/>
                     </model>
                 </elementSpec>
                 <elementSpec ident="docTitle" mode="change"/>

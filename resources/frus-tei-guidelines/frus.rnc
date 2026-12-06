@@ -7,7 +7,7 @@ namespace teix = "http://www.tei-c.org/ns/Examples"
 namespace xi = "http://www.w3.org/2001/XInclude"
 namespace xlink = "http://www.w3.org/1999/xlink"
 
-# Schema generated from ODD source 2026-08-03T22:43:50Z. . 
+# Schema generated from ODD source 2026-12-05T22:53:56Z. . 
 # TEI Edition: P5 Version 4.11.0. Last updated on 18th February 2026, revision 358d2e48e 
 # TEI Edition Location: https://www.tei-c.org/Vault/P5/4.11.0/ 
 #
@@ -1432,12 +1432,13 @@ tei_model.egLike_sequence = empty
 tei_model.egLike_sequenceOptional = empty
 tei_model.egLike_sequenceOptionalRepeatable = empty
 tei_model.egLike_sequenceRepeatable = notAllowed
-tei_model.graphicLike = tei_graphic
-tei_model.graphicLike_alternation = tei_graphic
-tei_model.graphicLike_sequence = tei_graphic
-tei_model.graphicLike_sequenceOptional = tei_graphic?
-tei_model.graphicLike_sequenceOptionalRepeatable = tei_graphic*
-tei_model.graphicLike_sequenceRepeatable = tei_graphic+
+tei_model.graphicLike = tei_media | tei_graphic
+tei_model.graphicLike_alternation = tei_media | tei_graphic
+tei_model.graphicLike_sequence = tei_media, tei_graphic
+tei_model.graphicLike_sequenceOptional = tei_media?, tei_graphic?
+tei_model.graphicLike_sequenceOptionalRepeatable =
+  tei_media*, tei_graphic*
+tei_model.graphicLike_sequenceRepeatable = tei_media+, tei_graphic+
 tei_model.offsetLike = notAllowed
 tei_model.offsetLike_alternation = notAllowed
 tei_model.offsetLike_sequence = empty
@@ -2011,31 +2012,20 @@ tei_gap =
     tei_att.timed.attributes,
     
     ## (reason) gives the reason for omission.
-    ## Suggested values include: 1] cancelled (cancelled); 2] deleted (deleted); 3] editorial (editorial); 4] illegible (illegible); 5] inaudible (inaudible); 6] irrelevant (irrelevant); 7] sampling (sampling)
     attribute reason {
       list {
         (
-         ## (cancelled) 
-         "cancelled"
+         ## Material withheld on declassification review. Renders in italic inside the brackets.
+         "not-declassified"
          | 
-           ## (deleted) 
-           "deleted"
-         | 
-           ## (editorial) for features omitted from transcription due to editorial policy
-           "editorial"
-         | 
-           ## (illegible) 
+           ## Text unreadable in the original through faded typing or damage.
            "illegible"
          | 
-           ## (inaudible) 
-           "inaudible"
+           ## Text garbled in transmission. A desc carries the compiler's alternate reading where there is one.
+           "garble"
          | 
-           ## (irrelevant) 
-           "irrelevant"
-         | 
-           ## (sampling) 
-           "sampling"
-         | xsd:token { pattern = "[^\p{C}\p{Z}]+" })+
+           ## Material the editors left out for reasons of space. The desc carries the bracketed statement that stands in its place.
+           "omitted")+
       }
     }?,
     
@@ -2272,6 +2262,29 @@ tei_note =
     tei_att.pointing.attributes,
     tei_att.typed.attributes,
     tei_att.written.attributes,
+    empty
+  }
+tei_media =
+  
+  ## indicates the location of any form of external media such as an audio or video clip etc. [3.10. Graphics and Other Non-textual Components]
+  element media {
+    tei_model.descLike*,
+    tei_att.global.attributes,
+    tei_att.cmc.attributes,
+    tei_att.declaring.attributes,
+    tei_att.media.attribute.width,
+    tei_att.media.attribute.height,
+    tei_att.media.attribute.scale,
+    tei_att.resourced.attributes,
+    tei_att.timed.attributes,
+    tei_att.typed.attributes,
+    
+    ## (MIME media type) specifies the applicable multimedia internet mail extension (MIME) media type.
+    attribute mimeType {
+      list {
+        xsd:token { pattern = "[^\p{C}\p{Z}]+" }+
+      }
+    },
     empty
   }
 tei_graphic =
