@@ -18,11 +18,13 @@ describe("direct deep link to a conference section", () => {
         cy.visit(SECTION_PATH);
         cy.get("main h1").should("contain.text", SECTION_TITLE);
         cy.get("main .usa-prose").should("exist");
-        // The raw Brightcove <script> embedded in the source TEI is replaced
-        // at render time (resources/odd/hsg-jinks.odd) with a safe iframe --
-        // no third-party inline script ever reaches the page.
-        cy.get("main iframe[src*='players.brightcove.net']").should("exist");
-        cy.get("script[src*='brightcove']").should("not.exist");
+        // The conference's videos are TEI media on YouTube
+        // (HistoryAtState/conferences#59, OP#1637), rendered by
+        // hsg-jinks.odd as a youtube-nocookie player and a link (OP#1640).
+        cy.get("main iframe[src='https://www.youtube-nocookie.com/embed/9NTgVKhFne4']").should("exist");
+        cy.contains("main .hsg-video__link a", "on YouTube")
+            .should("have.attr", "href", "https://www.youtube.com/watch?v=9NTgVKhFne4");
+        cy.request(SECTION_PATH).its("body").should("not.match", /brightcove/i);
     });
 
     it("breadcrumb shows Home > Conferences > conference > section, each crumb navigable", () => {
