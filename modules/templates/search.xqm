@@ -1199,6 +1199,32 @@ declare %private function srch:spaces($text as xs:string?) as xs:string {
             || (if (normalize-space(substring($text, string-length($text))) eq "") then " " else "")
 };
 
+(:~ Copies of the hit with the search's matches marked (one per value of
+ : the field, those with a match), from the field the search
+ : used. With word forms, that is the stemmed field, except for a hit that
+ : only the exact branch found (a wildcard term). Every query is a field
+ : query (hsg-fulltext:(...) and the option fields), which util:expand does
+ : not mark, so it is always ft:highlight-field-matches. :)
+declare %private function srch:highlighted($hit as element(), $match as map(*)) as element()* {
+    let $field := srch:match-field($match)
+    (: one copy per value of the field; only those with a match matter :)
+    let $marked := ft:highlight-field-matches($hit, $field)[.//exist:match]
+    return
+        if (empty($marked) and $field eq $srch:STEMMED_FIELD) then
+            ft:highlight-field-matches($hit, "hsg-fulltext")[.//exist:match]
+        else
+            $marked
+};
+
+(:~ The "Keyword Results" snippets of a highlighted hit: up to five
+ : matches, each in its context. :)
+declare %private function srch:field-snippets($highlighted as element()*) as element(span)* {
+    srch:snippets(
+        for $m in subsequence($highlighted//exist:match, 1, 5)
+        return kwic:get-summary(($m/ancestor::* intersect $highlighted)[1], $m, <config width="40"/>)
+    )
+};
+
 (:~ Metadata list of a card. :)
 declare %private function srch:meta-list($rows as element()*) as element(dl)? {
     if (exists($rows)) then <dl class="hsg-result__meta">{$rows}</dl> else ()
