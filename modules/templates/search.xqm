@@ -579,6 +579,32 @@ declare %private function srch:snippets($summaries as element()*) as element(spa
     return <span class="hsg-snippet">{$summary/*}</span>
 };
 
+(:~ Copies of the hit with the search's matches marked (one per value of
+ : the field, those with a match), from the field the search
+ : used. With word forms, that is the stemmed field, except for a hit that
+ : only the exact branch found (a wildcard term). Every query is a field
+ : query (hsg-fulltext:(...) and the option fields), which util:expand does
+ : not mark, so it is always ft:highlight-field-matches. :)
+declare %private function srch:highlighted($hit as element(), $match as map(*)) as element()* {
+    let $field := srch:match-field($match)
+    (: one copy per value of the field; only those with a match matter :)
+    let $marked := ft:highlight-field-matches($hit, $field)[.//exist:match]
+    return
+        if (empty($marked) and $field eq $srch:STEMMED_FIELD) then
+            ft:highlight-field-matches($hit, "hsg-fulltext")[.//exist:match]
+        else
+            $marked
+};
+
+(:~ The "Keyword Results" snippets of a highlighted hit: up to five
+ : matches, each in its context. :)
+declare %private function srch:field-snippets($highlighted as element()*) as element(span)* {
+    srch:snippets(
+        for $m in subsequence($highlighted//exist:match, 1, 5)
+        return kwic:get-summary(($m/ancestor::* intersect $highlighted)[1], $m, <config width="40"/>)
+    )
+};
+
 (:~ Metadata list of a card. :)
 declare %private function srch:meta-list($rows as element()*) as element(dl)? {
     if (exists($rows)) then <dl class="hsg-result__meta">{$rows}</dl> else ()
@@ -603,19 +629,7 @@ declare %private function srch:frus-card($doc as element(tei:div), $match as map
     let $dateString := normalize-space(string-join($date//text()[not(./ancestor::tei:note)]))
     let $placeName := ($doc//tei:placeName)[1]
     let $placeNameString := normalize-space(string-join($placeName//text()[not(./ancestor::tei:note)]))
-    (: The matches are on the field the search used. With word forms, that
-       is the stemmed field, except for a hit that only the exact branch
-       found (a wildcard term). :)
-    let $field := srch:match-field($match)
-    let $highlighted :=
-        if ($field eq $srch:STEMMED_FIELD) then
-            (ft:highlight-field-matches($doc, $field)[.//exist:match], ft:highlight-field-matches($doc, "hsg-fulltext"))[1]
-        else
-            ft:highlight-field-matches($doc, $field)
-    let $snippets := srch:snippets(
-        for $hit in subsequence($highlighted//exist:match, 1, 5)
-        return kwic:get-summary($highlighted, $hit, <config width="40"/>)
-    )
+    let $snippets := srch:field-snippets(srch:highlighted($doc, $match))
     let $score := ft:score($doc)
     return map {
         "tags": if ($historical) then ($placeNameString, $dateString)[. ne ""] else (),
@@ -643,37 +657,43 @@ declare %private function srch:render-hit($hit as element(), $match as map(*)) a
     let $card := function($title as xs:string, $rows as element()*) as map(*) {
         map { "title": $title, "href": $href, "tags": (), "summary": srch:meta-list($rows) }
     }
+    (: the non-FRUS hit types; FRUS reads its own in srch:frus-card :)
+    let $keywords := function() as element()* {
+        srch:keyword-row(srch:field-snippets(srch:highlighted($hit, $match)))
+    }
     return
         typeswitch ($hit)
             case element(persName) return
-                $card(string-join(($hit/forename, $hit/surname, $hit/genName), " "), ())
+                $card(string-join(($hit/forename, $hit/surname, $hit/genName), " "), $keywords())
             case element(visit) return
-                $card("Visits by Foreign Leaders: " || string-join($hit/visitor, ", "), ())
+                $card("Visits by Foreign Leaders: " || string-join($hit/visitor, ", "), $keywords())
             case element(trips) return
-                let $expanded := util:expand($hit)
-                let $count := count($expanded//exist:match/ancestor::trip)
-                return $card("Travels: " || string-join($hit/trip[1]/name, ", "), srch:meta-row("Matching Trips", $count))
+                let $highlighted := srch:highlighted($hit, $match)
+                (: the highlighted copies are flat field values, one per text
+                   node, so a trip matches when its text holds a matched term :)
+                let $terms := distinct-values($highlighted//exist:match ! lower-case(normalize-space(.)))
+                let $count := count($hit/trip[some $t in $terms satisfies contains(lower-case(string(.)), $t)])
+                return $card("Travels: " || string-join($hit/trip[1]/name, ", "), (srch:meta-row("Matching Trips", $count), srch:keyword-row(srch:field-snippets($highlighted))))
             case element(tei:div) return
                 if (ft:field($hit, "hsg-publication") = "frus" or starts-with(base-uri($hit), $srch:FRUS_COL)) then
                     map:merge((map { "title": srch:frus-title($hit), "href": srch:frus-href($hit, $href) }, srch:frus-card($hit, $match)))
                 else
                     $card(
                         normalize-space(string-join(($hit/tei:head)[1]//text()[not(./ancestor::tei:note)])),
-                        srch:keyword-row(kwic:summarize(util:expand($hit), <config xmlns="" width="60"/>))
+                        $keywords()
                     )
             case element(tei:body) return
                 $card(
                     normalize-space(string-join(($hit/ancestor::tei:TEI//tei:titleStmt/tei:title)[1])),
-                    srch:keyword-row(kwic:summarize(util:expand($hit), <config xmlns="" width="60"/>))
+                    $keywords()
                 )
             default return
                 map { "title": "Untitled result", "href": "#", "tags": (), "summary": () }
 };
 
-(:~ The "Keyword Results" row of the non-FRUS hit types, from kwic:summarize. :)
-declare %private function srch:keyword-row($summaries as element()*) as element()* {
-    let $snippets := srch:snippets($summaries)
-    return if (exists($snippets)) then srch:meta-row("Keyword Results", $snippets) else ()
+(:~ The "Keyword Results" row of the non-FRUS hit types. :)
+declare %private function srch:keyword-row($snippets as element(span)*) as element()* {
+    if (exists($snippets)) then srch:meta-row("Keyword Results", $snippets) else ()
 };
 
 (: ============== template-facing functions ============== :)
