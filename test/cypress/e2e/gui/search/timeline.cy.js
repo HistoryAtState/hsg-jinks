@@ -75,6 +75,22 @@ describe("search timelines", () => {
             .should(($summary) => expect($summary[0].tabIndex).to.equal(0));
     });
 
+    it("looks like the rollups above it: the same box and summary", () => {
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-rollup > summary").first().then(($rollup) => {
+            const rollup = getComputedStyle($rollup[0]);
+            cy.get("details.hsg-timeline--results > summary").should(($timeline) => {
+                const timeline = getComputedStyle($timeline[0]);
+                ["color", "font-family", "font-size", "font-weight"].forEach((property) =>
+                    expect(timeline[property], property).to.equal(rollup[property]));
+            });
+        });
+        cy.get(".hsg-rollup").first().then(($rollup) => {
+            cy.get("details.hsg-timeline--results").should("have.css", "border-top-width", getComputedStyle($rollup[0]).borderTopWidth)
+                .and("have.css", "border-top-color", getComputedStyle($rollup[0]).borderTopColor);
+        });
+    });
+
     it("is closed on phones, and loads once opened", () => {
         cy.viewport(375, 740);
         cy.visit("search?q=cuba&within=documents");

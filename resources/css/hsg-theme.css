@@ -3096,38 +3096,72 @@ figure:has(> .tei-media > .hsg-video) {
     }
 }
 
-/* Rollups above the search results (srch:title-rollups): FRUS volumes whose
-   titles match, and matching chapters and sections, each one disclosure, so
-   they don't crowd the document results. */
-.hsg-rollups {
+/* Disclosures above the search results: the rollups (srch:title-rollups:
+   FRUS volumes whose titles match, matching chapters and sections) and the
+   timelines (srch:timeline). One look for all of them, so the timelines
+   read as siblings of the rollups: a box, a summary in the link color, and
+   the browser's own triangle in that color. */
+.hsg-rollups,
+.hsg-timelines {
     display: grid;
-    gap: var(--uswds-space-1);
-    margin: var(--uswds-space-2) 0;
+    gap: var(--uswds-space-1, 0.5rem);
+    margin: var(--uswds-space-2, 1rem) 0;
 }
 
-.hsg-rollup {
+.hsg-rollups + .hsg-timelines {
+    margin-top: calc(var(--uswds-space-1, 0.5rem) - var(--uswds-space-2, 1rem));
+}
+
+.hsg-disclosure {
     border: 1px solid var(--uswds-color-base-lighter);
     border-radius: 4px;
-    padding: var(--uswds-space-1) var(--uswds-space-2);
+    padding: var(--uswds-space-1, 0.5rem) var(--uswds-space-2, 1rem);
+    min-width: 0;
 }
 
-.hsg-rollup__summary {
+.hsg-disclosure__summary {
     cursor: pointer;
     font-weight: 600;
     color: var(--uswds-color-primary);
 }
 
+.hsg-disclosure__summary::marker {
+    color: var(--uswds-color-primary);
+}
+
+.hsg-disclosure__summary:hover {
+    color: var(--uswds-color-primary-dark);
+}
+
+.hsg-disclosure__summary:focus-visible {
+    outline: 0.25rem solid var(--uswds-color-blue-40v, #2491ff);
+    outline-offset: 0.125rem;
+}
+
+.hsg-disclosure[open] > .hsg-disclosure__summary {
+    margin-bottom: var(--uswds-space-1, 0.5rem);
+}
+
+/* The rollups' lists: bulleted, a volume's chapters and sections nested
+   under it. */
 .hsg-rollup__note {
-    margin: var(--uswds-space-1) 0 0;
+    margin: 0 0 var(--uswds-space-1, 0.5rem);
     color: var(--uswds-color-base-dark);
 }
 
-.hsg-rollup__group {
-    margin-top: var(--uswds-space-1);
+.hsg-rollup__list {
+    margin: 0;
 }
 
-.hsg-rollup__volume {
-    margin: 0;
+.hsg-rollup__list .hsg-rollup__list {
+    margin-top: var(--uswds-space-05, 0.25rem);
+}
+
+.hsg-rollup__list > li {
+    margin-bottom: var(--uswds-space-05, 0.25rem);
+}
+
+.hsg-rollup__volume-title {
     font-weight: 600;
     color: var(--uswds-color-base-dark);
 }
@@ -3136,47 +3170,20 @@ figure:has(> .tei-media > .hsg-video) {
     color: var(--uswds-color-base-dark);
 }
 
-.hsg-rollup__list {
-    margin: var(--uswds-space-05) 0 0;
-    display: grid;
-    gap: var(--uswds-space-05);
-/* The timelines above a Historical Documents search (srch:timeline, TEI
-   Publisher's pb-timeline), in the site's colors. */
+/* The timelines' own parts, in the site's colors. */
 .hsg-dates-clear {
-    margin-left: var(--uswds-space-1, 0.5rem);
     white-space: nowrap;
 }
 
-.hsg-timelines {
-    display: grid;
-    gap: var(--uswds-space-2);
-    margin: var(--uswds-space-2) 0;
-}
-
-.hsg-timeline__label,
 .hsg-timeline__hint,
 .hsg-timeline-nudge {
-    margin: 0;
+    margin: var(--uswds-space-1, 0.5rem) 0 0;
     font-size: 0.9rem;
     color: var(--uswds-color-base-dark);
 }
 
-.hsg-timeline__label {
-    cursor: pointer;
-    padding: var(--uswds-space-05, 0.25rem) 0;
-}
-
-.hsg-timeline__label:focus-visible {
-    outline: 0.25rem solid var(--uswds-color-blue-40v, #2491ff);
-    outline-offset: 0;
-}
-
 .hsg-timeline-nudge {
     margin: var(--uswds-space-2, 1rem) 0;
-}
-
-.hsg-timeline__label {
-    font-weight: 600;
 }
 
 .hsg-timeline pb-timeline {

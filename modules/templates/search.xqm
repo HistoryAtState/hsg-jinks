@@ -715,9 +715,9 @@ declare function srch:title-rollups($context as map(*)) as element(div)? {
             <div class="hsg-rollups">
             {
                 if (exists($volumes)) then
-                    <details class="hsg-rollup">
-                        <summary class="hsg-rollup__summary">{$plural(count($volumes), "volume", "volumes") || " with " || $q || " in the title"}</summary>
-                        <ul class="usa-list usa-list--unstyled hsg-rollup__list">
+                    <details class="hsg-disclosure hsg-rollup">
+                        <summary class="hsg-disclosure__summary">{$plural(count($volumes), "volume", "volumes") || " with " || $q || " in the title"}</summary>
+                        <ul class="usa-list hsg-rollup__list">
                         {
                             for $v in $volumes
                             return <li><a href="{$context?context-path}{$v?href}">{$v?title}</a></li>
@@ -726,26 +726,32 @@ declare function srch:title-rollups($context as map(*)) as element(div)? {
                     </details>
                 else (),
                 if (exists($containers)) then
-                    <details class="hsg-rollup">
-                        <summary class="hsg-rollup__summary">{$plural($total, "chapter or section matches", "chapters and sections match") || " " || $q}</summary>
+                    (: one bulleted list of volumes, the best match's first, each
+                       with its own list of chapters and sections :)
+                    <details class="hsg-disclosure hsg-rollup">
+                        <summary class="hsg-disclosure__summary">{$plural($total, "chapter or section matches", "chapters and sections match") || " " || $q}</summary>
                         {
                             if ($total gt count($containers)) then
                                 <p class="hsg-rollup__note">Showing the {count($containers)} best matches.</p>
-                            else (),
+                            else ()
+                        }
+                        <ul class="usa-list hsg-rollup__list">
+                        {
                             for $c in $containers
                             group by $vol := $c?volume
                             order by min($c?rank)
                             return
-                                <div class="hsg-rollup__group">
-                                    <p class="hsg-rollup__volume">{(hsg:publication-title($vol)[. ne ""], $vol)[1]}</p>
-                                    <ul class="usa-list usa-list--unstyled hsg-rollup__list">
+                                <li class="hsg-rollup__volume">
+                                    <span class="hsg-rollup__volume-title">{(hsg:publication-title($vol)[. ne ""], $vol)[1]}</span>
+                                    <ul class="usa-list hsg-rollup__list">
                                     {
                                         for $one in $c
                                         return <li><span class="hsg-rollup__type">{$one?type || ": "}</span><a href="{$context?context-path}{$one?href}">{$one?title}</a></li>
                                     }
                                     </ul>
-                                </div>
+                                </li>
                         }
+                        </ul>
                     </details>
                 else ()
             }
@@ -784,23 +790,23 @@ declare function srch:timeline($context as map(*)) as element()? {
             else
                 ()
         else
+            (: Each timeline is a disclosure styled like the rollups above it
+               (hsg-disclosure), keyboard-operable as it comes: the results
+               timeline opens from tablet width up and stays closed on
+               phones, the semantic one stays closed. Its pb-timeline sits in
+               a template, inserted and loaded only once the disclosure is
+               first opened (search-timeline.js): a pb-timeline never loaded
+               throws on every mouseup, a pick on another timeline included. :)
             <section class="hsg-timelines" aria-label="Timelines of the results">
             {
                 for $kind in ("results", "semantic"[$r?mode eq "hybrid" and exists($r?q)])
                 return
-                    (: a disclosure, keyboard-operable as it comes: the results
-                       timeline opens from tablet width up and stays closed on
-                       phones, the semantic one stays closed; each loads its
-                       data only once opened (search-timeline.js) :)
-                    <details class="hsg-timeline hsg-timeline--{$kind}">
+                    <details class="hsg-disclosure hsg-timeline hsg-timeline--{$kind}">
                     { if ($kind eq "results") then attribute data-open-from { "tablet" } else () }
-                        <summary class="hsg-timeline__label">{
+                        <summary class="hsg-disclosure__summary">{
                             if ($kind eq "results") then "Results by date"
                             else "When this topic was discussed: the " || $srch:TIMELINE_K || " closest semantic matches by date"
                         }</summary>
-                        (: inserted when first opened: a pb-timeline never loaded
-                           throws on every mouseup, picking a bar of another
-                           included :)
                         <template class="hsg-timeline__template">
                             <pb-timeline url="{$context?context-path}/api/search/timeline/{$r?id}/{$kind}" subscribe="hsg-timeline-{$kind}"
                                 resettable="resettable" scopes='["D", "M", "Y", "5Y", "10Y"]' max-interval="60">

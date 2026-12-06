@@ -17,7 +17,7 @@ const resultLinks = () => cy.get(".hsg-results .usa-collection__heading a");
 describe("FRUS search rollups", () => {
     it("rolls up a volume whose own title matches", () => {
         rollup("q=soviet")
-            .find(".hsg-rollup__summary")
+            .find(".hsg-disclosure__summary")
             .should("contain.text", "with “soviet” in the title");
         cy.get(".hsg-rollup a[href$='/historicaldocuments/frus1981-88v05']").should("have.length", 1);
     });
@@ -52,7 +52,7 @@ describe("FRUS search rollups", () => {
 
     it("leaves the volume row out when the search names volumes", () => {
         rollup("q=soviet&within=documents&volume-id=frus1981-88v05")
-            .find(".hsg-rollup__summary")
+            .find(".hsg-disclosure__summary")
             .should("not.contain.text", "in the title");
     });
 
@@ -60,6 +60,16 @@ describe("FRUS search rollups", () => {
         cy.visit("search?q=soviet&start=11");
         cy.get(".hsg-results").should("exist");
         cy.get(".hsg-rollups").should("not.exist");
+    });
+
+    it("lists the chapters and sections as bulleted lists, nested under their volumes", () => {
+        rollup("q=chernobyl&within=documents&volume-id=frus1981-88v05");
+        cy.get(".hsg-rollup").last().as("chapters").find("summary").click();
+        cy.get("@chapters").find("> ul.usa-list > li.hsg-rollup__volume").should("have.length.at.least", 1).first().within(() => {
+            cy.get("> .hsg-rollup__volume-title").should("not.be.empty");
+            cy.get("> ul.usa-list > li a[href$='/frus1981-88v05/ch5']").should("have.length", 1);
+        });
+        cy.get("@chapters").find("ul.usa-list > li").first().should("have.css", "list-style-type", "disc");
     });
 
     it("shows no rollups for a search without a keyword", () => {
