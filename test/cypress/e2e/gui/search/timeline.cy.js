@@ -23,7 +23,7 @@ describe("search timelines", () => {
         cy.get("details.hsg-timeline--results").should("have.attr", "open");
         cy.get("details.hsg-timeline--semantic").should("not.have.attr", "open");
         cy.get("details.hsg-timeline--semantic pb-timeline").should("not.exist");
-        cy.get("details.hsg-timeline--semantic summary").should("contain.text", "When this topic was discussed").click();
+        cy.get("details.hsg-timeline--semantic summary").should("have.text", "Timeline of the 500 documents closest in meaning to “cuba”").click();
         cy.get("details.hsg-timeline--semantic pb-timeline")
             .shadow()
             .find(".bin-container[data-value]")
@@ -69,10 +69,24 @@ describe("search timelines", () => {
 
     it("is a labeled region whose disclosures take the keyboard", () => {
         cy.visit("search?q=cuba&within=documents");
-        cy.get("section.hsg-timelines").should("have.attr", "aria-label").and("not.be.empty");
+        cy.get("section.hsg-timelines").should("have.attr", "aria-label", "Timelines of documents matching “cuba”");
         cy.get("details.hsg-timeline--results > summary")
-            .should("have.text", "Results by date")
+            .should("have.text", "Timeline of documents matching “cuba”")
             .should(($summary) => expect($summary[0].tabIndex).to.equal(0));
+    });
+
+    it("names a search without a keyword's documents as found", () => {
+        cy.visit("search?within=documents&start-date=1962-10&end-date=1962-11");
+        cy.get("details.hsg-timeline--results > summary").should("have.text", "Timeline of the documents found");
+    });
+
+    it("shows the span label and its clear button only once dates are picked", () => {
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length.at.least", 2);
+        cy.get(".hsg-timeline pb-timeline").shadow().find("[part=label]").should("not.be.visible");
+        cy.visit("search?q=cuba&within=documents&dates=1962");
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length.at.least", 2);
+        cy.get(".hsg-timeline pb-timeline").shadow().find("[part=label]").should("be.visible").find("#clear").should("be.visible");
     });
 
     it("gives each bar a count of documents only, with no list of them", () => {

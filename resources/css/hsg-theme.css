@@ -3186,6 +3186,13 @@ figure:has(> .tei-media > .hsg-video) {
     margin: var(--uswds-space-2, 1rem) 0;
 }
 
+/* pb-timeline's "Showing: 1800 – 1989" label and its clear button, only
+   once dates are picked (srch:timeline): until then the label only
+   repeats the timeline's own span, and there is nothing to clear. */
+.hsg-timeline:not(.hsg-timeline--picked) pb-timeline::part(label) {
+    display: none;
+}
+
 .hsg-timeline pb-timeline {
     /* a horizontal drag on the bars picks dates; a vertical one scrolls
        the page (search-timeline.js) */
