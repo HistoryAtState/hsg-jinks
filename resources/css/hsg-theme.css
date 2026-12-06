@@ -125,9 +125,11 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     display: inline;
 }
 
+/* Underlined: color alone does not set a link apart from the note's text
+   (WCAG 1.4.1), and the arrow is too small for its color to show. */
 .footnotes .footnote-backlink {
     margin-left: var(--uswds-space-05);
-    text-decoration: none;
+    text-decoration: underline;
 }
 
 /* The marker is a link, and its underline collides with the superscript. */
