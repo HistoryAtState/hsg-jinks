@@ -769,29 +769,53 @@ declare variable $srch:TIMELINE_K as xs:integer := 500;
  : Documents. Each one's url names the search's cache entry, since
  : pb-timeline appends its own query string to the url.
  :)
-declare function srch:timeline($context as map(*)) as element(div)? {
+declare function srch:timeline($context as map(*)) as element()? {
     let $r := srch:results($context)
+    let $documentsOnly := $r?within = "documents" and count($r?within) eq 1
     return
-        if (not($r?within = "documents" and count($r?within) eq 1) or $r?("hit-count") eq 0) then
+        if ($r?("hit-count") eq 0) then
             ()
+        else if (not($documentsOnly)) then
+            (: only FRUS divisions are dated: a search of the whole site, or
+               of sections with Historical Documents among them, is offered
+               the same search limited to it :)
+            if ($r?within = ("entire-site", "documents")) then
+                <p class="hsg-timeline-nudge">See these results by date: <a href="{$context?context-path}/search?{srch:pagination-query-string(map:put(map:remove($r, 'volume-id'), 'within', 'documents'), 1)}">search Historical Documents only</a></p>
+            else
+                ()
         else
-            <div class="hsg-timelines">
+            <section class="hsg-timelines" aria-label="Timelines of the results">
             {
                 for $kind in ("results", "semantic"[$r?mode eq "hybrid" and exists($r?q)])
                 return
-                    <div class="hsg-timeline">
-                        <p class="hsg-timeline__label">{
+                    (: a disclosure, keyboard-operable as it comes: the results
+                       timeline opens from tablet width up and stays closed on
+                       phones, the semantic one stays closed; each loads its
+                       data only once opened (search-timeline.js) :)
+                    <details class="hsg-timeline hsg-timeline--{$kind}">
+                    { if ($kind eq "results") then attribute data-open-from { "tablet" } else () }
+                        <summary class="hsg-timeline__label">{
                             if ($kind eq "results") then "Results by date"
                             else "When this topic was discussed: the " || $srch:TIMELINE_K || " closest semantic matches by date"
-                        }</p>
-                        <pb-timeline url="{$context?context-path}/api/search/timeline/{$r?id}/{$kind}" subscribe="hsg-timeline-{$kind}"
-                            resettable="resettable" scopes='["D", "M", "Y", "5Y", "10Y"]' max-interval="60">
-                            <span slot="label">Showing:&#160;</span>
-                        </pb-timeline>
-                    </div>
+                        }</summary>
+                        (: inserted when first opened: a pb-timeline never loaded
+                           throws on every mouseup, picking a bar of another
+                           included :)
+                        <template class="hsg-timeline__template">
+                            <pb-timeline url="{$context?context-path}/api/search/timeline/{$r?id}/{$kind}" subscribe="hsg-timeline-{$kind}"
+                                resettable="resettable" scopes='["D", "M", "Y", "5Y", "10Y"]' max-interval="60">
+                                <span slot="label">Showing:&#160;</span>
+                            </pb-timeline>
+                        </template>
+                        {
+                            if ($kind eq "results") then
+                                <p class="hsg-timeline__hint">Click a bar, or drag across several, to narrow the results to those dates. Undated documents aren't shown.</p>
+                            else
+                                ()
+                        }
+                    </details>
             }
-            <p class="hsg-timeline__hint">Click a bar, or drag across several, to search within those dates. Undated documents aren't shown.</p>
-            </div>
+            </section>
 };
 
 (:~

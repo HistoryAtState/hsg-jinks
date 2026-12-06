@@ -3154,10 +3154,25 @@ figure:has(> .tei-media > .hsg-video) {
 }
 
 .hsg-timeline__label,
-.hsg-timeline__hint {
+.hsg-timeline__hint,
+.hsg-timeline-nudge {
     margin: 0;
     font-size: 0.9rem;
     color: var(--uswds-color-base-dark);
+}
+
+.hsg-timeline__label {
+    cursor: pointer;
+    padding: var(--uswds-space-05, 0.25rem) 0;
+}
+
+.hsg-timeline__label:focus-visible {
+    outline: 0.25rem solid var(--uswds-color-blue-40v, #2491ff);
+    outline-offset: 0;
+}
+
+.hsg-timeline-nudge {
+    margin: var(--uswds-space-2, 1rem) 0;
 }
 
 .hsg-timeline__label {
