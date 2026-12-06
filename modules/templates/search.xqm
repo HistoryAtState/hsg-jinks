@@ -249,19 +249,18 @@ declare %private function srch:prepare-query($sections as xs:string*, $volumeIds
  : array with one member per date, each the sequence of its year, month
  : and day, as the jinks base10 profile's query:parse-date builds it: a
  : member given as an array instead drills down on its first item alone.
- : Only FRUS has the facet, so a search with dates finds FRUS divisions
- : alone.
+ : Only FRUS has the facet, so the drill-down is kept apart from the
+ : search's own facets ("frus-date-facet") and joined to the FRUS options
+ : alone (srch:frus-role-options): with other sections searched too, their
+ : hits are not narrowed by the dates.
  :)
 declare %private function srch:with-dates($queryConf as map(*), $dates as xs:string*) as map(*) {
     if (empty($dates)) then
         $queryConf
     else
-        map:put($queryConf, "facets", map {
-            "facets": map:merge((
-                $queryConf?facets?facets,
-                map { "date": fold-left($dates, [], function($paths, $date) { array:append($paths, tokenize($date, "-")) }) }
-            ))
-        }) => map:put("dates", $dates)
+        map:put($queryConf, "frus-date-facet",
+            map { "date": fold-left($dates, [], function($paths, $date) { array:append($paths, tokenize($date, "-")) }) })
+        => map:put("dates", $dates)
 };
 
 (:~ Resolves each collection in scope once, for both legs. The legs bind a
@@ -286,7 +285,7 @@ declare %private function srch:frus-pending($frus as node()*) as element()* {
 
 declare %private function srch:frus-role-options($queryConfig as map(*), $role as xs:string) as map(*) {
     map:merge(($srch:ft-query-options,
-        map { "facets": map:merge(($queryConfig?facets?facets, map { "frus-search-role": $role })) }))
+        map { "facets": map:merge(($queryConfig?facets?facets, $queryConfig?("frus-date-facet"), map { "frus-search-role": $role })) }))
 };
 
 declare %private function srch:query-sections($queryConfig as map(*), $docs as map(*)) as element()* {
@@ -449,9 +448,11 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
             let $nearest := subsequence($ranked, 1, $srch:VECTOR_K)
             return
                 if (exists($queryConf?dates)) then
+                    (: the dates narrow the FRUS hits alone, as on the keyword
+                       leg: other sections' hits are kept :)
                     for $hit in $nearest
-                    let $day := srch:timeline-day($hit)
-                    where some $date in $queryConf?dates satisfies starts-with($day, $date)
+                    let $frus := $hit instance of element(tei:TEI) and starts-with(base-uri($hit), $srch:FRUS_COL)
+                    where not($frus) or (some $date in $queryConf?dates satisfies starts-with(srch:timeline-day($hit), $date))
                     return $hit
                 else
                     $nearest
@@ -585,7 +586,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
                 catch * { () }
             let $rollups := try { srch:rollups($p, $queryConf, $docs) } catch * { map {} }
             let $dateCounts :=
-                if ($p?within = "documents" and count($p?within) eq 1) then
+                if (srch:date-filter-active($p?within)) then
                     srch:timeline-counts($luceneHits, $vectorHits)
                 else
                     ()
@@ -787,21 +788,20 @@ declare variable $srch:TIMELINE_K as xs:integer := 500;
  : with hybrid mode the top $srch:TIMELINE_K semantic matches by date. A
  : picked bar or range narrows the results to its dates, the dates
  : parameter (srch:with-dates, resources/scripts/search-timeline.js). Only FRUS divisions are dated, so
- : the timelines show only when the search is limited to Historical
- : Documents. Each one's url names the search's cache entry, since
- : pb-timeline appends its own query string to the url.
+ : the timelines show exactly when the sidebar's Historical Documents
+ : filters (Date and Volumes) do: when it is the only section searched
+ : (srch:date-filter-active). Each one's url names the search's cache
+ : entry, since pb-timeline appends its own query string to the url.
  :)
 declare function srch:timeline($context as map(*)) as element()? {
     let $r := srch:results($context)
-    let $documentsOnly := $r?within = "documents" and count($r?within) eq 1
     return
         if ($r?("hit-count") eq 0) then
             ()
-        else if (not($documentsOnly)) then
-            (: only FRUS divisions are dated: a search of the whole site, or
-               of sections with Historical Documents among them, is offered
-               the same search limited to it :)
-            if ($r?within = ("entire-site", "documents")) then
+        else if (not(srch:date-filter-active($r?within))) then
+            (: wherever those filters are off, a search with FRUS hits is
+               offered the same search limited to Historical Documents :)
+            if (exists($r?("results-vol-ids"))) then
                 <p class="hsg-timeline-nudge"><a href="{$context?context-path}/search?{srch:pagination-query-string(map:put(map:remove($r, 'volume-id'), 'within', 'documents'), 1)}">See historical documents in these results on a timeline</a></p>
             else
                 ()
@@ -974,7 +974,7 @@ declare %private function srch:timeline-semantic-hits($p as map(*)) as element()
     let $opts := map:merge((
         $srch:ft-query-options,
         $queryConf?("date-query") ! map { "filter-query": . }
-    )) => map:put("facets", map:merge(($queryConf?facets?facets, map { "frus-search-role": "leaf" })))
+    )) => map:put("facets", map:merge(($queryConf?facets?facets, $queryConf?("frus-date-facet"), map { "frus-search-role": "leaf" })))
     return
         try {
             let $vec := vector:embed($p?q, $srch:EMBED_MODEL)
@@ -1355,7 +1355,9 @@ declare function srch:results-summary($context as map(*)) as element(p) {
                         if (exists($r?("range-start")) and exists($r?("range-end"))) then
                             "between " || format-dateTime($r?("range-start"), "[MNn] [D], [Y]") || " and " || format-dateTime($r?("range-end"), "[MNn] [D], [Y]")
                         else (),
-                        if (exists($r?dates)) then "dated (by earliest date) " || srch:dates-label($r?dates) else ()
+                        if (empty($r?dates)) then ()
+                        else if (exists($r?within[. ne "documents"])) then "with the historical documents dated (by earliest date) " || srch:dates-label($r?dates)
+                        else "dated (by earliest date) " || srch:dates-label($r?dates)
                     ), " ")
                     || ", sorted by " || (switch ($r?("sort-by")) case "date-asc" return "dates (oldest first)" case "date-desc" return "dates (most recent first)" default return "relevance")
                 }.
