@@ -106,7 +106,7 @@
                 [% block before %][% endblock %]
             </aside>
 
-            <header class="content-top">
+            <div class="content-top">
                 [% if $features?toolbar?enabled %]
                 [% include "templates/toolbar.html" %]
                 [% endif %]
@@ -114,7 +114,7 @@
                 [% if $features?toolbar?progress?enabled %]
                 <pb-progress subscribe="[[ $features?toolbar?progress?subscribe ]]" indeterminate="indeterminate"></pb-progress>
                 [% endif %]
-            </header>
+            </div>
 
             [% block content %][% endblock %]
 
