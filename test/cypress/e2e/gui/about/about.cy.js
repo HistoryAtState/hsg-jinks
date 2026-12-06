@@ -208,16 +208,15 @@ describe("HAC: TOC, nested meeting-notes subchapters, video embed, exact-divisio
         cy.get("aside.before nav.toc a[aria-current='page']").should("have.text", "Members");
     });
 
-    it("opens a meeting-notes subchapter and shows its Brightcove video embed", () => {
-        // The raw video-js markup pasted into the TEI (with its third-party
-        // inline script) is replaced by the ODD's CSP-safe iframe embed --
-        // the conferences xhtml:div model (OP#1099/#1114), which also covers
-        // HAC's videos since they share the same encoding shape. This spec
-        // predates that model (OP#1158) and originally asserted the raw
-        // <video> tag.
+    it("opens a meeting-notes subchapter and shows its YouTube video embed", () => {
+        // HAC's presentations moved from a dead Brightcove account to the
+        // Department's YouTube channel (HistoryAtState/hac#75, OP#1638):
+        // the TEI media element renders as hsg-jinks.odd's youtube-nocookie
+        // player plus a "Watch ... on YouTube" link (OP#1640).
         cy.request("about/hac/September-2024").its("body")
-            .should("match", /<iframe src="https:\/\/players\.brightcove\.net\/[^"]*videoId=6365048608112"/)
-            .and("not.match", /<script[^>]*players\.brightcove\.net/);
+            .should("match", /<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/OmlivrUcMbA"/)
+            .and("match", /<a href="https:\/\/www\.youtube\.com\/watch\?v=OmlivrUcMbA">Watch [^<]* on YouTube<\/a>/)
+            .and("not.match", /brightcove/i);
     });
 
     it("mixed-case and lowercase meeting subchapter ids both resolve (no casing normalization)", () => {
