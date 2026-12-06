@@ -34,9 +34,8 @@ describe("search timelines", () => {
         cy.visit("search?q=cuba&mode=hybrid");
         cy.get(".usa-collection").should("exist");
         cy.get(".hsg-timelines").should("not.exist");
-        cy.get(".hsg-timeline-nudge").should("contain.text", "See these results by date:");
         cy.get(".hsg-timeline-nudge a")
-            .should("have.text", "search Historical Documents only")
+            .should("have.text", "See historical documents in these results on a timeline")
             .and("have.attr", "href")
             .and("match", /within=documents/)
             .and("match", /q=cuba/)
