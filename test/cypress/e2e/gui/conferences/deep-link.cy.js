@@ -27,6 +27,15 @@ describe("direct deep link to a conference section", () => {
         cy.request(SECTION_PATH).its("body").should("not.match", /brightcove/i);
     });
 
+    it("lines the video up with the text, without the figure's side margins", () => {
+        cy.visit(SECTION_PATH);
+        cy.get("main figure:has(.hsg-video)").then(($fig) => {
+            const fig = $fig[0].getBoundingClientRect();
+            const prose = Cypress.$("main .usa-prose p").first()[0].getBoundingClientRect();
+            expect(fig.left).to.be.closeTo(prose.left, 1);
+        });
+    });
+
     it("breadcrumb shows Home > Conferences > conference > section, each crumb navigable", () => {
         cy.visit(SECTION_PATH);
         cy.get('nav[aria-label="breadcrumb"] ul:not(:empty) li').then(($lis) => {
