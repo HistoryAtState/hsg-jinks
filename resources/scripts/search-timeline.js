@@ -6,9 +6,9 @@
 // channel it subscribes to. Each timeline subscribes to its own channel and
 // this script sends it that event once the element is ready.
 //
-// Selecting: a date or range picked on a timeline searches again with it as
-// the date filter, and resetting the timeline removes the filter. Everything
-// else about the search is kept.
+// Selecting: a date or range picked on a timeline searches again within the
+// picked bins (the dates parameter), and resetting the timeline removes them.
+// Everything else about the search is kept.
 (function () {
     async function load(timeline) {
         const channel = timeline.getAttribute("subscribe");
@@ -20,46 +20,43 @@
         document.dispatchEvent(new CustomEvent("pb-results-received", { detail: { key: channel } }));
     }
 
-    function search(startDate, endDate) {
+    // Searches again within the picked bins, sent as the dates parameter
+    // the jinks timeline profile uses: ";"-separated years, months or days,
+    // which the search turns into a drill-down on the date facet, so the
+    // results are exactly the hits the bars counted. The form's start and
+    // end dates are left as they are.
+    function search(dates) {
         const url = new URL(window.location.href);
         url.searchParams.delete("start");
-        for (const name of ["start-date", "end-date", "start-time", "end-time"]) {
-            url.searchParams.delete(name);
-        }
-        if (startDate) {
-            url.searchParams.set("start-date", startDate);
-        }
-        if (endDate) {
-            url.searchParams.set("end-date", endDate);
+        url.searchParams.delete("dates");
+        if (dates.length) {
+            url.searchParams.set("dates", dates.join(";"));
         }
         window.location.assign(url.toString());
+    }
+
+    // A 5- or 10-year bin is named by its first year; the facet has years.
+    function expand(categories, scope) {
+        const n = scope === "5Y" ? 5 : scope === "10Y" ? 10 : 1;
+        return categories.flatMap((category) => {
+            const year = parseInt(category, 10);
+            return n === 1 ? [String(category)] : Array.from({ length: n }, (_, i) => String(year + i));
+        });
     }
 
     function start() {
         document.querySelectorAll(".hsg-timeline pb-timeline[subscribe]").forEach(load);
     }
 
-    // A range dragged across bins ends at the start of the bin after the
-    // last one (1956-01-01 for bins through 1955), and the search's end date
-    // is inclusive, so that day goes back by one.
-    function inclusiveEnd(startDate, endDate) {
-        if (!endDate || endDate <= startDate || !/-01$/.test(endDate)) {
-            return endDate;
+    const picked = (event) => {
+        const categories = event.detail.categories || [];
+        if (categories.length) {
+            search(expand(categories, event.detail.scope));
         }
-        const day = new Date(endDate + "T00:00:00Z");
-        day.setUTCDate(day.getUTCDate() - 1);
-        return day.toISOString().slice(0, 10);
-    }
-
-    document.addEventListener("pb-timeline-daterange-changed", (event) => {
-        search(event.detail.startDateStr, inclusiveEnd(event.detail.startDateStr, event.detail.endDateStr));
-    });
-    document.addEventListener("pb-timeline-date-changed", (event) => {
-        if (event.detail.startDateStr) {
-            search(event.detail.startDateStr, event.detail.endDateStr);
-        }
-    });
-    document.addEventListener("pb-timeline-reset-selection", () => search(null, null));
+    };
+    document.addEventListener("pb-timeline-daterange-changed", picked);
+    document.addEventListener("pb-timeline-date-changed", picked);
+    document.addEventListener("pb-timeline-reset-selection", () => search([]));
 
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", start);

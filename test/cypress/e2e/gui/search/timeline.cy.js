@@ -33,17 +33,23 @@ describe("search timelines", () => {
         cy.get(".hsg-timelines").should("not.exist");
     });
 
-    it("searches within a bar's dates when it is picked", () => {
+    it("searches within a bar's dates when it is picked, finding the hits it counted", () => {
         cy.visit("search?q=cuba&within=documents");
         cy.get(".hsg-timeline pb-timeline")
             .shadow()
             .find(".bin-container")
             .filter((i, bin) => Number(bin.dataset.value) > 0)
             .first()
-            .trigger("mousedown", "center");
-        cy.document().trigger("mouseup");
-        cy.location("search").should("match", /start-date=\d{4}/);
-        cy.location("search").should("include", "q=cuba");
-        cy.get(".usa-collection__item").should("have.length.at.least", 1);
+            .then((bin) => {
+                const counted = Number(bin[0].dataset.value);
+                cy.wrap(bin).trigger("mousedown", "center");
+                cy.document().trigger("mouseup");
+                cy.location("search").should("match", /dates=\d{4}/);
+                cy.location("search").should("include", "q=cuba");
+                cy.get(".hsg-results-summary").invoke("text").then((text) => {
+                    const found = text.match(/of ([\d,]+) results?/) || text.match(/(\d+) results?/);
+                    expect(Number(found[1].replace(/,/g, ""))).to.equal(counted);
+                });
+            });
     });
 });

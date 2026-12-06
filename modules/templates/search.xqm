@@ -222,7 +222,7 @@ declare %private function srch:prepare-query($sections as xs:string*, $volumeIds
         if ($dateCapable and exists($volumeIds)) then map { "frus-volume-id": $volumeIds } else ()
     ))
     return map {
-        "fields": map { "fields": ("hsg-date-min", "hsg-fulltext", "hsg-url") },
+        "fields": map { "fields": ("hsg-date-min", "hsg-fulltext", "hsg-url", "frus-search-date-min", "frus-search-date-max") },
         "facets": map { "facets": $facets },
         "query-string": $queryString,
         (: the date clause on its own, for the vector leg's filter-query :)
@@ -233,6 +233,30 @@ declare %private function srch:prepare-query($sections as xs:string*, $volumeIds
             if (empty($category)) then map:keys($srch:COLLECTIONS)
             else map:keys($srch:COLLECTIONS)[$srch:COLLECTIONS(.) = $publication]
     }
+};
+
+(:~
+ : A query narrowed to the dates picked on the timeline: a drill-down on
+ : frus-tei's hierarchical date facet, the day of each FRUS division's
+ : earliest date, so a bar finds exactly the hits it counted, a division
+ : spanning several days on its first, where the start and end date filter
+ : wants both of a division's dates in the range. The drill-down is an
+ : array with one member per date, each the sequence of its year, month
+ : and day, as the jinks base10 profile's query:parse-date builds it: a
+ : member given as an array instead drills down on its first item alone.
+ : Only FRUS has the facet, so a search with dates finds FRUS divisions
+ : alone.
+ :)
+declare %private function srch:with-dates($queryConf as map(*), $dates as xs:string*) as map(*) {
+    if (empty($dates)) then
+        $queryConf
+    else
+        map:put($queryConf, "facets", map {
+            "facets": map:merge((
+                $queryConf?facets?facets,
+                map { "date": fold-left($dates, [], function($paths, $date) { array:append($paths, tokenize($date, "-")) }) }
+            ))
+        })
 };
 
 (:~ Resolves each collection in scope once, for both legs. The legs bind a
@@ -435,6 +459,9 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
     let $endDate := page:parameter($context, "end-date", ())
     let $startTime := page:parameter($context, "start-time", ())
     let $endTime := page:parameter($context, "end-time", ())
+    (: the dates picked on the timeline, ";"-separated years, months or days
+       (1962;1963-10;1962-10-22), as the jinks timeline profile sends them :)
+    let $dates := tokenize(page:parameter($context, "dates", ""), ";")[matches(., "^\d{4}(-\d{2}(-\d{2})?)?$")]
     let $sortByParam := page:parameter($context, "sort-by", ())
     let $orderBy := page:parameter($context, "order-by", ())
     let $start := xs:integer((page:parameter($context, "start", "1"), "1")[1])
@@ -446,7 +473,7 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
         else $sortByParam
     let $section :=
         if (empty($within)) then
-            if ($startDate or $volumeId) then "documents" else "entire-site"
+            if ($startDate or $volumeId or exists($dates)) then "documents" else "entire-site"
         else
             $within
     let $modeParam := normalize-space(page:parameter($context, "mode", "keyword"))
@@ -457,7 +484,7 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
     return map {
         "q": $q, "within": $section, "volume-id": $volumeId,
         "start-date": $startDate, "end-date": $endDate,
-        "start-time": $startTime, "end-time": $endTime,
+        "start-time": $startTime, "end-time": $endTime, "dates": $dates,
         "sort-by": $sortBy, "start": $start, "per-page": $perPage,
         "mode": $mode,
         "match": map { "stem": $yes("stem") and not($case or $punct), "case": $case, "punct": $punct }
@@ -491,7 +518,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
     let $p := srch:read-params($context)
     let $sortBy := $p?("sort-by")
     let $normalized := string-join(
-        let $params := map { "q": $p?q, "within": $p?within, "volume-id": $p?("volume-id"), "start-date": $p?("start-date"), "end-date": $p?("end-date"), "start-time": $p?("start-time"), "end-time": $p?("end-time"), "mode": $p?mode, "match": srch:match-field($p?match) }
+        let $params := map { "q": $p?q, "within": $p?within, "volume-id": $p?("volume-id"), "start-date": $p?("start-date"), "end-date": $p?("end-date"), "start-time": $p?("start-time"), "end-time": $p?("end-time"), "dates": $p?dates, "mode": $p?mode, "match": srch:match-field($p?match) }
         for $key in map:keys($params)
         let $val := $params($key) ! normalize-space(.)[. ne ""]
         order by $key
@@ -507,7 +534,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
             $cached
         else
             let $range := srch:date-range($p?("start-date"), $p?("end-date"), $p?("start-time"), $p?("end-time"))
-            let $queryConf := srch:prepare-query($p?within, $p?("volume-id"), $p?q, $range?start, $range?end, $p?match)
+            let $queryConf := srch:with-dates(srch:prepare-query($p?within, $p?("volume-id"), $p?q, $range?start, $range?end, $p?match), $p?dates)
             let $docs := srch:searched-collections($queryConf?collections)
             let $luceneHits :=
                 try { srch:query-sections($queryConf, $docs) } catch * { () }
@@ -529,9 +556,14 @@ declare %private function srch:results($context as map(*)) as map(*) {
                 try { map:keys(ft:facets($luceneHits, "frus-volume-id", ())) }
                 catch * { () }
             let $rollups := try { srch:rollups($p, $queryConf, $docs) } catch * { map {} }
+            let $dateCounts :=
+                if ($p?within = "documents" and count($p?within) eq 1) then
+                    srch:timeline-counts($luceneHits, $vectorHits)
+                else
+                    ()
             return map {
                 "id": $queryId, "hits": $fused, "fused": exists($vectorHits), "orders": map {},
-                "results-vol-ids": $volIds, "rollups": $rollups,
+                "results-vol-ids": $volIds, "rollups": $rollups, "date-counts": $dateCounts,
                 (: for the timelines (srch:timeline-data), which work from the cache :)
                 "params": $p,
                 "range-start": $range?start, "range-end": $range?end, "created": current-dateTime()
@@ -718,8 +750,8 @@ declare variable $srch:TIMELINE_K as xs:integer := 500;
  : The timelines above a Historical Documents search, drawn by TEI
  : Publisher's pb-timeline from srch:timeline-data: the results by date, and
  : with hybrid mode the top $srch:TIMELINE_K semantic matches by date. A
- : selected range searches again with it as the date filter
- : (resources/scripts/search-timeline.js). Only FRUS divisions are dated, so
+ : picked bar or range narrows the results to its dates, the dates
+ : parameter (srch:with-dates, resources/scripts/search-timeline.js). Only FRUS divisions are dated, so
  : the timelines show only when the search is limited to Historical
  : Documents. Each one's url names the search's cache entry, since
  : pb-timeline appends its own query string to the url.
@@ -750,47 +782,150 @@ declare function srch:timeline($context as map(*)) as element(div)? {
 };
 
 (:~
- : The data of one timeline, as pb-timeline reads it: for each date
- : (YYYY-MM-DD), the count of FRUS divisions and links to the first three.
- : Undated divisions are left out. $kind "results" counts the search's
+ : The data of one timeline, as pb-timeline reads it: for each bar, keyed
+ : by its first day (srch:timeline-counts), the count of FRUS divisions and
+ : links to the best-ranked three. Undated divisions are left out. $kind "results" counts the search's
  : result set; "semantic" the $srch:TIMELINE_K nearest FRUS divisions to the
  : query. Empty when the search is no longer cached.
  :)
 declare function srch:timeline-data($id as xs:string, $kind as xs:string, $contextPath as xs:string) as map(*) {
     let $entry := cache:get($srch:CACHE, $id)
+    (: only the hits the tooltips link need reading: the first
+       $srch:TIMELINE_INFO, best first when a page has sorted the search by
+       relevance, cut before they are filtered, since filtering all 290,000
+       of "state" took 10 s :)
     let $hits :=
         if (empty($entry?params)) then ()
         else if ($kind eq "semantic") then srch:timeline-semantic-hits($entry?params)
-        else $entry?hits[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
-    return map:merge(
-        for $hit in $hits
-        let $date := srch:timeline-date($hit)
-        (: pb-timeline accepts "?" for undated items, but then labels the
-           range "… – undefined", so undated divisions are left out :)
-        where $date ne "?"
+        else
+            let $ranked := if (map:contains($entry?orders, "relevance")) then $entry?orders?relevance else $entry?hits
+            return subsequence($ranked, 1, $srch:TIMELINE_INFO)[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
+    let $bins :=
+        if ($kind eq "results" and exists($entry?("date-counts"))) then $entry?("date-counts")
+        else srch:timeline-counts($hits, ())
+    let $counts := $bins?counts
+    (: the tooltips link the best-ranked hits of each day, from the first
+       $srch:TIMELINE_INFO hits only, since each needs its node read :)
+    let $info := map:merge(
+        for $hit in subsequence($hits, 1, $srch:TIMELINE_INFO)
+        let $date := srch:timeline-bin(srch:timeline-day($hit), $bins?scope)
+        where map:contains($counts, $date)
         group by $date
+        return map:entry($date, array {
+            for $h in subsequence($hit, 1, 3)
+            return serialize(
+                <a href="{$contextPath}{ft:field($h, 'hsg-url')}" part="tooltip-link">{srch:frus-title($h/tei:text/tei:body/tei:div)}</a>)
+        })
+    )
+    return map:merge(
+        for $date in map:keys($counts)
         return map:entry($date, map {
-            "count": count($hit),
-            "info": array {
-                for $h in subsequence($hit, 1, 3)
-                return serialize(
-                    <a href="{$contextPath}{ft:field($h, 'hsg-url')}" part="tooltip-link">{srch:frus-title($h/tei:text/tei:body/tei:div)}</a>)
-            }
+            "count": $counts?($date),
+            "info": ($info($date), array {})[1]
         })
     )
 };
 
+(:~
+ : A search's FRUS hits by the day of their earliest date, counted per bar
+ : of the timeline: map { "scope": "Y", "M" or "D", "counts": map { date:
+ : count } }. pb-timeline takes only YYYY-MM-DD keys, and shows the
+ : coarsest scope that fits its max-interval (60) bars, so the counts come
+ : at that scope and no finer, each year on its 1 January and each month on
+ : its 1st (srch:facet-bins). They come from frus-tei's hierarchical date
+ : facet, which Lucene counts, where reading each hit's date took a minute
+ : for "state". ft:facets counts every hit of the query that found its
+ : nodes, not only the nodes given, so the keyword leg's facets are taken
+ : whole and the vector leg's hits that the keyword leg did not find (at
+ : most $srch:VECTOR_K) are counted one by one; counting the vector
+ : query's facets too would count the hits both legs found twice. On an
+ : index without the facet, every hit is read, by day.
+ :)
+declare %private function srch:timeline-counts($keywordHits as element()*, $vectorHits as element()*) as map(*) {
+    let $read := function($hits as element()*, $scope as xs:string) as map(*) {
+        map:merge(
+            for $hit in $hits[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
+            let $date := srch:timeline-bin(srch:timeline-day($hit), $scope)
+            where $date ne "?"
+            group by $date
+            return map:entry($date, count($hit))
+        )
+    }
+    let $facets := try { srch:facet-bins($keywordHits) } catch * { () }
+    let $keyword :=
+        if (map:size(($facets?counts, map {})[1]) gt 0 or empty($keywordHits)) then
+            ($facets, map { "scope": "Y", "counts": map {} })[1]
+        else
+            map { "scope": "D", "counts": $read($keywordHits, "D") }
+    let $vectorOnly := $read($vectorHits except $keywordHits, $keyword?scope)
+    return map {
+        "scope": $keyword?scope,
+        "counts": map:merge(
+            for $date in distinct-values((map:keys($keyword?counts), map:keys($vectorOnly)))
+            return map:entry($date, sum(($keyword?counts($date), $vectorOnly($date))))
+        )
+    }
+};
+
+(:~
+ : The date facet's counts at the scope the timeline will show them: the
+ : years (one ft:facets call); when they span fewer than six, so that the
+ : months may fit in 60 bars, each year's months; when those span fewer
+ : than three, so that the days may, each month's days. Each call costs
+ : about 30 ns a hit, so a walk of every month's days, over a thousand
+ : calls for a broad search of the whole series, would cost as much as
+ : reading every hit; this is at most ten calls. Where a scope may or may
+ : not fit, the finer one is given: pb-timeline sums finer bins itself.
+ :)
+declare %private function srch:facet-bins($hits as element()*) as map(*) {
+    let $years := ft:facets($hits, "date", ())
+    let $ys := map:keys($years) ! xs:integer(.)
+    return
+        if (empty($ys)) then
+            map { "scope": "Y", "counts": map {} }
+        else if (max($ys) - min($ys) ge 6) then
+            map { "scope": "Y", "counts": map:merge(map:for-each($years, function($y, $n) { map:entry($y || "-01-01", $n) })) }
+        else
+            let $months :=
+                for $y in map:keys($years)
+                let $ms := ft:facets($hits, "date", (), $y)
+                for $m in map:keys($ms)
+                return map { "y": $y, "m": $m, "n": $ms($m) }
+            let $index := $months ! (xs:integer(.?y) * 12 + xs:integer(.?m))
+            return
+                if (max($index) - min($index) ge 3) then
+                    map { "scope": "M", "counts": map:merge($months ! map:entry(.?y || "-" || .?m || "-01", .?n)) }
+                else
+                    map { "scope": "D", "counts": map:merge(
+                        for $month in $months
+                        let $ds := ft:facets($hits, "date", (), ($month?y, $month?m))
+                        for $d in map:keys($ds)
+                        return map:entry($month?y || "-" || $month?m || "-" || $d, $ds($d))
+                    ) }
+};
+
+(:~ A day (YYYY-MM-DD) as the key of its bar at a scope: its year's 1
+ : January ("Y"), its month's 1st ("M") or itself ("D"); "?" stays. :)
+declare %private function srch:timeline-bin($day as xs:string, $scope as xs:string) as xs:string {
+    if ($day eq "?") then $day
+    else if ($scope eq "Y") then substring($day, 1, 4) || "-01-01"
+    else if ($scope eq "M") then substring($day, 1, 7) || "-01"
+    else $day
+};
+
+(:~ How many of a search's best-ranked hits the timeline's tooltips link from. :)
+declare variable $srch:TIMELINE_INFO as xs:integer := 500;
+
 (:~ The FRUS divisions nearest the search's query, filtered as its vector leg is. :)
 declare %private function srch:timeline-semantic-hits($p as map(*)) as element()* {
     let $range := srch:date-range($p?("start-date"), $p?("end-date"), $p?("start-time"), $p?("end-time"))
-    let $queryConf := srch:prepare-query($p?within, $p?("volume-id"), (), $range?start, $range?end, $p?match)
+    let $queryConf := srch:with-dates(srch:prepare-query($p?within, $p?("volume-id"), (), $range?start, $range?end, $p?match), $p?dates)
+    (: map:merge keeps the first of two values for a key, so the facets,
+       leaf divisions only, are put in, not merged :)
     let $opts := map:merge((
         $srch:ft-query-options,
-        $queryConf?facets,
-        $queryConf?("date-query") ! map { "filter-query": . },
-        (: leaf divisions only, as the results' vector leg :)
-        map { "facets": map:merge(($queryConf?facets?facets, map { "frus-search-role": "leaf" })) }
-    ))
+        $queryConf?("date-query") ! map { "filter-query": . }
+    )) => map:put("facets", map:merge(($queryConf?facets?facets, map { "frus-search-role": "leaf" })))
     return
         try {
             let $vec := vector:embed($p?q, $srch:EMBED_MODEL)
@@ -800,12 +935,16 @@ declare %private function srch:timeline-semantic-hits($p as map(*)) as element()
         }
 };
 
-(:~ A FRUS hit's date for the timeline: the day of its hsg-date-min, the
- : indexed date the date sorts use (idx:frus-date-min, normalized), or "?"
- : when it has none. :)
-declare %private function srch:timeline-date($hit as element()) as xs:string {
-    let $min := try { ft:binary-field($hit, "hsg-date-min", "xs:dateTime") } catch * { () }
-    return ($min ! substring(string(.), 1, 10), "?")[1]
+(:~ A FRUS hit's day as frus-tei's date facet gives it: the day
+ : (YYYY-MM-DD) of its earliest date, as written, not UTC's, or "?" when it
+ : has none. Read from the stored range field (19850708T0000000500). :)
+declare %private function srch:timeline-day($hit as element()) as xs:string {
+    let $min := try { substring(ft:field($hit, "frus-search-date-min")[1], 1, 8) } catch * { () }
+    return
+        if (matches($min, "^\d{8}$")) then
+            substring($min, 1, 4) || "-" || substring($min, 5, 2) || "-" || substring($min, 7, 2)
+        else
+            "?"
 };
 
 (: ============== per-type result rendering registry ============== :)
