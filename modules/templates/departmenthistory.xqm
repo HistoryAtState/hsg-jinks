@@ -34,15 +34,20 @@ declare function dh:monograph-short-title($doc as document-node()) as xs:string 
 };
 
 (:~
- : Shared Brightcove embed for the four diplomatic-courier films (#1146). All
- : four hsg-shell pages pasted the same account/player script tag with only
- : the video-id differing -- one partial, video-id as data, instead of four
- : copies of the embed markup (and its <script src> CSP liability).
+ : The YouTube player for a diplomatic-courier film (#1146), the same markup
+ : as a FRUS video (the media elementSpec in resources/odd/hsg-jinks.odd): a
+ : 16:9 youtube-nocookie player, with a "Watch ... on YouTube" link below it
+ : for readers whose network blocks YouTube. The films moved from Brightcove
+ : to the Department's YouTube channel.
  :)
-declare function dh:courier-video($videoId as xs:string) as element(div) {
-    <div class="video-wrapper">
-        <video class="video-js" controls="controls" data-account="1705665025" data-application-id="" data-embed="default" data-player="HJ8lQG1Eg" data-video-id="{$videoId}"/>
-        <script src="https://players.brightcove.net/1705665025/HJ8lQG1Eg_default/index.min.js"/>
+declare function dh:courier-video($youtubeId as xs:string, $title as xs:string) as element(div) {
+    <div class="hsg-video">
+        <div class="hsg-video__frame">
+            <iframe src="https://www.youtube-nocookie.com/embed/{$youtubeId}" title="{$title}" loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen="allowfullscreen"></iframe>
+        </div>
+        <p class="hsg-video__link"><a href="https://www.youtube.com/watch?v={$youtubeId}">Watch “{$title}” on YouTube</a></p>
     </div>
 };
 

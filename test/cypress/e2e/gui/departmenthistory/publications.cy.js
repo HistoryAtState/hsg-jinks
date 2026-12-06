@@ -47,18 +47,19 @@ describe("Short History and Buildings: TOC, chapter, prev/next, sidebar", () => 
 });
 
 describe("Diplomatic Couriers: series page, film, video, transcript", () => {
-    it("opens a film from the series page and shows the Brightcove embed and transcript", () => {
+    it("opens a film from the series page and shows the YouTube embed and transcript", () => {
         cy.visit("departmenthistory/diplomatic-couriers");
         cy.contains("a", "Through the Khyber Pass").click();
         cy.location("pathname").should("match", /diplomatic-couriers\/through-the-khyber-pass$/);
         cy.get("main h1").should("contain.text", "Through the Khyber Pass");
         cy.contains("h2", "Transcript").should("exist");
         cy.get("main").contains("MR VERREOS").should("exist");
-        // The Brightcove player script (an external CDN) hydrates and can
-        // replace the <video> element once it loads, racing a live-DOM
-        // assertion -- check the server-rendered embed markup directly
-        // instead, which is what dh:courier-video actually controls.
-        cy.request("departmenthistory/diplomatic-couriers/through-the-khyber-pass").its("body").should("match", /<video[^>]*class="video-js"[^>]*data-video-id="4262345725001"/);
+        cy.get("main .hsg-video iframe")
+            .should("have.attr", "src", "https://www.youtube-nocookie.com/embed/bPZ0SlFV68Y")
+            .and("have.attr", "title", "U.S. Diplomatic Couriers: Through the Khyber Pass");
+        cy.contains("main .hsg-video__link a", "on YouTube")
+            .should("have.attr", "href", "https://www.youtube.com/watch?v=bPZ0SlFV68Y");
+        cy.request("departmenthistory/diplomatic-couriers/through-the-khyber-pass").its("body").should("not.match", /brightcove/i);
     });
 
     it("404s an unknown film id (the id whitelist, not a collection scan)", () => {
