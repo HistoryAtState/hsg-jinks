@@ -89,6 +89,26 @@ jobs:
           EXISTDB_PASS: ""
         run: xst package install registry roaster 2.1.4
 
+      # The image's data packages lag behind their releases. Install the
+      # latest release of each package whose markup the tests check (the
+      # YouTube videos in conferences, HAC and FRUS History), so CI tests
+      # the versions hsg-publish deploys. gh sends the workflow's token,
+      # which avoids the unauthenticated rate limit on release downloads.
+      - name: Install the latest data package releases
+        env:
+          EXISTDB_SERVER: http://localhost:8080/exist
+          EXISTDB_USER: admin
+          EXISTDB_PASS: ""
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data-xars
+          for repo in conferences hac frus-history; do
+            gh release download --repo "HistoryAtState/$repo" --pattern '*.xar' --dir data-xars --clobber
+          done
+          for xar in data-xars/*.xar; do
+            xst package install "$xar"
+          done
+
       # Same seed path as the devcontainer, but with the build the production
       # image ships (ant -Dproduction=true, README "Production Docker image"),
       # installed over the image's own hsg-jinks.
