@@ -1523,7 +1523,7 @@ declare function srch:pagination($context as map(*)) as element(nav)? {
                         for $item in hsg:page-window($currentPage, $pageCount)
                         return
                             if ($item instance of xs:string) then
-                                <li class="usa-pagination__item usa-pagination__overflow" role="presentation"><span>{$item}</span></li>
+                                <li class="usa-pagination__item usa-pagination__overflow" aria-label="ellipsis indicating non-visible pages"><span>{$item}</span></li>
                             else
                                 <li class="usa-pagination__item usa-pagination__page-no">
                                     <a href="?{srch:pagination-query-string($r, ($item - 1) * $perPage + 1)}" class="usa-pagination__button{if ($item eq $currentPage) then ' usa-current' else ''}" aria-label="Page {$item}">
