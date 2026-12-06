@@ -777,15 +777,11 @@ declare function srch:title-rollups($context as map(*)) as element(div)? {
 
 (: ============== timelines ============== :)
 
-(:~ How many semantic matches the semantic timeline plots: more than the
- : hybrid search's vector leg ($srch:VECTOR_K), to show when a topic was
- : discussed, not only where the best few are. :)
-declare variable $srch:TIMELINE_K as xs:integer := 500;
-
 (:~
- : The timelines above a Historical Documents search, drawn by TEI
- : Publisher's pb-timeline from srch:timeline-data: the results by date, and
- : with hybrid mode the top $srch:TIMELINE_K semantic matches by date. A
+ : The timeline above a Historical Documents search, drawn by TEI
+ : Publisher's pb-timeline from srch:timeline-data: the results the page
+ : lists, by date. In hybrid mode those are the keyword and meaning hits
+ : together (srch:timeline-counts), each counted once. A
  : picked bar or range narrows the results to its dates, the dates
  : parameter (srch:with-dates, resources/scripts/search-timeline.js). Only FRUS divisions are dated, so
  : the timelines show exactly when the sidebar's Historical Documents
@@ -806,52 +802,34 @@ declare function srch:timeline($context as map(*)) as element()? {
             else
                 ()
         else
-            (: Each timeline is a disclosure styled like the rollups above it
-               (hsg-disclosure), keyboard-operable as it comes: the results
-               timeline opens from tablet width up and stays closed on
-               phones, the semantic one stays closed. Its pb-timeline sits in
-               a template, inserted and loaded only once the disclosure is
-               first opened (search-timeline.js): a pb-timeline never loaded
-               throws on every mouseup, a pick on another timeline included. :)
+            (: The timeline is a disclosure styled like the rollups above it
+               (hsg-disclosure), keyboard-operable as it comes: it opens from
+               tablet width up and stays closed on phones. Its pb-timeline
+               sits in a template, inserted and loaded only once the
+               disclosure is first opened (search-timeline.js): a
+               pb-timeline never loaded throws on every mouseup in the page. :)
             (: titled by the keyword, quoted as the rollups quote it; a
                search with none has documents found, not matching :)
             let $q := normalize-space($r?q)
             let $quoted := if ($q ne "") then "&#8220;" || $q || "&#8221;" else ()
-            return
-            <section class="hsg-timelines" aria-label="{
-                if (exists($quoted)) then "Timelines of documents matching " || $quoted
+            let $title :=
+                if (exists($quoted)) then "Timeline of documents matching " || $quoted
                 else "Timeline of the documents found"
-            }">
-            {
-                for $kind in ("results", "semantic"[$r?mode eq "hybrid" and exists($quoted)])
-                return
-                    (: the "Showing" label and its clear button only once dates
-                       are picked (hsg-theme.css): before, they only repeat
-                       the timeline's own span :)
-                    <details class="hsg-disclosure hsg-timeline hsg-timeline--{$kind}{ if (exists($r?dates)) then ' hsg-timeline--picked' else '' }">
-                    { if ($kind eq "results") then attribute data-open-from { "tablet" } else () }
-                        <summary class="hsg-disclosure__summary">{
-                            if ($kind eq "semantic") then
-                                "Timeline of the " || $srch:TIMELINE_K || " documents closest in meaning to " || $quoted
-                            else if (exists($quoted)) then
-                                "Timeline of documents matching " || $quoted
-                            else
-                                "Timeline of the documents found"
-                        }</summary>
-                        <template class="hsg-timeline__template">
-                            <pb-timeline url="{$context?context-path}/api/search/timeline/{$r?id}/{$kind}" subscribe="hsg-timeline-{$kind}"
-                                resettable="resettable" scopes='["D", "M", "Y", "5Y", "10Y"]' max-interval="60">
-                                <span slot="label">Showing:&#160;</span>
-                            </pb-timeline>
-                        </template>
-                        {
-                            if ($kind eq "results") then
-                                <p class="hsg-timeline__hint">Click a bar, or drag across several, to narrow the results to those dates. Undated documents aren't shown.</p>
-                            else
-                                ()
-                        }
-                    </details>
-            }
+            return
+            (: the "Showing" label and its clear button only once dates are
+               picked (hsg-theme.css): before, they only repeat the
+               timeline's own span :)
+            <section class="hsg-timelines" aria-label="{$title}">
+                <details class="hsg-disclosure hsg-timeline hsg-timeline--results{ if (exists($r?dates)) then ' hsg-timeline--picked' else '' }" data-open-from="tablet">
+                    <summary class="hsg-disclosure__summary">{$title}</summary>
+                    <template class="hsg-timeline__template">
+                        <pb-timeline url="{$context?context-path}/api/search/timeline/{$r?id}/results" subscribe="hsg-timeline-results"
+                            resettable="resettable" scopes='["D", "M", "Y", "5Y", "10Y"]' max-interval="60">
+                            <span slot="label">Showing:&#160;</span>
+                        </pb-timeline>
+                    </template>
+                    <p class="hsg-timeline__hint">Click a bar, or drag across several, to narrow the results to those dates. Undated documents aren't shown.</p>
+                </details>
             </section>
 };
 
@@ -859,18 +837,17 @@ declare function srch:timeline($context as map(*)) as element()? {
  : The data of one timeline, as pb-timeline reads it: for each bar, keyed
  : by its first day (srch:timeline-counts), the count of FRUS divisions,
  : with no list of them, so no hit is read for its title or link.
- : Undated divisions are left out. $kind "results" counts the search's
- : result set, from the date facet counted when the search ran; "semantic"
- : the $srch:TIMELINE_K nearest FRUS divisions to the query. Empty when the
- : search is no longer cached.
+ : Undated divisions are left out. It counts the search's result set, as
+ : counted when the search ran (srch:timeline-counts): in hybrid mode, the
+ : keyword hits from the date facet and the meaning hits the keyword leg
+ : did not find, by their own dates. $kind is "results", the one kind.
+ : Empty when the search is no longer cached.
  :)
 declare function srch:timeline-data($id as xs:string, $kind as xs:string, $contextPath as xs:string) as map(*) {
     let $entry := cache:get($srch:CACHE, $id)
     let $bins :=
         if (empty($entry?params)) then
             map { "counts": map {} }
-        else if ($kind eq "semantic") then
-            srch:timeline-counts(srch:timeline-semantic-hits($entry?params), ())
         else if (exists($entry?("date-counts"))) then
             $entry?("date-counts")
         else
@@ -963,26 +940,6 @@ declare %private function srch:timeline-bin($day as xs:string, $scope as xs:stri
     else if ($scope eq "Y") then substring($day, 1, 4) || "-01-01"
     else if ($scope eq "M") then substring($day, 1, 7) || "-01"
     else $day
-};
-
-(:~ The FRUS divisions nearest the search's query, filtered as its vector leg is. :)
-declare %private function srch:timeline-semantic-hits($p as map(*)) as element()* {
-    let $range := srch:date-range($p?("start-date"), $p?("end-date"), $p?("start-time"), $p?("end-time"))
-    let $queryConf := srch:with-dates(srch:prepare-query($p?within, $p?("volume-id"), (), $range?start, $range?end, $p?match), $p?dates)
-    (: map:merge keeps the first of two values for a key, so the facets,
-       leaf divisions only, are put in, not merged :)
-    let $opts := map:merge((
-        $srch:ft-query-options,
-        $queryConf?("date-query") ! map { "filter-query": . }
-    )) => map:put("facets", map:merge(($queryConf?facets?facets, $queryConf?("frus-date-facet"), map { "frus-search-role": "leaf" })))
-    return
-        try {
-            let $vec := vector:embed($p?q, $srch:EMBED_MODEL)
-            let $frus := collection($srch:FRUS_COL)
-            return $frus//tei:TEI[ft:query-vector(., $vec, $srch:TIMELINE_K, $opts)] except srch:frus-pending($frus)
-        } catch * {
-            ()
-        }
 };
 
 (:~ A FRUS hit's day as frus-tei's date facet gives it: the day

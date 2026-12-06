@@ -17,17 +17,24 @@ describe("search timelines", () => {
             .should("have.length.at.least", 2);
     });
 
-    it("adds the semantic matches by date in hybrid mode, in a closed disclosure", () => {
-        cy.visit("search?q=cuba&within=documents&mode=hybrid");
-        cy.get("details.hsg-timeline").should("have.length", 2);
-        cy.get("details.hsg-timeline--results").should("have.attr", "open");
-        cy.get("details.hsg-timeline--semantic").should("not.have.attr", "open");
-        cy.get("details.hsg-timeline--semantic pb-timeline").should("not.exist");
-        cy.get("details.hsg-timeline--semantic summary").should("have.text", "Timeline of the 500 documents closest in meaning to “cuba”").click();
-        cy.get("details.hsg-timeline--semantic pb-timeline")
-            .shadow()
-            .find(".bin-container[data-value]")
-            .should("have.length.at.least", 2);
+    it("draws one timeline in hybrid mode, of the keyword and meaning hits the page lists", () => {
+        const total = (url) =>
+            cy.visit(url).then(() =>
+                cy.get(".hsg-timeline template, .hsg-timeline pb-timeline").first().then(($el) => {
+                    const timeline = $el.is("template") ? $el[0].content.querySelector("pb-timeline") : $el[0];
+                    return cy.location("origin").then((origin) => cy.request(origin + timeline.getAttribute("url")))
+                        .its("body").then((bins) => Object.values(bins).reduce((a, b) => a + b, 0));
+                }));
+        total("search?q=cuba&within=documents").then((keyword) => {
+            total("search?q=cuba&within=documents&mode=hybrid").then((hybrid) => {
+                cy.get("details.hsg-timeline").should("have.length", 1);
+                cy.get("details.hsg-timeline--results > summary").should("have.text", "Timeline of documents matching “cuba”");
+                cy.get(".hsg-results-summary .search-count").invoke("text").then((count) => {
+                    expect(hybrid).to.be.at.least(keyword);
+                    expect(hybrid).to.be.at.most(Number(count.replace(/,/g, "")));
+                });
+            });
+        });
     });
 
     it("offers a whole-site search the same search limited to Historical Documents, instead of a timeline", () => {
@@ -68,9 +75,26 @@ describe("search timelines", () => {
     });
 
     it("narrows only the historical documents by picked dates when other sections are searched too", () => {
-        cy.visit("search?q=cuba&within=documents&within=department&dates=1962&per-page=100");
-        cy.get(".hsg-results-summary").should("contain.text", "with the historical documents dated (by earliest date) in 1962");
-        cy.get(".usa-collection__item a[href*='/departmenthistory/']").should("exist");
+        const count = (url) =>
+            cy.visit(url).then(() => cy.get(".hsg-results-summary .search-count").invoke("text").then((text) => Number(text.replace(/,/g, ""))));
+        // a year the timeline has a bar for, on whatever data is installed
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-timeline template, .hsg-timeline pb-timeline").first().then(($el) => {
+            const timeline = $el.is("template") ? $el[0].content.querySelector("pb-timeline") : $el[0];
+            cy.location("origin").then((origin) => cy.request(origin + timeline.getAttribute("url"))).its("body").then((bins) => {
+                const year = Object.keys(bins).sort()[0].substring(0, 4);
+                count(`search?q=cuba&within=documents&dates=${year}`).then((documents) => {
+                    count("search?q=cuba&within=department").then((department) => {
+                        count(`search?q=cuba&within=documents&within=department&dates=${year}`).then((both) => {
+                            expect(documents).to.be.greaterThan(0);
+                            expect(department).to.be.greaterThan(0);
+                            expect(both).to.equal(documents + department);
+                        });
+                        cy.get(".hsg-results-summary").should("contain.text", `with the historical documents dated (by earliest date) in ${year}`);
+                    });
+                });
+            });
+        });
     });
 
     it("has no timeline on the search landing page", () => {
@@ -94,9 +118,9 @@ describe("search timelines", () => {
         cy.get(".hsg-rollups").should("not.exist");
     });
 
-    it("is a labeled region whose disclosures take the keyboard", () => {
+    it("is a labeled region whose disclosure takes the keyboard", () => {
         cy.visit("search?q=cuba&within=documents");
-        cy.get("section.hsg-timelines").should("have.attr", "aria-label", "Timelines of documents matching “cuba”");
+        cy.get("section.hsg-timelines").should("have.attr", "aria-label", "Timeline of documents matching “cuba”");
         cy.get("details.hsg-timeline--results > summary")
             .should("have.text", "Timeline of documents matching “cuba”")
             .should(($summary) => expect($summary[0].tabIndex).to.equal(0));
