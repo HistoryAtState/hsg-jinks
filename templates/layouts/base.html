@@ -102,7 +102,7 @@
                 </ul>
                 [% endif %]
             </nav>
-            <aside class="before hidden-mobile [[ if ($context?theme?layout?before?hidden) then 'hidden' else '' ]]">
+            <aside class="before hidden-mobile [[ if ($context?theme?layout?before?hidden) then 'hidden' else '' ]]" aria-label="Section navigation">
                 [% block before %][% endblock %]
             </aside>
 
@@ -131,7 +131,7 @@
                 </ul>
                 [% endif %]
             </nav>
-            <aside class="after hidden-mobile [[ if ($context?theme?layout?after?hidden) then 'hidden' else '' ]] [[ if ($context?theme?layout?after?mode = 'tabs') then 'after-tabs' else '' ]]">
+            <aside class="after hidden-mobile [[ if ($context?theme?layout?after?hidden) then 'hidden' else '' ]] [[ if ($context?theme?layout?after?mode = 'tabs') then 'after-tabs' else '' ]]" aria-label="About this page">
                 [% block after %][% endblock %]
             </aside>
             [% block footer %][% endblock %]
