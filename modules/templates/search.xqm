@@ -46,6 +46,11 @@ declare namespace vector = "http://exist-db.org/xquery/vector";
 (:~ FRUS data collection this app actually renders -- see module doc above. :)
 declare variable $srch:FRUS_COL as xs:string := "/db/apps/frus-tei/data";
 
+(:~ frus-tei's division types for divisions not yet published: placeholders
+ : in volumes still being released, such as "[This document will be
+ : published once its chapter has been cleared…]". Search leaves them out. :)
+declare variable $srch:FRUS_PENDING_TYPES as xs:string+ := ("document-pending", "chapter-pending", "section-pending");
+
 (:~ Id of the one GET form (the keyword box) that the results sidebar's
  : controls and the Sort by select all belong to, so a new keyword search
  : keeps the filters and sort, and Apply filters keeps the keyword. :)
@@ -270,6 +275,15 @@ declare %private function srch:searched-collections($uris as xs:string*) as map(
 (:~ ft:query options for FRUS division files with the given search role
  : ("leaf" or "container", frus-tei's frus-search-role facet), on top of the
  : search's own facets. :)
+(:~ The FRUS division files not yet published, from the frus-division-type
+ : facet: an index lookup, with no file read (2 ms for the 632 on a test
+ : instance). frus-tei gives these files no search role, so once its index
+ : is rebuilt the role facet already leaves them out; this keeps them out of
+ : an index built before that. :)
+declare %private function srch:frus-pending($frus as node()*) as element()* {
+    $frus//tei:TEI[ft:query(., (), map { "facets": map { "frus-division-type": $srch:FRUS_PENDING_TYPES } })]
+};
+
 declare %private function srch:frus-role-options($queryConfig as map(*), $role as xs:string) as map(*) {
     map:merge(($srch:ft-query-options,
         map { "facets": map:merge(($queryConfig?facets?facets, map { "frus-search-role": $role })) }))
@@ -306,7 +320,7 @@ declare %private function srch:query-sections($queryConfig as map(*), $docs as m
            collection.xconf): a hit stands for the file's one division,
            with its footnotes. A file without a division (a volume's root
            file) has no search role, so the role facet leaves it out. :)
-        $frus//tei:TEI[ft:query(., $queryString, $frusQueryOptions)],
+        $frus//tei:TEI[ft:query(., $queryString, $frusQueryOptions)] except srch:frus-pending($frus),
         $frusHistoryArticles//tei:body[ft:query(., $queryString, $queryOptions)],
         $frusHistoryDocuments//tei:body[ft:query(., $queryString, $queryOptions)],
         $frusHistoryMonograph//tei:div[ft:query(., $queryString, $queryOptions)],
@@ -402,6 +416,7 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
             let $conferences := $docs("/db/apps/conferences")
             let $hac := $docs("/db/apps/hac")
             let $frus := $docs($srch:FRUS_COL)
+            let $frusPending := srch:frus-pending($frus)
             let $frusHistoryArticles := $docs("/db/apps/frus-history/articles")
             let $frusHistoryDocuments := $docs("/db/apps/frus-history/documents")
             let $frusHistoryMonograph := $docs("/db/apps/frus-history/monograph")
@@ -416,7 +431,7 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
                 try { srch:scored-vector-hits($otherPublications//tei:body[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($conferences//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($hac//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
-                try { srch:scored-vector-hits($frus//tei:TEI[ft:query-vector(., $vec, $srch:VECTOR_K, $frusOpts)]) } catch * { () },
+                try { srch:scored-vector-hits($frus//tei:TEI[ft:query-vector(., $vec, $srch:VECTOR_K, $frusOpts)])[empty(.?node intersect $frusPending)] } catch * { () },
                 try { srch:scored-vector-hits($frusHistoryArticles//tei:body[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($frusHistoryDocuments//tei:body[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($frusHistoryMonograph//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
@@ -663,7 +678,7 @@ declare %private function srch:rollups($p as map(*), $queryConf as map(*), $docs
                     return map { "id": $id, "title": (hsg:publication-title($id)[. ne ""], $id)[1], "href": "/historicaldocuments/" || $id }
             let $options := map:merge((srch:frus-role-options($queryConf, "container"), map { "fields": "hsg-url" }))
             let $keyword :=
-                for $tei in $frus//tei:TEI[ft:query(., $queryConf?query-string, $options)]
+                for $tei in $frus//tei:TEI[ft:query(., $queryConf?query-string, $options)] except srch:frus-pending($frus)
                 order by ft:score($tei) descending
                 return $tei
             let $semantic :=
@@ -674,8 +689,9 @@ declare %private function srch:rollups($p as map(*), $queryConf as map(*), $docs
                         let $dateFilter := $queryConf?("date-query")
                         let $vOptions := map:merge(($options,
                             if (exists($dateFilter)) then map { "filter-query": $dateFilter } else ()))
+                        let $pending := srch:frus-pending($frus)
                         let $ranked :=
-                            for $row in srch:scored-vector-hits($frus//tei:TEI[ft:query-vector(., $vec, $srch:ROLLUP-SEMANTIC, $vOptions)])
+                            for $row in srch:scored-vector-hits($frus//tei:TEI[ft:query-vector(., $vec, $srch:ROLLUP-SEMANTIC, $vOptions)])[empty(.?node intersect $pending)]
                             order by $row?score descending empty least
                             return $row?node
                         return subsequence($ranked, 1, $srch:ROLLUP-SEMANTIC)
@@ -962,7 +978,8 @@ declare %private function srch:timeline-semantic-hits($p as map(*)) as element()
     return
         try {
             let $vec := vector:embed($p?q, $srch:EMBED_MODEL)
-            return collection($srch:FRUS_COL)//tei:TEI[ft:query-vector(., $vec, $srch:TIMELINE_K, $opts)]
+            let $frus := collection($srch:FRUS_COL)
+            return $frus//tei:TEI[ft:query-vector(., $vec, $srch:TIMELINE_K, $opts)] except srch:frus-pending($frus)
         } catch * {
             ()
         }
