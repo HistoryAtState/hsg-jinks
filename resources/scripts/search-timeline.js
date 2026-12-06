@@ -18,6 +18,7 @@
         await customElements.whenDefined("pb-timeline");
         await timeline.updateComplete;
         withUnit(timeline);
+        touch(timeline);
         document.dispatchEvent(new CustomEvent("pb-results-received", { detail: { key: channel } }));
     }
 
@@ -30,6 +31,82 @@
             const n = Number(value);
             return `${format.format(n)} ${n === 1 ? "document" : "documents"}`;
         };
+    }
+
+    // Picking on a touch screen. pb-timeline picks on mousedown on a bar
+    // and mouseup anywhere, and shows a bar's tooltip on mousemove. A tap
+    // reaches it only as the mouse events the browser makes up afterwards,
+    // and iOS Safari stops making them when the first one (mousemove)
+    // changes the page, as the tooltip does: the tap shows the tooltip and
+    // never picks. So a tap, or a sideways drag across several bars, is
+    // turned into pb-timeline's own mouse events here, and the made-up ones
+    // are cancelled. A vertical swipe still scrolls the page (touch-action:
+    // pan-y on pb-timeline, hsg-theme.css).
+    function touch(timeline) {
+        const root = timeline.shadowRoot;
+        if (!root) {
+            return;
+        }
+        const TAP = 10;
+        let start = null;
+        let dragging = false;
+        const binAt = (x, y) => {
+            const element = root.elementFromPoint ? root.elementFromPoint(x, y) : null;
+            return element && element.closest ? element.closest(".bin-container") : null;
+        };
+        const mouse = (target, type, x, y) =>
+            target.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, cancelable: true, clientX: x, clientY: y, view: window }));
+
+        root.addEventListener("touchstart", (event) => {
+            const t = event.touches[0];
+            const bin = event.touches.length === 1
+                && event.composedPath().find((element) => element.classList && element.classList.contains("bin-container"));
+            start = bin ? { x: t.clientX, y: t.clientY, bin } : null;
+            dragging = false;
+        }, { passive: true });
+
+        root.addEventListener("touchmove", (event) => {
+            if (!start) {
+                return;
+            }
+            const t = event.touches[0];
+            const dx = Math.abs(t.clientX - start.x);
+            const dy = Math.abs(t.clientY - start.y);
+            if (!dragging) {
+                if (dx < TAP || dx < dy) {
+                    // a vertical swipe scrolls, and picks nothing
+                    if (dy >= TAP) {
+                        start = null;
+                    }
+                    return;
+                }
+                dragging = true;
+                mouse(start.bin, "mousedown", start.x, start.y);
+            }
+            const bin = binAt(t.clientX, t.clientY);
+            if (bin) {
+                mouse(bin, "mousemove", t.clientX, t.clientY);
+            }
+        }, { passive: true });
+
+        root.addEventListener("touchend", (event) => {
+            if (!start) {
+                return;
+            }
+            // no made-up mouse events after this touch: they would pick twice
+            event.preventDefault();
+            if (!dragging) {
+                mouse(start.bin, "mousedown", start.x, start.y);
+            }
+            mouse(document, "mouseup", start.x, start.y);
+            start = null;
+            dragging = false;
+        });
+
+        root.addEventListener("touchcancel", () => {
+            start = null;
+            dragging = false;
+        });
     }
 
     // Searches again within the picked bins, sent as the dates parameter
