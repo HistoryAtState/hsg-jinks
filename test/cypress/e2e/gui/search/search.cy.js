@@ -715,12 +715,44 @@ describe("hybrid search mode (semantic MVP)", () => {
         cy.get("main #hybrid").should("contain.text", "Keywords and meaning").and("contain.text", "meaning");
         cy.get("main #word-forms").should("contain.text", "Word forms");
         // each option has an example that turns it on, next to one without
-        cy.get("main a[href*='q=anti-semitism'][href*='mode=hybrid']").should("have.length", 1);
-        cy.get("main a[href*='q=anti-semitism']:not([href*='mode='])").should("have.length", 1);
+        cy.get("main a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
+        cy.get("main a[href*='q=nuclear+accident+in+ukraine']:not([href*='mode='])").should("have.length", 1);
         ["stem=yes", "case=yes", "punct=yes"].forEach((param) => {
             cy.get(`main a[href*='${param}']`).should("have.length", 1);
         });
         cy.contains("main", "Use the new hybrid mode").should("not.exist");
+    });
+
+    it("tips page says which options each search options example sets, above its link", () => {
+        cy.visit("search/tips");
+        cy.get("main .hsg-search-example__case").should("have.length", 8).each(($case) => {
+            cy.wrap($case).find(".hsg-search-example__options")
+                .should("contain.text", "Historical Documents")
+                .and("contain.text", "Search options: Keywords");
+            cy.wrap($case).find(".hsg-search-example__options + p a").should("have.length", 1);
+        });
+        cy.get("main a[href*='mode=hybrid']").closest(".hsg-search-example__case").should("contain.text", "Keywords and meaning");
+        cy.get("main a[href*='stem=yes']").closest(".hsg-search-example__case").should("contain.text", "Word forms on");
+        cy.get("main a[href*='case=yes']").closest(".hsg-search-example__case").should("contain.text", "Exact case on");
+        cy.get("main a[href*='punct=yes']").closest(".hsg-search-example__case").should("contain.text", "Exact punctuation on");
+    });
+
+    it("tips page sets every example search off in one muted style", () => {
+        cy.visit("search/tips");
+        cy.get("main .usa-summary-box").should("not.exist");
+        // every link to a search is inside an example
+        cy.get(".usa-prose a[href*='/search?']").each(($a) => expect($a.closest(".hsg-search-example").length, $a.attr("href")).to.equal(1));
+        cy.get("main .hsg-search-example").should("have.length.at.least", 20).then(($examples) => {
+            const first = getComputedStyle($examples[0]);
+            expect(first.backgroundColor).to.equal("rgb(240, 240, 240)");
+            expect(first.borderLeftStyle).to.equal("solid");
+            [...$examples].forEach((example) => {
+                const style = getComputedStyle(example);
+                expect(style.backgroundColor).to.equal(first.backgroundColor);
+                expect(style.borderLeftColor).to.equal(first.borderLeftColor);
+                expect(style.paddingLeft).to.equal(first.paddingLeft);
+            });
+        });
     });
 
     // A swallowed vector leg, or relevance re-sorted by raw ft:score, makes

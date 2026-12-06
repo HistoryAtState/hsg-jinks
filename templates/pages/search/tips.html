@@ -43,37 +43,64 @@
         them together with the keyword matches. For now it finds passages by meaning in
         Historical Documents (the <em>Foreign Relations</em> volumes) only; other sections
         contribute their keyword matches. Phrases, Booleans and wildcards work only on the
-        keyword side, so choose Keywords when those matter most. Compare:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <p><a href="[[ $context-path ]]/search?q=anti-semitism&amp;within=documents">anti-semitism</a> (Keywords)</p>
-            <p><a href="[[ $context-path ]]/search?q=anti-semitism&amp;within=documents&amp;mode=hybrid">anti-semitism</a> (Keywords and meaning)</p>
-        </div></div>
+        keyword side, so choose Keywords when those matter most. Compare: with Keywords,
+        <em>nuclear accident in Ukraine</em> finds the few documents that use all four words;
+        with Keywords and meaning, it also finds documents on Chernobyl that put it in other words.</p>
+        <div class="hsg-search-example">
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
+                <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents">nuclear accident in ukraine</a></p>
+            </div>
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords and meaning</p>
+                <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents&amp;mode=hybrid">nuclear accident in ukraine</a></p>
+            </div>
+        </div>
 
         <h3 id="matching">Matching</h3>
         <p>These three options work with either search method. Word forms broadens a search;
         exact case and exact punctuation narrow it.</p>
         <p id="word-forms"><strong>Word forms (stemming)</strong> also finds the other forms of
-        each word: <em>negotiation</em> also finds <em>negotiations</em> and
-        <em>negotiating</em>. It does not combine with exact case or exact punctuation, which
+        each word: <em>hijack</em> also finds <em>hijacking</em>, <em>hijacked</em> and
+        <em>hijackers</em>. It does not combine with exact case or exact punctuation, which
         turn it off. Compare:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <p><a href="[[ $context-path ]]/search?q=negotiation&amp;within=documents">negotiation</a> (as typed)</p>
-            <p><a href="[[ $context-path ]]/search?q=negotiation&amp;within=documents&amp;stem=yes">negotiation</a> (with its word forms)</p>
-        </div></div>
+        <div class="hsg-search-example">
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
+                <p><a href="[[ $context-path ]]/search?q=hijack&amp;within=documents">hijack</a></p>
+            </div>
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords &#183; Word forms on</p>
+                <p><a href="[[ $context-path ]]/search?q=hijack&amp;within=documents&amp;stem=yes">hijack</a></p>
+            </div>
+        </div>
         <p id="exact-case"><strong>Exact case</strong> finds a word only in the case you typed
-        it: <em>SALT</em>, the arms talks, but not <em>salt</em>. Compare:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <p><a href="[[ $context-path ]]/search?q=SALT&amp;within=documents">SALT</a> (any case)</p>
-            <p><a href="[[ $context-path ]]/search?q=SALT&amp;within=documents&amp;case=yes">SALT</a> (exact case)</p>
-        </div></div>
-        <p id="exact-punctuation"><strong>Exact punctuation</strong> keeps the punctuation
-        inside words as you typed it, so <em>S/S</em> (the Executive Secretariat) and
-        <em>F-16</em> are found as written rather than as separate letters and numbers.
+        it: <em>AID</em>, the Agency for International Development, but not <em>aid</em>.
         Compare:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <p><a href="[[ $context-path ]]/search?q=F-16&amp;within=documents">F-16</a> (punctuation ignored)</p>
-            <p><a href="[[ $context-path ]]/search?q=F-16&amp;within=documents&amp;punct=yes">F-16</a> (exact punctuation)</p>
-        </div></div>
+        <div class="hsg-search-example">
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
+                <p><a href="[[ $context-path ]]/search?q=AID&amp;within=documents">AID</a></p>
+            </div>
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords &#183; Exact case on</p>
+                <p><a href="[[ $context-path ]]/search?q=AID&amp;within=documents&amp;case=yes">AID</a></p>
+            </div>
+        </div>
+        <p id="exact-punctuation"><strong>Exact punctuation</strong> keeps punctuation as
+        part of a word, as you typed it: <em>Moscow's</em> finds only the possessive
+        <em>Moscow&#8217;s</em>, where with punctuation ignored it finds every
+        <em>Moscow</em>. Compare:</p>
+        <div class="hsg-search-example">
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
+                <p><a href="[[ $context-path ]]/search?q=Moscow%27s&amp;within=documents">Moscow's</a></p>
+            </div>
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords &#183; Exact punctuation on</p>
+                <p><a href="[[ $context-path ]]/search?q=Moscow%27s&amp;within=documents&amp;punct=yes">Moscow's</a></p>
+            </div>
+        </div>
 
         <h2 id="defaults">Defaults</h2>
         <ul class="usa-list">
@@ -119,11 +146,9 @@
         </ul>
         <p>To search for articles about U.S. diplomatic history that relate to peace,
         you could select these two sections and enter the keyword "peace":</p>
-        <div class="usa-summary-box">
-            <div class="usa-summary-box__body">
-                <p>&#9745; Department History<br/>&#9745; Retired Resources (Milestones)</p>
-                <p><a href="[[ $context-path ]]/search?q=peace&amp;within=department&amp;within=retired&amp;sort-by=relevance">peace</a> (click to try this search)</p>
-            </div>
+        <div class="hsg-search-example">
+            <p class="hsg-search-example__options">&#9745; Department History<br/>&#9745; Retired Resources (Milestones)</p>
+            <p><a href="[[ $context-path ]]/search?q=peace&amp;within=department&amp;within=retired&amp;sort-by=relevance">peace</a> (click to try this search)</p>
         </div>
         <p>If no scope checkboxes are selected, the entire site will be searched. To
         achieve the best results, combine scope with the following keyword search operators:</p>
@@ -135,13 +160,13 @@
         the search engine to find fixed phrases (i.e., specific, ordered
         combinations of words), place the phrase in quotation marks. To locate
         documents which include both "peaceful" and "nuclear" anywhere in the text, use the following search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=peaceful+nuclear&amp;within=entire-site&amp;sort-by=relevance">peaceful nuclear</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=peaceful+nuclear&amp;within=entire-site&amp;sort-by=relevance">peaceful nuclear</a></p>
+        </div>
         <p>To locate documents which use the phrase "peaceful nuclear," use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=%22peaceful+nuclear%22&amp;within=entire-site&amp;sort-by=relevance">"peaceful nuclear"</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=%22peaceful+nuclear%22&amp;within=entire-site&amp;sort-by=relevance">"peaceful nuclear"</a></p>
+        </div>
 
         <h3 id="booleans">Booleans</h3>
         <p>The search engine will allow you to perform Boolean searches (AND, OR,
@@ -149,33 +174,33 @@
         <p>You can use Boolean operators with individual terms or with phrases
         enclosed in quotation marks. For example, to locate documents which
         include both the word "Kissinger" and the phrase "peaceful nuclear," use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=Kissinger+%22peaceful+nuclear%22&amp;sort-by=relevance">Kissinger "peaceful nuclear"</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=Kissinger+%22peaceful+nuclear%22&amp;sort-by=relevance">Kissinger "peaceful nuclear"</a></p>
+        </div>
         <p>To locate documents which include either "Rhodesia" or "Zimbabwe," use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=Rhodesia+OR+Zimbabwe&amp;within=entire-site&amp;sort-by=relevance">Rhodesia OR Zimbabwe</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=Rhodesia+OR+Zimbabwe&amp;within=entire-site&amp;sort-by=relevance">Rhodesia OR Zimbabwe</a></p>
+        </div>
         <p>To locate documents which include the phrase "arms control" but exclude
         documents which also include the term "SALT," use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=%22arms++control%22+NOT+SALT&amp;within=entire-site&amp;sort-by=relevance">"arms control" NOT SALT</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=%22arms++control%22+NOT+SALT&amp;within=entire-site&amp;sort-by=relevance">"arms control" NOT SALT</a></p>
+        </div>
         <p>You can also use the plus (+) and minus (-) signs to include or exclude
         certain terms. To search for documents which must include the phrase
         "law of the sea" and may include the term "seabed," use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=%2B%22law+of+the+sea%22+seabed&amp;within=entire-site&amp;sort-by=relevance">+"law of the sea" seabed</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=%2B%22law+of+the+sea%22+seabed&amp;within=entire-site&amp;sort-by=relevance">+"law of the sea" seabed</a></p>
+        </div>
         <p>To search for documents which include "Korea" but not "DMZ," use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=Korea+-DMZ&amp;within=entire-site&amp;sort-by=relevance">Korea -DMZ</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=Korea+-DMZ&amp;within=entire-site&amp;sort-by=relevance">Korea -DMZ</a></p>
+        </div>
         <p>Finally, you can use parentheses to nest your searches. To find documents
         which include "Guatemala" or "El Salvador" and "Belize," use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=(Guatemala+OR+%22El+Salvador%22)+AND+Belize&amp;within=entire-site&amp;sort-by=relevance">(Guatemala OR "El Salvador") AND Belize</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=(Guatemala+OR+%22El+Salvador%22)+AND+Belize&amp;within=entire-site&amp;sort-by=relevance">(Guatemala OR "El Salvador") AND Belize</a></p>
+        </div>
 
         <h3 id="wildcards">Wildcards</h3>
         <p>If you are unsure about the spelling of a term or want to find variants
@@ -183,15 +208,15 @@
         wildcard characters: ? and *.</p>
         <p>If you want to replace a single letter in your search term, use ? in your
         query. To find documents which include "text" or "test," use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=te%3Ft&amp;within=entire-site&amp;sort-by=relevance">te?t</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=te%3Ft&amp;within=entire-site&amp;sort-by=relevance">te?t</a></p>
+        </div>
         <p>Note that the above search will not return hits for "Tet" or "teapot." If
         you want to replace zero or more letters in your search term use * in
         your query. For example, to find documents which include "Vietnam" and "Vietnamese," use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=Vietna*&amp;within=entire-site&amp;sort-by=relevance">Vietna*</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=Vietna*&amp;within=entire-site&amp;sort-by=relevance">Vietna*</a></p>
+        </div>
         <p>Note that the above search will not return hits for "Viet Nam," another
         spelling of the same country. You may have to try multiple variants of the same search to get all the results you need.</p>
 
@@ -200,9 +225,9 @@
         only return documents in which the words are within a distance you
         define. To find documents which include "Cuba" and "submarine" within 10
         words of each other, use this search:</p>
-        <div class="usa-summary-box"><div class="usa-summary-box__body">
-            <a href="[[ $context-path ]]/search?q=%22Cuba+submarine%22~10&amp;within=entire-site&amp;sort-by=relevance">"Cuba submarine"~10</a>
-        </div></div>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=%22Cuba+submarine%22~10&amp;within=entire-site&amp;sort-by=relevance">"Cuba submarine"~10</a></p>
+        </div>
         <p>We are aware that "keyword in context" summaries of the results of
         proximity searches are not displaying correctly. The search results themselves, however, are reliable.</p>
 
@@ -222,74 +247,88 @@
         <p>To search or filter results by an exact date, enter a single date into
         the "Start Date" set of fields. For example, a search for historical
         documents dated December 7, 1941 should be entered as:</p>
-        <table class="usa-table">
-            <caption>Start Date</caption>
-            <thead><tr><th scope="col">Month</th><th scope="col">Day</th><th scope="col">Year</th></tr></thead>
-            <tbody><tr><td>12</td><td>07</td><td>1941</td></tr></tbody>
-        </table>
-        <p><a href="[[ $context-path ]]/search?q=&amp;within=documents&amp;start-date=1941-12-07&amp;sort-by=date-asc">live example</a></p>
+        <div class="hsg-search-example">
+            <table class="usa-table">
+                <caption>Start Date</caption>
+                <thead><tr><th scope="col">Month</th><th scope="col">Day</th><th scope="col">Year</th></tr></thead>
+                <tbody><tr><td>12</td><td>07</td><td>1941</td></tr></tbody>
+            </table>
+            <p><a href="[[ $context-path ]]/search?q=&amp;within=documents&amp;start-date=1941-12-07&amp;sort-by=date-asc">live example</a></p>
+        </div>
 
         <h3 id="exact-date-time">Exact Date and Time</h3>
         <p>To search or filter results by an exact date and time, enter a single
         date into the "Start Date" set of fields and a single time into the
         "Start Time" set of fields. For example, a search for historical
         documents created on December 7, 1941 at 8 p.m. should be entered as:</p>
-        <table class="usa-table">
-            <caption>Start Date / Start Time</caption>
-            <thead><tr><th scope="col">Month</th><th scope="col">Day</th><th scope="col">Year</th><th scope="col">Hour</th><th scope="col">Minute</th></tr></thead>
-            <tbody><tr><td>12</td><td>07</td><td>1941</td><td>8</td><td>00 pm</td></tr></tbody>
-        </table>
-        <p><a href="[[ $context-path ]]/search?q=&amp;within=documents&amp;start-date=1941-12-07&amp;start-time=20:00&amp;sort-by=relevance">live example</a></p>
+        <div class="hsg-search-example">
+            <table class="usa-table">
+                <caption>Start Date / Start Time</caption>
+                <thead><tr><th scope="col">Month</th><th scope="col">Day</th><th scope="col">Year</th><th scope="col">Hour</th><th scope="col">Minute</th></tr></thead>
+                <tbody><tr><td>12</td><td>07</td><td>1941</td><td>8</td><td>00 pm</td></tr></tbody>
+            </table>
+            <p><a href="[[ $context-path ]]/search?q=&amp;within=documents&amp;start-date=1941-12-07&amp;start-time=20:00&amp;sort-by=relevance">live example</a></p>
+        </div>
 
         <h3 id="date-range">Date Range</h3>
         <p>To search or filter results by a date range, use the "Start Date" and
         "End Date" sets of fields. For example, a search for historical
         documents including the term "Cuba" and created between October 16, 1962
         and October 28, 1962 should be entered as:</p>
-        <table class="usa-table">
-            <caption>Start Date / End Date</caption>
-            <thead><tr><th scope="col"></th><th scope="col">Month</th><th scope="col">Day</th><th scope="col">Year</th></tr></thead>
-            <tbody>
-                <tr><th scope="row">Start</th><td>10</td><td>16</td><td>1962</td></tr>
-                <tr><th scope="row">End</th><td>10</td><td>28</td><td>1962</td></tr>
-            </tbody>
-        </table>
-        <p><a href="[[ $context-path ]]/search?q=Cuba*&amp;within=documents&amp;start-date=1962-10-16&amp;end-date=1962-10-28&amp;sort-by=date-asc">live example</a></p>
+        <div class="hsg-search-example">
+            <table class="usa-table">
+                <caption>Start Date / End Date</caption>
+                <thead><tr><th scope="col"></th><th scope="col">Month</th><th scope="col">Day</th><th scope="col">Year</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Start</th><td>10</td><td>16</td><td>1962</td></tr>
+                    <tr><th scope="row">End</th><td>10</td><td>28</td><td>1962</td></tr>
+                </tbody>
+            </table>
+            <p><a href="[[ $context-path ]]/search?q=Cuba*&amp;within=documents&amp;start-date=1962-10-16&amp;end-date=1962-10-28&amp;sort-by=date-asc">live example</a></p>
+        </div>
 
         <h4 id="month-year">Month-Year</h4>
         <p>To search or filter results for all historical documents produced on
         any day during a particular month and year, use a date range search.
         For example, a search for historical documents including the terms
         "National Security Council" or "NSC" dated sometime in September 1974 should be entered as:</p>
-        <p><a href="[[ $context-path ]]/search?q=%22National+Security+Council%22+OR+%22NSC%22&amp;within=documents&amp;start-date=1974-09-01&amp;end-date=1974-09-30&amp;sort-by=date-asc">live example</a> (start 1974-09-01, end 1974-09-30)</p>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=%22National+Security+Council%22+OR+%22NSC%22&amp;within=documents&amp;start-date=1974-09-01&amp;end-date=1974-09-30&amp;sort-by=date-asc">live example</a> (start 1974-09-01, end 1974-09-30)</p>
+        </div>
 
         <h4 id="single-year">Single Year</h4>
         <p>To search or filter results for all historical documents produced
         during a particular year, use a date range search. For example, a
         search for historical documents including the term "Russia" and dated sometime in 1917 should be entered as:</p>
-        <p><a href="[[ $context-path ]]/search?q=Russia*&amp;within=documents&amp;start-date=1917-01-01&amp;end-date=1917-12-31&amp;sort-by=date-asc">live example</a> (start 1917-01-01, end 1917-12-31)</p>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=Russia*&amp;within=documents&amp;start-date=1917-01-01&amp;end-date=1917-12-31&amp;sort-by=date-asc">live example</a> (start 1917-01-01, end 1917-12-31)</p>
+        </div>
 
         <h4 id="year-range">Year Range</h4>
         <p>To search or filter results for all historical documents produced
         during a particular range of years, use a date range search. For
         example, a search for historical documents including the term
         "union" dated sometime between 1861 and 1865 should be entered as:</p>
-        <p><a href="[[ $context-path ]]/search?q=union&amp;within=documents&amp;start-date=1861-01-01&amp;end-date=1865-12-31&amp;sort-by=relevance">live example</a> (start 1861-01-01, end 1865-12-31)</p>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=union&amp;within=documents&amp;start-date=1861-01-01&amp;end-date=1865-12-31&amp;sort-by=relevance">live example</a> (start 1861-01-01, end 1865-12-31)</p>
+        </div>
 
         <h3 id="date-time-range">Date and Time Range</h3>
         <p>To search for all historical documents produced during a particular span
         of dates and times, use a date and time range search. For example, a
         search for all historical documents created or sent between noon on
         August 9, 1974 and 6:30 am on August 10, 1974 should be entered as:</p>
-        <table class="usa-table">
-            <caption>Start / End Date and Time</caption>
-            <thead><tr><th scope="col"></th><th scope="col">Month</th><th scope="col">Day</th><th scope="col">Year</th><th scope="col">Time</th></tr></thead>
-            <tbody>
-                <tr><th scope="row">Start</th><td>08</td><td>09</td><td>1974</td><td>12:00 pm</td></tr>
-                <tr><th scope="row">End</th><td>08</td><td>10</td><td>1974</td><td>6:30 am</td></tr>
-            </tbody>
-        </table>
-        <p><a href="[[ $context-path ]]/search?q=&amp;within=documents&amp;start-date=1974-08-09&amp;end-date=1974-08-10&amp;start-time=12:00&amp;end-time=18:30&amp;sort-by=date-asc">live example</a></p>
+        <div class="hsg-search-example">
+            <table class="usa-table">
+                <caption>Start / End Date and Time</caption>
+                <thead><tr><th scope="col"></th><th scope="col">Month</th><th scope="col">Day</th><th scope="col">Year</th><th scope="col">Time</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Start</th><td>08</td><td>09</td><td>1974</td><td>12:00 pm</td></tr>
+                    <tr><th scope="row">End</th><td>08</td><td>10</td><td>1974</td><td>6:30 am</td></tr>
+                </tbody>
+            </table>
+            <p><a href="[[ $context-path ]]/search?q=&amp;within=documents&amp;start-date=1974-08-09&amp;end-date=1974-08-10&amp;start-time=12:00&amp;end-time=18:30&amp;sort-by=date-asc">live example</a></p>
+        </div>
 
         <h2 id="volumes-filter">Filtering By Volume</h2>
         <ul class="usa-list">
@@ -305,7 +344,9 @@
         <em>1969&#8211;1976, Volume X, Vietnam, January 1973&#8211;July 1975</em> and
         <em>1969&#8211;1976, Volume XXXV, National Security Policy, 1973&#8211;1976</em>
         volumes should be entered as:</p>
-        <p><a href="[[ $context-path ]]/search?q=&amp;volume-id=frus1969-76v10&amp;volume-id=frus1969-76v35&amp;within=documents&amp;start-date=1974-08-09&amp;end-date=1974-08-10&amp;start-time=12:00&amp;end-time=18:30&amp;sort-by=date-asc">live example</a></p>
+        <div class="hsg-search-example">
+            <p><a href="[[ $context-path ]]/search?q=&amp;volume-id=frus1969-76v10&amp;volume-id=frus1969-76v35&amp;within=documents&amp;start-date=1974-08-09&amp;end-date=1974-08-10&amp;start-time=12:00&amp;end-time=18:30&amp;sort-by=date-asc">live example</a></p>
+        </div>
     </div>
 
     [# The Search section's list, on the left as every section's list is. Search
