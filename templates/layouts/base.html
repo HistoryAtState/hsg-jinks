@@ -62,6 +62,8 @@
         [% block scripts %][% endblock %]
     </head>
     <body data-theme="light" class="[[ string-join($context?theme?body?classes?*, ' ') ]]">
+        [# USWDS skip link (WCAG 2.4.1): the first thing a keyboard reaches. #]
+        <a class="usa-skipnav" href="#main-content">Skip to main content</a>
         <pb-dialog id="downloadDialog">
             <h2 slot="title">
                 <pb-i18n key="dialogs.generatingFile">Generating file ...</pb-i18n>
