@@ -3209,3 +3209,65 @@ figure:has(> .tei-media > .hsg-video) {
     --pb-timeline-color-light: var(--uswds-color-base-lightest);
     --pb-timeline-color-dark: var(--uswds-color-base-lighter);
 }
+
+/* Search Tips examples (templates/pages/search/tips.html): each example
+   search, with the options it sets or what to enter in the form, set off
+   from the prose on a muted ground with a left rule. */
+.hsg-search-example {
+    margin: var(--uswds-space-2, 1rem) 0;
+    padding: var(--uswds-space-1, 0.5rem) var(--uswds-space-2, 1rem);
+    background-color: var(--uswds-color-base-lightest, #f0f0f0);
+    border-left: 0.25rem solid var(--uswds-color-base-light, #a9aeb1);
+    color: var(--uswds-color-ink, #1b1b1b);
+    min-width: 0;
+}
+
+.hsg-search-example > :first-child,
+.hsg-search-example__case > :first-child {
+    margin-top: 0;
+}
+
+.hsg-search-example > :last-child,
+.hsg-search-example__case > :last-child {
+    margin-bottom: 0;
+}
+
+.hsg-search-example p {
+    margin: var(--uswds-space-05, 0.25rem) 0;
+}
+
+.hsg-search-example__case + .hsg-search-example__case {
+    margin-top: var(--uswds-space-1, 0.5rem);
+    padding-top: var(--uswds-space-1, 0.5rem);
+    border-top: 1px solid var(--uswds-color-base-lighter, #dfe1e2);
+}
+
+.hsg-search-example__options {
+    font-size: 0.9rem;
+    color: var(--uswds-color-base-darker, #3d4551);
+}
+
+.hsg-search-example .usa-table {
+    margin: 0 0 var(--uswds-space-1, 0.5rem);
+}
+
+/* compact cells, so the date tables fit a phone inside the example */
+.hsg-search-example .usa-table th,
+.hsg-search-example .usa-table td {
+    padding: var(--uswds-space-05, 0.25rem) var(--uswds-space-1, 0.5rem);
+}
+
+/* on phones, a narrower inset and cells, so the five-column date and
+   time tables fit without scrolling */
+@media (max-width: 39.99em) {
+    .hsg-search-example {
+        padding-left: var(--uswds-space-1, 0.5rem);
+        padding-right: var(--uswds-space-1, 0.5rem);
+    }
+
+    .hsg-search-example .usa-table th,
+    .hsg-search-example .usa-table td {
+        padding-left: var(--uswds-space-05, 0.25rem);
+        padding-right: var(--uswds-space-05, 0.25rem);
+    }
+}
