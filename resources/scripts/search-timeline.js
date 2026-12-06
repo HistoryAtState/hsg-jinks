@@ -152,6 +152,12 @@
                     template.replaceWith(template.content.cloneNode(true));
                     const timeline = details.querySelector("pb-timeline[subscribe]");
                     if (timeline) {
+                        // On a phone, fewer and so wider bars: they fit the
+                        // screen and take a finger. pb-timeline picks the
+                        // finest scale with at most this many bars.
+                        if (!tablet.matches) {
+                            timeline.setAttribute("max-interval", "24");
+                        }
                         load(timeline);
                     }
                 }
