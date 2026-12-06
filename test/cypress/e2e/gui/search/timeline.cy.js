@@ -1,7 +1,7 @@
 // The timelines above a Historical Documents search (srch:timeline): TEI
-// Publisher's pb-timeline, loaded through its subscribe channel (see
-// resources/scripts/search-timeline.js), and picking a bar searches again
-// within its dates.
+// Publisher's pb-timeline in a disclosure, loaded through its subscribe
+// channel once open (see resources/scripts/search-timeline.js); picking a
+// bar narrows the results to its dates.
 //
 // baseUrl is http://localhost:8080/exist/apps/hsg-jinks (cypress.config.cjs).
 // Override for a remapped host port, e.g.
@@ -17,20 +17,81 @@ describe("search timelines", () => {
             .should("have.length.at.least", 2);
     });
 
-    it("adds the semantic matches by date in hybrid mode", () => {
+    it("adds the semantic matches by date in hybrid mode, in a closed disclosure", () => {
         cy.visit("search?q=cuba&within=documents&mode=hybrid");
-        cy.get(".hsg-timeline pb-timeline").should("have.length", 2);
-        cy.get(".hsg-timeline pb-timeline")
-            .last()
+        cy.get("details.hsg-timeline").should("have.length", 2);
+        cy.get("details.hsg-timeline--results").should("have.attr", "open");
+        cy.get("details.hsg-timeline--semantic").should("not.have.attr", "open");
+        cy.get("details.hsg-timeline--semantic pb-timeline").should("not.exist");
+        cy.get("details.hsg-timeline--semantic summary").should("contain.text", "When this topic was discussed").click();
+        cy.get("details.hsg-timeline--semantic pb-timeline")
             .shadow()
             .find(".bin-container[data-value]")
             .should("have.length.at.least", 2);
     });
 
-    it("shows no timeline when the search covers the entire site", () => {
-        cy.visit("search?q=cuba");
+    it("offers a whole-site search the same search limited to Historical Documents, instead of a timeline", () => {
+        cy.visit("search?q=cuba&mode=hybrid");
         cy.get(".usa-collection").should("exist");
         cy.get(".hsg-timelines").should("not.exist");
+        cy.get(".hsg-timeline-nudge").should("contain.text", "See these results by date:");
+        cy.get(".hsg-timeline-nudge a")
+            .should("have.text", "search Historical Documents only")
+            .and("have.attr", "href")
+            .and("match", /within=documents/)
+            .and("match", /q=cuba/)
+            .and("match", /mode=hybrid/);
+        cy.get(".hsg-timeline-nudge a").click();
+        cy.location("search").should("include", "within=documents");
+        cy.get(".hsg-timelines").should("exist");
+    });
+
+    it("has no timeline on the search landing page", () => {
+        cy.visit("search");
+        cy.get(".hsg-timelines, .hsg-timeline-nudge").should("not.exist");
+    });
+
+    it("sits between the rollups and the results list, under the summary", () => {
+        cy.visit("search?q=soviet&within=documents");
+        cy.get(".hsg-results-summary, .hsg-rollups, .hsg-timelines, .hsg-results").then((elements) => {
+            const order = [...elements].map((element) =>
+                ["hsg-results-summary", "hsg-rollups", "hsg-timelines", "hsg-results"].find((name) => element.classList.contains(name)));
+            expect(order).to.deep.equal(["hsg-results-summary", "hsg-rollups", "hsg-timelines", "hsg-results"]);
+        });
+    });
+
+    it("is on every results page, as the filter it is; the rollups only on the first", () => {
+        cy.visit("search?q=cuba&within=documents&start=11");
+        cy.get(".hsg-results").should("exist");
+        cy.get(".hsg-timelines").should("exist");
+        cy.get(".hsg-rollups").should("not.exist");
+    });
+
+    it("is a labeled region whose disclosures take the keyboard", () => {
+        cy.visit("search?q=cuba&within=documents");
+        cy.get("section.hsg-timelines").should("have.attr", "aria-label").and("not.be.empty");
+        cy.get("details.hsg-timeline--results > summary")
+            .should("have.text", "Results by date")
+            .should(($summary) => expect($summary[0].tabIndex).to.equal(0));
+    });
+
+    it("is closed on phones, and loads once opened", () => {
+        cy.viewport(375, 740);
+        cy.visit("search?q=cuba&within=documents");
+        cy.get("details.hsg-timeline--results").should("not.have.attr", "open");
+        cy.get("details.hsg-timeline--results pb-timeline").should("not.exist");
+        cy.get("details.hsg-timeline--results summary").click();
+        cy.get("details.hsg-timeline--results").should("have.attr", "open");
+        cy.get("details.hsg-timeline--results pb-timeline")
+            .shadow()
+            .find(".bin-container[data-value]")
+            .should("have.length.at.least", 2);
+    });
+
+    it("is open from tablet width up", () => {
+        cy.viewport(640, 900);
+        cy.visit("search?q=cuba&within=documents");
+        cy.get("details.hsg-timeline--results").should("have.attr", "open");
     });
 
     it("searches within a bar's dates when it is picked, finding the hits it counted", () => {

@@ -44,8 +44,35 @@
         });
     }
 
+    // Each timeline is a disclosure (srch:timeline). The results one opens
+    // from the USWDS tablet breakpoint up and stays closed on phones; the
+    // semantic one stays closed. A timeline loads its data once it is first
+    // open, so a closed one costs no request.
+    const tablet = window.matchMedia("(min-width: 40em)");
+
     function start() {
-        document.querySelectorAll(".hsg-timeline pb-timeline[subscribe]").forEach(load);
+        document.querySelectorAll("details.hsg-timeline").forEach((details) => {
+            const template = details.querySelector("template.hsg-timeline__template");
+            if (!template) {
+                return;
+            }
+            // The timeline is only inserted then: one never loaded throws on
+            // every mouseup in the page, a pick on another timeline included.
+            const loadOnce = () => {
+                if (details.open && template.isConnected) {
+                    template.replaceWith(template.content.cloneNode(true));
+                    const timeline = details.querySelector("pb-timeline[subscribe]");
+                    if (timeline) {
+                        load(timeline);
+                    }
+                }
+            };
+            details.addEventListener("toggle", loadOnce);
+            if (details.dataset.openFrom === "tablet" && tablet.matches) {
+                details.open = true;
+            }
+            loadOnce();
+        });
     }
 
     const picked = (event) => {
