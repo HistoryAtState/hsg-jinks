@@ -279,6 +279,12 @@ describe("search timelines", () => {
         cy.get(".hsg-timeline pb-timeline").should("not.be.visible");
     });
 
+    it("no longer says undated documents aren't shown", () => {
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-timeline__hint").invoke("text").then((t) => t.replace(/\s+/g, " ").trim())
+            .should("equal", "Click a bar, or drag across several, to narrow the results to those dates.");
+    });
+
     it("is open from tablet width up", () => {
         cy.viewport(640, 900);
         cy.visit("search?q=cuba&within=documents");
