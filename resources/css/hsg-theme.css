@@ -3215,3 +3215,11 @@ figure:has(> .tei-media > .hsg-video) {
     --pb-timeline-color-dark: var(--uswds-color-base-lighter);
 }
 
+/* FRUS History research list: the byline and the post's date are separate
+   paragraphs (fh:articles-list), set as one two-line block. */
+.article-container .hsg-article-byline {
+    margin-bottom: 0;
+}
+.article-container .hsg-article-date {
+    margin-top: 0;
+}
