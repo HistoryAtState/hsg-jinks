@@ -3194,7 +3194,12 @@ figure:has(> .tei-media > .hsg-video) {
     display: none;
 }
 
+/* pb-timeline gives its band labels ("1980 - 1989") z-index 200, above
+   the sticky page header's 100, so they drew over the header when the
+   page scrolled under it. Its own stacking context keeps them inside the
+   timeline. */
 .hsg-timeline pb-timeline {
+    isolation: isolate;
     /* a horizontal drag on the bars picks dates; a vertical one scrolls
        the page (search-timeline.js) */
     touch-action: pan-y;
