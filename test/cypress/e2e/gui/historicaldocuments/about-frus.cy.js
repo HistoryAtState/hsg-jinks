@@ -40,6 +40,7 @@ describe("the about-frus page", { testIsolation: false }, () => {
                     ["Reagan Administration", "/reagan"],
                     ["G.H.W. Bush Administration", "/bush-ghw"],
                     ["Clinton Administration", "/clinton"],
+                    ["G.W. Bush Administration", "/bush-gw"],
                     ["All Administrations", ""],
                 ]);
             });

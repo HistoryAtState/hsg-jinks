@@ -259,6 +259,14 @@
                             <ptr type="portrait" target="https://static.history.state.gov/images/bclinton.jpg"/>
                         </catDesc>
                     </category>
+                    <category xml:id="bush-gw">
+                        <catDesc>
+                            <term>George W. Bush Administration</term>
+                            <date type="coverage" from="2001" to="2008">2001–2008</date>
+                            <date type="term" from="2001" to="2009">2001–2009</date>
+                            <ptr type="portrait" target="https://static.history.state.gov/images/gwbush.jpg"/>
+                        </catDesc>
+                    </category>
                 </taxonomy>
             </classDecl>
         </encodingDesc>
