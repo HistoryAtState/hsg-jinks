@@ -52,6 +52,20 @@ describe("FRUS participants grouped by agency or delegation", () => {
                 });
         });
     });
+
+    it("sets a group's label in italic, not bold, as in print", () => {
+        cy.visit("historicaldocuments/frus1981-88v05/d94");
+        cy.get("main ul.description.subtype-participants", { timeout: 15000 })
+            .first()
+            .should(($list) => {
+                const top = $list.children("li.listLabel")[0];
+                const group = $list.find("ul.description > li.listLabel")[0];
+                expect(Number(getComputedStyle(top).fontWeight), "the list's own label").to.be.at.least(700);
+                expect(group.textContent.trim()).to.eq("Office of the Vice President");
+                expect(getComputedStyle(group).fontStyle).to.eq("italic");
+                expect(Number(getComputedStyle(group).fontWeight)).to.be.below(600);
+            });
+    });
 });
 
 describe("FRUS dateline (upstream design)", () => {

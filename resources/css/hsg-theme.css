@@ -1588,6 +1588,12 @@ table.usa-table :is(td, th) {
     padding-left: 0;
 }
 
+/* A group's label ("State", "Treasury") is italic, as in the printed
+   volumes, not bold italic like the list's own label (PARTICIPANTS). */
+.usa-prose ul.description ul.description > li.listLabel {
+    font-weight: normal;
+}
+
 /* the optional heading line of a typed list */
 .usa-prose p.listHead {
     margin: 0 0 var(--uswds-space-05);
