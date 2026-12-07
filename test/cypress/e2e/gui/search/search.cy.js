@@ -691,10 +691,15 @@ describe("hybrid search mode (semantic MVP)", () => {
             .and("match", /\/historicaldocuments\/frus/);
     });
 
-    it("tips page lists its contents in the right-hand sidebar, Hybrid mode included (OP#1631)", () => {
+    it("tips page lists its contents in the right-hand sidebar, each entry a heading (OP#1631)", () => {
         cy.visit("search/tips");
+        // every entry leads to a heading on the page
+        cy.get("aside nav.usa-in-page-nav__nav a[href^='#']").each(($a) => {
+            cy.get(`main ${$a.attr("href")}`).should("match", "h2, h3, h4");
+        });
         cy.get("aside nav.usa-in-page-nav__nav").should("have.length", 1).within(() => {
-            cy.contains("a", "Hybrid mode").should("have.attr", "href", "#hybrid");
+            cy.contains("a", "Search method").should("have.attr", "href", "#search-method");
+            ["month-year", "single-year", "year-range"].forEach((id) => cy.get(`a[href='#${id}']`).should("have.length", 1));
             cy.contains("a", "Matching").should("have.attr", "href", "#matching");
             cy.contains("a", "Filtering by Volume").should("have.attr", "href", "#volumes-filter");
         });

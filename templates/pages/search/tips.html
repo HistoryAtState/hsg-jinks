@@ -30,8 +30,8 @@
         parameters of your search to see the results.</p>
 
         <h2 id="search-options">Search options</h2>
-        <p>Under the search field, <strong>Search options</strong> opens two sets of choices:
-        how to search, and how exactly to match the words you type. When it is closed, its
+        <p><strong>Search options</strong>, under the search field, lets you choose how to
+        search and how closely to match your words. When it is closed, its
         summary tells you which options are on. <strong>Reset options</strong> turns them all off
         and keeps your search.</p>
 
@@ -39,12 +39,13 @@
         <p><strong>Keywords</strong>, the default, finds the words you type, in any of the
         ways described under <a href="#keywords">Searching with Keywords</a> below.</p>
         <p id="hybrid"><strong>Keywords and meaning</strong> (hybrid mode) also finds passages on
-        the same subject that use other words, by their meaning (semantic search), and ranks
-        them together with the keyword matches. It finds passages by meaning in every section
+        the same subject that use different words (semantic search). It ranks them together
+        with the keyword matches. It finds passages by meaning in every section
         of the site. Phrases, Booleans and wildcards work only on the
-        keyword side, so choose Keywords when those matter most. Compare: with Keywords,
-        <em>nuclear accident in Ukraine</em> finds the few documents that use all four words;
-        with Keywords and meaning, it also finds documents on Chernobyl that put it in other words.</p>
+        keyword side, so choose Keywords when those matter most. For example, with Keywords,
+        <em>nuclear accident in Ukraine</em> finds the few documents that use all four words.
+        With Keywords and meaning, it also finds documents about Chernobyl that describe the
+        accident differently.</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
                 <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
@@ -57,8 +58,8 @@
         </div>
 
         <h3 id="matching">Matching</h3>
-        <p>These three options work with either search method. Word forms broadens a search;
-        exact case and exact punctuation narrow it.</p>
+        <p>These three options work with either search method. Word forms finds more results.
+        Exact case and exact punctuation find fewer.</p>
         <p id="word-forms"><strong>Word forms (stemming)</strong> also finds the other forms of
         each word: <em>hijack</em> also finds <em>hijacking</em>, <em>hijacked</em> and
         <em>hijackers</em>. It does not combine with exact case or exact punctuation, which
@@ -73,9 +74,9 @@
                 <p><a href="[[ $context-path ]]/search?q=hijack&amp;within=documents&amp;stem=yes">hijack</a></p>
             </div>
         </div>
-        <p id="exact-case"><strong>Exact case</strong> finds a word only in the case you typed
-        it: <em>AID</em>, the Agency for International Development, but not <em>aid</em>.
-        Compare:</p>
+        <p id="exact-case"><strong>Exact case</strong> matches capital and lowercase letters as
+        you typed them. For example, <em>AID</em> finds the Agency for International
+        Development but not the word <em>aid</em>. Compare:</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
                 <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
@@ -87,8 +88,8 @@
             </div>
         </div>
         <p id="exact-punctuation"><strong>Exact punctuation</strong> keeps punctuation as
-        part of a word, as you typed it: <em>Moscow's</em> finds only the possessive
-        <em>Moscow&#8217;s</em>, where with punctuation ignored it finds every
+        part of a word, as you typed it. With it on, <em>Moscow's</em> finds only
+        <em>Moscow&#8217;s</em>. With it off, the same search finds every
         <em>Moscow</em>. Compare:</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
@@ -369,7 +370,6 @@
             <li class="usa-in-page-nav__item"><a href="#search-options">Search options</a>
                 <ul class="usa-sidenav__sublist">
                     <li class="usa-sidenav__item"><a href="#search-method">Search method</a></li>
-                    <li class="usa-sidenav__item"><a href="#hybrid">Hybrid mode</a></li>
                     <li class="usa-sidenav__item"><a href="#matching">Matching</a></li>
                 </ul>
             </li>
@@ -388,6 +388,9 @@
                     <li class="usa-sidenav__item"><a href="#exact-date">Exact Date</a></li>
                     <li class="usa-sidenav__item"><a href="#exact-date-time">Exact Date and Time</a></li>
                     <li class="usa-sidenav__item"><a href="#date-range">Date Range</a></li>
+                    <li class="usa-sidenav__item"><a href="#month-year">Month-Year</a></li>
+                    <li class="usa-sidenav__item"><a href="#single-year">Single Year</a></li>
+                    <li class="usa-sidenav__item"><a href="#year-range">Year Range</a></li>
                     <li class="usa-sidenav__item"><a href="#date-time-range">Date and Time Range</a></li>
                 </ul>
             </li>
