@@ -670,6 +670,15 @@ describe("hybrid search mode (semantic MVP)", () => {
     // embeddings. A word that occurs nowhere has no keyword hits, while a
     // KNN search always returns its nearest neighbours, so only the vector
     // leg can fill the hybrid results.
+    it("keeps the words on either side of a line break in a heading apart", () => {
+        // frus1981-88v05's chapter heads put the date range on a line of
+        // its own: "April 1986–August 1986<lb/>Arms Control in the Shadow
+        // of Chernobyl" used to read "1986Arms Control"
+        cy.visit("search?q=%22shadow+of+chernobyl%22&within=documents");
+        cy.get("main a").filter(":contains('Shadow of Chernobyl')").should("have.length.at.least", 1)
+            .each(($a) => expect($a.text().replace(/\s+/g, " ")).to.contain("April 1986–August 1986 Arms Control"));
+    });
+
     it("hybrid finds FRUS documents through the vector index alone", () => {
         const q = "qwxzvbt";
         cy.visit(`search?q=${q}&within=documents`);
