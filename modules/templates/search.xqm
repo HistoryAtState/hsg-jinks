@@ -166,29 +166,13 @@ declare %private function srch:escape-unsupported-characters($query as xs:string
 };
 
 (:~
- : Whether Lucene can parse the fulltext query this module would build from
- : the user's q (OP#1273): malformed syntax the escaping does not cover (an
- : unbalanced quote, a dangling boolean operator) used to be swallowed by the
- : catch around srch:query-sections into silent zero results; the route now
- : rejects it up front as HTTP 400. The probe runs the exact query string
- : srch:prepare-query builds against a single indexed node (the conferences
- : package is a required install and its content is frozen), so only the
- : parse is exercised; with the probe node absent the check passes and
- : behavior degrades to today's empty result, never a false rejection.
+ : The marker of a syntax error from Lucene's query parser, in the error
+ : description eXist raises when ft:query cannot parse the query string: an
+ : unbalanced quote or parenthesis, or AND, OR or NOT with no word on one
+ : side. The escaping above does not cover these, since quotes, parentheses
+ : and the operators are search features.
  :)
-declare function srch:query-parses($query as xs:string?) as xs:boolean {
-    if (empty($query) or normalize-space($query) = "") then
-        true()
-    else
-        let $queryString := "hsg-fulltext:(" || srch:escape-unsupported-characters($query) || ")"
-        let $probe := (collection("/db/apps/conferences")//tei:div)[1]
-        return
-            try {
-                exists($probe[ft:query(., $queryString, map {})]) or true()
-            } catch * {
-                false()
-            }
-};
+declare variable $srch:LUCENE-SYNTAX-ERROR := "Syntax error in Lucene query string";
 
 declare %private function srch:prepare-query($sections as xs:string*, $volumeIds as xs:string*,
         $query as xs:string?, $rangeStart as xs:dateTime?, $rangeEnd as xs:dateTime?, $match as map(*)) as map(*) {
@@ -565,10 +549,20 @@ declare %private function srch:results($context as map(*)) as map(*) {
             let $range := srch:date-range($p?("start-date"), $p?("end-date"), $p?("start-time"), $p?("end-time"))
             let $queryConf := srch:with-dates(srch:prepare-query($p?within, $p?("volume-id"), $p?q, $range?start, $range?end, $p?match), $p?dates)
             let $docs := srch:searched-collections($queryConf?collections)
-            let $luceneHits :=
-                try { srch:query-sections($queryConf, $docs) } catch * { () }
+            (: A query Lucene cannot parse is caught here, from the search
+               itself, and reported on the results page (srch:query-unreadable)
+               rather than checked up front. Any other failure still reads as
+               no keyword hits. :)
+            let $keyword :=
+                try {
+                    map { "hits": srch:query-sections($queryConf, $docs), "unreadable": false() }
+                } catch * {
+                    map { "hits": (), "unreadable": contains(string($err:description), $srch:LUCENE-SYNTAX-ERROR) }
+                }
+            let $luceneHits := $keyword?hits
+            (: no meaning search either for a query we ask the reader to fix :)
             let $vectorHits :=
-                if ($p?mode eq "hybrid" and exists($p?q)) then
+                if ($p?mode eq "hybrid" and exists($p?q) and not($keyword?unreadable)) then
                     srch:query-vector-sections($queryConf, $p?q, $docs)
                 else
                     ()
@@ -593,6 +587,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
             return map {
                 "id": $queryId, "hits": $fused, "fused": exists($vectorHits), "orders": map {},
                 "results-vol-ids": $volIds, "rollups": $rollups, "date-counts": $dateCounts,
+                "unreadable": $keyword?unreadable,
                 "range-start": $range?start, "range-end": $range?end, "created": current-dateTime(),
                 (: the search's own time, reported again when it is reused :)
                 "took": seconds-from-duration(util:system-time() - $started)
@@ -638,7 +633,8 @@ declare %private function srch:results($context as map(*)) as map(*) {
             (: the timeline's counts, by date (srch:timeline-counts) :)
             "date-counts": $entry?("date-counts"),
             "range-start": $entry?("range-start"),
-            "range-end": $entry?("range-end")
+            "range-end": $entry?("range-end"),
+            "unreadable": $entry?unreadable = true()
         }
     ))
 };
@@ -945,6 +941,14 @@ declare %private function srch:timeline-day($hit as element()) as xs:string {
             substring($min, 1, 4) || "-" || substring($min, 5, 2) || "-" || substring($min, 7, 2)
         else
             "?"
+};
+
+(:~
+ : Whether Lucene could not parse the keywords in q: the results page then
+ : shows how to fix them instead of an empty result list.
+ :)
+declare function srch:query-unreadable($context as map(*)) as xs:boolean {
+    srch:results($context)?unreadable = true()
 };
 
 (: ============== per-type result rendering registry ============== :)

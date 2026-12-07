@@ -7,7 +7,6 @@ import module namespace config = "http://www.tei-c.org/tei-simple/config" at "co
 import module namespace errors = "http://e-editiones.org/roaster/errors";
 import module namespace hsg-errors="https://history.state.gov/ns/site/hsg/errors" at "hsg-errors.xqm";
 import module namespace query-guard = "http://history.state.gov/ns/site/hsg/query-guard" at "query-guard.xqm";
-import module namespace srch = "https://history.state.gov/ns/templates/search" at "templates/search.xqm";
 
 (:~
  : The key roaster reads the status code from. Rebuilt here rather than
@@ -28,9 +27,6 @@ declare function searchapi:search($request as map(*)) {
         (: answered, not raised: a raised error is logged at ERROR level; the
            value selects the invalid-search page (OP#1273/#1309) :)
         hsg-errors:handle(map { "code": $errors:BAD_REQUEST, "description": "search query rejected by query guard", "value": $hsg-errors:SEARCH })
-    else if (not(srch:query-parses(string-join($request?parameters?q, " ")))) then
-        (: malformed Lucene syntax, e.g. an unbalanced quote (OP#1273) :)
-        hsg-errors:handle(map { "code": $errors:BAD_REQUEST, "description": "malformed search query syntax", "value": $hsg-errors:SEARCH })
     else
         let $showResults :=
             some $name in ("q", "start-date", "end-date")
