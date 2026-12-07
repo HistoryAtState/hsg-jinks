@@ -840,7 +840,7 @@ declare function srch:timeline($context as map(*)) as element()? {
                             <span slot="label">Showing:&#160;</span>
                         </pb-timeline>
                     </template>
-                    <p class="hsg-timeline__hint">Click a bar, or drag across several, to narrow the results to those dates. Undated documents aren't shown.</p>
+                    <p class="hsg-timeline__hint">Click a bar, or drag across several, to narrow the results to those dates.</p>
                 </details>
             </section>
 };
