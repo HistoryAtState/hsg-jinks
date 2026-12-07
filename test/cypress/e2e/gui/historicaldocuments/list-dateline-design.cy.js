@@ -25,6 +25,35 @@ describe("FRUS description lists (upstream design)", () => {
     });
 });
 
+describe("FRUS participants grouped by agency or delegation", () => {
+    // A group nested inside a participants entry is not another indent step:
+    // the group's label ("State:") and its names sit on the same measure as
+    // an ungrouped entry (hsg-shell 95b02bb8). Leaf entries and group labels
+    // all start at one left edge.
+    const leftEdges = ($list) =>
+        [...$list[0].querySelectorAll("li")]
+            // every entry that holds no group, except the list's own label
+            .filter((li) => !li.querySelector("ul"))
+            .filter((li) => !(li.parentElement === $list[0] && li.classList.contains("listLabel")))
+            .map((li) => Math.round(li.getBoundingClientRect().left));
+
+    [
+        ["labeled groups", "historicaldocuments/frus1981-88v05/d94"],
+        ["unlabeled groups", "historicaldocuments/frus1958-60v05mSupp/eta_d8"],
+    ].forEach(([kind, url]) => {
+        it(`sets ${kind} on the ungrouped entries' measure`, () => {
+            cy.visit(url);
+            cy.get("main ul.description.subtype-participants", { timeout: 15000 })
+                .first()
+                .should(($list) => {
+                    expect($list.find("ul").length, "nested groups").to.be.greaterThan(0);
+                    const edges = new Set(leftEdges($list));
+                    expect([...edges], "left edges of entries and group labels").to.have.length(1);
+                });
+        });
+    });
+});
+
 describe("FRUS dateline (upstream design)", () => {
     it("is an inline span inside the opener paragraph, floated by its rendition", () => {
         cy.visit(`${VOLUME}/d57`);
