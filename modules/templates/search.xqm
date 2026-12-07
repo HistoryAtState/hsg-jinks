@@ -979,7 +979,13 @@ declare %private function srch:timeline-day($hit as element()) as xs:string {
  :)
 declare %private function srch:frus-title($doc as element(tei:div)) as xs:string {
     let $heading := $doc/tei:head[1]
-    let $headingString := normalize-space(string-join($heading//text()[not(./ancestor::tei:note)]))
+    (: a line break inside the head (chapter heads put their date range on
+       a line of its own) separates words: "April 1986–August 1986",
+       <lb/>, "Arms Control ..." :)
+    let $headingString := normalize-space(string-join(
+        for $node in $heading//(text() | tei:lb)[not(ancestor::tei:note)]
+        return if ($node instance of element(tei:lb)) then " " else string($node)
+    ))
     return
         if ($headingString eq "") then
             (: the label names the attachment file's own division, not a
