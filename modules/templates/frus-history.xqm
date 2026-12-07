@@ -579,11 +579,12 @@ declare %private function fh:article-doc($articleId as xs:string) as document-no
 
 (:~
  : Reference parity with fhh:articles-list: one block per authored article,
- : publication date descending -- linked h3 title, "By {author}{date}" line
- : (the reference concatenates the date element's text straight after the
- : author, no separator; kept, in a span instead of a raw tei:date element
- : leaking into the HTML the way the live page does), then the first
- : paragraph of the body as a teaser. Footnote apparatus is stripped from
+ : publication date descending -- linked h3 title, a "By {author}" line, the
+ : publication date on a line of its own, then the first paragraph of the
+ : body as a teaser. (The reference emits the raw tei:date inside the byline
+ : paragraph and relies on a "p date" display:block CSS rule to break the
+ : line; here the date is its own paragraph, with a machine-readable time
+ : element, so the layout doesn't depend on a stylesheet rule.) Footnote apparatus is stripped from
  : the teaser (the reference left itself a TODO for exactly that).
  :)
 declare function fh:articles-list($context as map(*)) as element(div)* {
@@ -596,7 +597,8 @@ declare function fh:articles-list($context as map(*)) as element(div)* {
             <h3>
                 <a href="{$context?context-path}{$fh:ROUTE}/research/{$id}">{fh:tidy-space(fh:inline(($article//tei:title[@type = 'complete'])[1]/node()))}</a>
             </h3>
-            <p>By {$article//tei:author/string()}<span class="hsg-article-date">{$date/string()}</span></p>
+            <p class="hsg-article-byline">By {$article//tei:author/string()}</p>
+            <p class="hsg-article-date"><time datetime="{$date/@when}">{$date/string()}</time></p>
             {
                 fh:strip-note-apparatus(
                     page:transform($article//tei:body/tei:div[1]/tei:p[1], map { "mode": "monograph-section" }))

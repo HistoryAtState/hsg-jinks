@@ -150,6 +150,19 @@ describe("the research list", () => {
             .and("match", /frus-history\/research\//);
         cy.get("main .article-container").first().should("contain.text", "By ");
     });
+
+    it("puts each post's date on its own line, below the byline", () => {
+        cy.visit(`${SECTION}/research`);
+        cy.get("main .article-container", { timeout: 15000 }).each(($post) => {
+            const byline = $post.find("p.hsg-article-byline")[0];
+            const time = $post.find("p.hsg-article-date time")[0];
+            expect(byline.textContent).to.match(/^By \S/);
+            expect(time.getAttribute("datetime")).to.match(/^\d{4}-\d{2}-\d{2}$/);
+            expect(time.getBoundingClientRect().top).to.be.at.least(
+                byline.getBoundingClientRect().bottom - 1
+            );
+        });
+    });
 });
 
 describe("an article page", () => {
