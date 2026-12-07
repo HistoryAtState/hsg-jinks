@@ -1563,9 +1563,29 @@ table.usa-table :is(td, th) {
     font-weight: 700;
 }
 
-/* a group nested inside an entry keeps its own hang under the parent entry */
+/* A group nested inside an entry (a labeled block such as "State:", or an
+   unlabeled delegation) is not another indent step: the printed volumes set
+   a group's label and names on the same measure as an ungrouped entry,
+   separated only by space (hsg-shell 95b02bb8). Without this, each level of
+   nesting adds its own indent, so frus1981-88v16 d478's names sat 2em right
+   of the ungrouped entries and d471's, nested once more, further still. */
 .usa-prose ul.description ul.description {
     margin-bottom: 0;
+}
+
+.usa-prose ul.description ul.description > li {
+    margin-left: 0;
+}
+
+/* the space that sets a group off from the entry or group before it */
+.usa-prose ul.description > li:not(.listLabel) + li > ul.description {
+    margin-top: var(--uswds-space-1);
+}
+
+.usa-prose ul.description li > ul:not(.description) {
+    list-style: none;
+    margin-left: 0;
+    padding-left: 0;
 }
 
 /* the optional heading line of a typed list */
