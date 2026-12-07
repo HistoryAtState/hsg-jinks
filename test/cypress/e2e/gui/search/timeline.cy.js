@@ -239,6 +239,46 @@ describe("search timelines", () => {
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bins-title").should("be.visible").invoke("text").invoke("trim").should("equal", "1955 - 1989");
     });
 
+    // pb-timeline hides its bars when it has a single bin, so a search whose
+    // dated hits all fall on one day drew nothing.
+    [[1280, 900], [390, 844]].forEach(([width, height]) => {
+        it(`draws one labeled bar, padded with empty days, for a single date at ${width}px`, () => {
+            cy.intercept("GET", "**/api/search/timeline/*/results*", { "1986-04-29": 2 });
+            cy.viewport(width, height);
+            cy.visit("search?q=cuba&within=documents&sort-by=date-asc");
+            if (width < 640) {
+                cy.get("details.hsg-timeline--results > summary").click();
+            }
+            cy.get(".hsg-timeline pb-timeline").should(($tl) => expect($tl[0].getBoundingClientRect().height).to.be.greaterThan(40));
+            cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length", 7).then(($bins) => {
+                expect([...$bins].map((bin) => Number(bin.dataset.value))).to.deep.equal([0, 0, 0, 2, 0, 0, 0]);
+            });
+            cy.get(".hsg-timeline pb-timeline").shadow().find(".bins-title").should("be.visible")
+                .invoke("text").invoke("trim").should("equal", "April 29, 1986");
+            cy.get(".hsg-timeline-empty").should("not.exist");
+        });
+    });
+
+    it("picks the single date, and not the empty days beside it", () => {
+        cy.intercept("GET", "**/api/search/timeline/*/results*", { "1986-04-29": 2 });
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length", 7);
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").first().trigger("mousedown", "center");
+        cy.document().trigger("mouseup");
+        cy.wait(500);
+        cy.location("search").should("not.include", "dates=");
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container[data-value='2']").trigger("mousedown", "center");
+        cy.document().trigger("mouseup");
+        cy.location("search").should("include", "dates=1986-04-29");
+    });
+
+    it("says so when none of the results has a date", () => {
+        cy.intercept("GET", "**/api/search/timeline/*/results*", {});
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-timeline-empty").should("be.visible").and("have.text", "No timeline: none of these results has a date.");
+        cy.get(".hsg-timeline pb-timeline").should("not.be.visible");
+    });
+
     it("is open from tablet width up", () => {
         cy.viewport(640, 900);
         cy.visit("search?q=cuba&within=documents");

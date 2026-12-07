@@ -146,11 +146,112 @@
     // year. Where a scale's bins have no band, the first bin gets one: the
     // whole span ("1955 - 1989", pb-timeline's own form) or the year; and a
     // yearly scale with no tick gets the first bin's year as its tick.
+    //
+    // A single bar: pb-timeline hides its bars when it has one bin or fewer
+    // (its .wrapper.empty), so a search whose dated hits all fall on one day
+    // drew nothing. That bar is padded with three empty bars of the same
+    // scale on each side, and named in full ("April 29, 1986"). The padding
+    // bars can't be picked: they hold no results. With no dated hit at all,
+    // the timeline says so instead.
+    const DAY = 86400000;
+    const fullDate = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+    const monthYear = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", timeZone: "UTC" });
+    const iso = (date) => date.toISOString().slice(0, 10);
+
+    function padSingle(bin, scope) {
+        const date = new Date(`${bin.dateStr}T00:00:00Z`);
+        const step = (n) => {
+            const d = new Date(date);
+            if (scope === "D") {
+                d.setTime(d.getTime() + n * DAY);
+            } else if (scope === "M") {
+                d.setUTCMonth(d.getUTCMonth() + n);
+            } else {
+                d.setUTCFullYear(d.getUTCFullYear() + n * ({ "5Y": 5, "10Y": 10 }[scope] || 1));
+            }
+            return d;
+        };
+        const label = (d) => scope === "D" ? fullDate.format(d) : scope === "M" ? monthYear.format(d) : String(d.getUTCFullYear());
+        const category = (d) => scope === "D" ? iso(d) : scope === "M" ? iso(d).slice(0, 7) : String(d.getUTCFullYear());
+        const pads = [];
+        const data = [];
+        for (let n = -3; n <= 3; n++) {
+            if (n === 0) {
+                data.push(Object.assign(bin, { title: label(date), seperator: true }));
+                continue;
+            }
+            const d = step(n);
+            const cat = category(d);
+            pads.push(cat);
+            data.push({
+                dateStr: iso(d), category: cat, value: 0, info: [], tooltip: label(d),
+                selectionStart: label(d), selectionEnd: label(d),
+            });
+        }
+        return { data, pads };
+    }
+
+    function noDates(timeline) {
+        const details = timeline.closest("details.hsg-timeline");
+        if (details && !details.querySelector(".hsg-timeline-empty")) {
+            const note = document.createElement("p");
+            note.className = "hsg-timeline-empty";
+            note.textContent = "No timeline: none of these results has a date.";
+            // hsg-theme.css gives pb-timeline a display, which [hidden] loses to
+            timeline.style.display = "none";
+            details.querySelector(".hsg-timeline__hint")?.replaceWith(note);
+        }
+    }
+
     function labelSpan(timeline) {
         const setData = timeline.setData;
+        const pads = new Set();
+        // a padding bar takes no pick: stop the mousedown before it reaches
+        // the bar's own handler. Capture on the shadow root runs first, and
+        // sees the made-up mouse events of touch() too.
+        let guarded = false;
+        const guard = (root) => {
+            if (guarded || !root) {
+                return;
+            }
+            guarded = true;
+            root.addEventListener("mousedown", (event) => {
+                const bin = event.composedPath().find((node) => node.classList && node.classList.contains("bin-container"));
+                if (bin && pads.has(bin.dataset.category)) {
+                    event.stopPropagation();
+                    event.preventDefault();
+                }
+            }, true);
+        };
+        // No dates at all: pb-timeline's response handler throws picking a
+        // scale for no dates, before setData. Its template binds the handler
+        // at first render, which comes after this (labelSpan runs as the
+        // element is inserted).
+        const handleResponse = timeline._handleResponse;
+        timeline._handleResponse = async function (...args) {
+            await this.updateComplete;
+            const data = this.shadowRoot && this.shadowRoot.getElementById("loadData")?.lastResponse;
+            if (!data || Object.keys(data).length === 0) {
+                noDates(timeline);
+                return;
+            }
+            return handleResponse.apply(this, args);
+        };
         timeline.setData = function (dataObj) {
+            guard(this.shadowRoot);
             const scope = dataObj && dataObj.scope;
             const bins = (dataObj && dataObj.data || []).filter((bin) => bin.category !== "?");
+            pads.clear();
+            if (bins.length === 0) {
+                // pb-timeline's own setData fails on no bins at all
+                noDates(timeline);
+                return Promise.resolve();
+            }
+            if (bins.length === 1 && dataObj.data.length === 1) {
+                const padded = padSingle(bins[0], scope);
+                padded.pads.forEach((category) => pads.add(category));
+                return setData.call(this, Object.assign({}, dataObj, { data: padded.data }));
+            }
             const size = { "Y": 1, "5Y": 5, "10Y": 10 }[scope];
             if (bins.length && (size || scope === "M") && !bins.some((bin) => bin.title)) {
                 const first = bins[0];

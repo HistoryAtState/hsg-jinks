@@ -821,7 +821,13 @@ declare function srch:timeline($context as map(*)) as element()? {
             let $title :=
                 if (exists($quoted)) then "Timeline of documents matching " || $quoted
                 else "Timeline of the documents found"
+            (: no dated hit at all: say so rather than offer an empty timeline
+               (search-timeline.js says the same if the counts come back empty) :)
+            let $counts := cache:get($srch:CACHE, $r?id)?("date-counts")?counts
             return
+            if ($counts instance of map(*) and map:size($counts) eq 0) then
+                <p class="hsg-timeline-nudge hsg-timeline-empty">No timeline: none of these results has a date.</p>
+            else
             (: the "Showing" label and its clear button only once dates are
                picked (hsg-theme.css): before, they only repeat the
                timeline's own span :)
