@@ -530,8 +530,7 @@ declare variable $hsg:recent-administrations := (
  : and placed per OP#1602): an intro, the recent administrations under a
  : sub-label, a link to all of them, as on the reference's Administrations
  : panel. Shown on the administration pages and About FRUS only. An
- : administration missing from the taxonomy has no page and is left out
- : (G.W. Bush, for now).
+ : administration missing from the taxonomy has no page and is left out.
  :)
 declare function hsg:administrations-panel($context as map(*)) as element(nav) {
     <nav class="hsg-frus__administrations" aria-labelledby="hsg-explore-heading">

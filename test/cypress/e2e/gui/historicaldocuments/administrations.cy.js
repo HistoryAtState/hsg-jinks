@@ -30,6 +30,16 @@ describe("the administrations grid", { testIsolation: false }, () => {
             .should("have.length", 2);
     });
 
+    it("ends with George W. Bush, the newest administration in the series", () => {
+        cy.get("main .hsg-admin-cards > li.usa-card")
+            .last()
+            .should("contain.text", "George W. Bush")
+            .and("contain.text", "2001–2008")
+            .find("a")
+            .should("have.attr", "href")
+            .and("match", /historicaldocuments\/bush-gw$/);
+    });
+
     it("keeps Grover Cleveland's two non-consecutive terms separate", () => {
         cy.get("main .hsg-admin-cards a[href$='historicaldocuments/cleveland-22']").should("exist");
         cy.get("main .hsg-admin-cards a[href$='historicaldocuments/cleveland-24']").should("exist");
@@ -45,6 +55,21 @@ describe("the administrations grid", { testIsolation: false }, () => {
 });
 
 describe("an administration page", () => {
+    it("lists the George W. Bush volumes, none of them published yet", () => {
+        cy.visit(`${SECTION}/bush-gw`);
+        cy.get("main h1", { timeout: 15000 }).should(
+            "contain.text",
+            "George W. Bush Administration (2001–2009)"
+        );
+        cy.get("main h3.hsg-admin__sub-series")
+            .should("contain.text", "Foreign Relations of the United States, 2001–2008");
+        cy.get("main .hsg-admin__volumes > li").should("have.length.at.least", 50);
+        cy.get("main .hsg-admin__volumes a[href$='historicaldocuments/frus2001-08v07']").should("exist");
+        cy.get("main .hsg-admin__volumes .hsg-status-notice").each(($n) => {
+            expect($n.text()).not.to.match(/^\s*Published/);
+        });
+    });
+
     it("shows the heading with term-of-office dates and volumes grouped by sub-series", () => {
         cy.visit(`${SECTION}/reagan`);
         cy.get("main h1").should("contain.text", "Ronald Reagan Administration (1981–1989)");
