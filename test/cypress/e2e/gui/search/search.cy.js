@@ -85,11 +85,10 @@ describe("keyword search and refinement (OP#1184)", () => {
         cy.request("search?q=cuba&within=not-a-real-section").its("status").should("eq", 200);
     });
 
-    it("malformed Lucene query syntax is rejected with the 400 invalid-search page (OP#1273 decision; previously swallowed to a 200 zero-results page)", () => {
-        cy.request({ url: "search?q=" + encodeURIComponent("cuba AND"), failOnStatusCode: false })
-            .its("status").should("eq", 400);
-        cy.visit({ url: "search?q=" + encodeURIComponent("cuba AND"), failOnStatusCode: false });
-        cy.contains("Invalid search query");
+    it("malformed Lucene query syntax shows the results page with pointers to fix it (OP#1273; previously a 400 invalid-search page)", () => {
+        cy.request("search?q=" + encodeURIComponent("cuba AND")).its("status").should("eq", 200);
+        cy.visit("search?q=" + encodeURIComponent("cuba AND"));
+        cy.contains(".hsg-search-unreadable", "We couldn’t read this search");
     });
 });
 

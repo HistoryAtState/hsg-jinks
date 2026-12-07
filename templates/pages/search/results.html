@@ -55,11 +55,22 @@
             [[ srch:sort-select($context) ]]
         </div>
 
+        [# A query Lucene cannot parse (an unclosed quote, say) gets pointers
+           to fix it, with the query still in the search box above. #]
+        [% if srch:query-unreadable($context) %]
+        <div class="usa-alert usa-alert--warning hsg-search-unreadable">
+            <div class="usa-alert__body">
+                <h3 class="usa-alert__heading">We couldn’t read this search</h3>
+                <p class="usa-alert__text">Check that quotation marks and parentheses come in pairs, and that AND, OR and NOT have a word on each side. The <a href="[[ $context-path ]]/search/tips">Search Tips</a> explain how to search for phrases and combine words.</p>
+            </div>
+        </div>
+        [% else %]
         [[ srch:results-summary($context) ]]
         [[ srch:title-rollups($context) ]]
         [[ srch:timeline($context) ]]
         [[ srch:results-list($context) ]]
         [[ srch:pagination($context) ]]
+        [% endif %]
     </div>
 
     [% template before %]
