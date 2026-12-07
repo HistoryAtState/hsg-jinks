@@ -2112,12 +2112,12 @@ table.usa-table :is(td, th) {
     font-family: var(--uswds-font-serif);
 }
 
-/* Every match is held to its own line, the overflow under an ellipsis. */
+/* Each snippet starts on its own line and wraps. It used to be held to one
+   line with the overflow under an ellipsis, which on a phone could hide the
+   highlighted match itself. Snippets are bounded now (40 characters of
+   context each side, cut at word boundaries), so wrapping stays short. */
 .hsg-snippet {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .hsg-result__meta .hi {

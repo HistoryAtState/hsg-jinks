@@ -34,7 +34,6 @@ xquery version "3.1";
  :)
 module namespace srch = "https://history.state.gov/ns/templates/search";
 
-import module namespace kwic = "http://exist-db.org/xquery/kwic";
 import module namespace cache = "http://exist-db.org/xquery/cache" at "java:org.exist.xquery.modules.cache.CacheModule";
 import module namespace page = "http://teipublisher.com/ns/templates/page" at "page.xqm";
 import module namespace fd = "http://history.state.gov/ns/site/hsg/frus-dates" at "../frus-dates.xqm";
@@ -572,13 +571,6 @@ declare %private function srch:meta-row($label as xs:string, $value as item()*) 
     <dd>{$value}</dd>
 };
 
-(:~ The keyword-in-context snippets of a hit, at most five, each wrapped in
- : its own span so the card can hold every match to a single line. :)
-declare %private function srch:snippets($summaries as element()*) as element(span)* {
-    for $summary in subsequence($summaries, 1, 5)
-    return <span class="hsg-snippet">{$summary/*}</span>
-};
-
 (:~ Copies of the hit with the search's matches marked (one per value of
  : the field, those with a match), from the field the search
  : used. With word forms, that is the stemmed field, except for a hit that
@@ -596,13 +588,151 @@ declare %private function srch:highlighted($hit as element(), $match as map(*)) 
             $marked
 };
 
-(:~ The "Keyword Results" snippets of a highlighted hit: up to five
- : matches, each in its context. :)
+(:~ How many characters of context a snippet shows before its first match
+ : and after its last, as hsg-shell's kwic width did. :)
+declare variable $srch:SNIPPET_WIDTH as xs:integer := 40;
+
+(:~ The most snippets a card shows. :)
+declare variable $srch:SNIPPET_MAX as xs:integer := 5;
+
+(:~
+ : The "Keyword Results" snippets of a highlighted hit: at most five, each in
+ : its own span. $highlighted is one copy per field value with a match
+ : (srch:highlighted), and each copy is read in turn until five are found.
+ : A match close to the one before it is highlighted in the same snippet
+ : instead of starting another, so nearby matches ("Chernobyl ... Chernobyl
+ : accident") don't each repeat the passage; context is cut at word
+ : boundaries with white space collapsed; and a snippet whose text another
+ : already shows (a heading repeated in the text, or the same value in two
+ : copies) is left out. Replaces kwic:get-summary, which gave one window per
+ : match, cut mid-word.
+ :)
 declare %private function srch:field-snippets($highlighted as element()*) as element(span)* {
-    srch:snippets(
-        for $m in subsequence($highlighted//exist:match, 1, 5)
-        return kwic:get-summary(($m/ancestor::* intersect $highlighted)[1], $m, <config width="40"/>)
-    )
+    srch:copy-snippets($highlighted, $srch:SNIPPET_MAX, ())
+};
+
+declare %private function srch:copy-snippets($copies as element()*, $remaining as xs:integer,
+        $seen as xs:string*) as element(span)* {
+    if (empty($copies) or $remaining le 0) then
+        ()
+    else
+        let $found := srch:snippets-of(head($copies), $srch:SNIPPET_WIDTH, $remaining)
+        let $fresh :=
+            for $snippet at $i in $found
+            let $text := normalize-space($snippet)
+            where not($text = ($seen, subsequence($found, 1, $i - 1) ! normalize-space(.)))
+            return $snippet
+        return (
+            $fresh,
+            srch:copy-snippets(tail($copies), $remaining - count($fresh), ($seen, $fresh ! normalize-space(.)))
+        )
+};
+
+(:~
+ : The snippets of one highlighted copy, at most $max. The copy is a flat
+ : list of pieces: text, and the matches marked in it. Matches are grouped
+ : into snippets first (srch:group-matches); each snippet then takes up to
+ : $width characters before its first match and after its last, cut at word
+ : boundaries. White space is collapsed only in the slices a snippet shows,
+ : never across the whole text, which can run to tens of thousands of
+ : characters.
+ :)
+declare %private function srch:snippets-of($copy as element(), $width as xs:integer, $max as xs:integer) as element(span)* {
+    let $texts := $copy//text()
+    let $raw := $texts ! string(.)
+    let $isMatch := $texts ! exists(./parent::exist:match)
+    let $groups := srch:group-matches(index-of($isMatch, true()), $raw, $width, $max)
+    for $g in $groups
+    let $first := $g?1
+    let $last := $g?2
+    (: the slices either side, long enough to fill $width after collapsing :)
+    let $before := srch:spaces(srch:text-back($raw, $first - 1, 8 * $width, ""))
+    let $post := srch:spaces(srch:text-on($raw, $last + 1, 8 * $width + 1, ""))
+    let $cutBefore := string-length($before) gt $width
+    let $cutAfter := string-length($post) gt $width
+    return
+        <span class="hsg-snippet">{
+            if ($cutBefore) then
+                "..." || replace(substring($before, string-length($before) - $width), "^\S*\s+", "")
+            else
+                replace($before, "^\s+", ""),
+            for $p in $first to $last
+            return if ($isMatch[$p]) then <span class="hi">{srch:spaces($raw[$p])}</span> else srch:spaces($raw[$p]),
+            if ($cutAfter) then replace(substring($post, 1, $width + 1), "\s+\S*$", "") || "..." else $post
+        }</span>
+};
+
+(:~ The last $n characters of the pieces up to $pos, read backwards only as
+ : far as needed. :)
+declare %private function srch:text-back($raw as xs:string*, $pos as xs:integer, $n as xs:integer,
+        $text as xs:string) as xs:string {
+    if ($pos lt 1 or string-length($text) ge $n) then
+        substring($text, string-length($text) - $n + 1)
+    else
+        srch:text-back($raw, $pos - 1, $n, $raw[$pos] || $text)
+};
+
+(:~ The first $n characters of the pieces from $pos on, read only as far as needed. :)
+declare %private function srch:text-on($raw as xs:string*, $pos as xs:integer, $n as xs:integer,
+        $text as xs:string) as xs:string {
+    if ($pos gt count($raw) or string-length($text) ge $n) then
+        substring($text, 1, $n)
+    else
+        srch:text-on($raw, $pos + 1, $n, $text || $raw[$pos])
+};
+
+(:~
+ : Match positions ($m, indexes into the copy's pieces $raw) grouped into
+ : snippets, at most $max, each as [first, last]. A match joins the snippet
+ : before it when the text between them is at most $width characters and
+ : the snippet would still span at most 2 x $width; otherwise it starts the
+ : next snippet. Lengths are counted with white space collapsed, as shown.
+ :)
+declare %private function srch:group-matches($m as xs:integer*, $raw as xs:string*,
+        $width as xs:integer, $max as xs:integer) as array(*)* {
+    if (empty($m) or $max le 0) then
+        ()
+    else
+        let $first := head($m)
+        let $last := srch:group-end($m, $raw, $width, 2, string-length(srch:spaces($raw[$first])))
+        return (
+            [$first, $last],
+            srch:group-matches($m[. gt $last], $raw, $width, $max - 1)
+        )
+};
+
+declare %private function srch:group-end($m as xs:integer*, $raw as xs:string*, $width as xs:integer,
+        $i as xs:integer, $span as xs:integer) as xs:integer {
+    let $prev := $m[$i - 1]
+    let $next := $m[$i]
+    return
+        if (empty($next)) then
+            $prev
+        else
+            (: the text between the two matches, collapsed; only its first
+               stretch matters, so a long gap never runs the regex in full :)
+            let $gap := string-length(srch:spaces(srch:text-on(subsequence($raw, 1, $next - 1), $prev + 1, 8 * $width, "")))
+            let $span := $span + $gap + string-length(srch:spaces($raw[$next]))
+            return
+                if ($gap le $width and $span le 2 * $width) then
+                    srch:group-end($m, $raw, $width, $i + 1, $span)
+                else
+                    $prev
+};
+
+(:~ Runs of white space, such as the source's line breaks and indentation,
+ : as one space, keeping one at either end where the text had any: the
+ : pieces of a snippet are joined, so their edges matter. Built on
+ : normalize-space, which is far cheaper than replace() with a pattern. :)
+declare %private function srch:spaces($text as xs:string?) as xs:string {
+    let $n := normalize-space($text)
+    return
+        if ($n eq "") then
+            if (string-length($text) gt 0) then " " else ""
+        else
+            (if (normalize-space(substring($text, 1, 1)) eq "") then " " else "")
+            || $n
+            || (if (normalize-space(substring($text, string-length($text))) eq "") then " " else "")
 };
 
 (:~ Metadata list of a card. :)
