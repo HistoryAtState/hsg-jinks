@@ -3301,11 +3301,33 @@ figure:has(> .tei-media > .hsg-video) {
        (search-timeline.js) */
     --pb-timeline-min-width: 0;
     --pb-timeline-height: 90px;
-    --pb-timeline-color-bin: var(--uswds-color-primary);
-    --pb-timeline-color-highlight: var(--uswds-color-primary-dark);
+    --pb-timeline-color-bin: var(--uswds-color-primary-darker);
+    --pb-timeline-color-highlight: var(--uswds-color-primary);
     --pb-timeline-color-selected: var(--uswds-color-accent-warm);
-    --pb-timeline-color-light: var(--uswds-color-base-lightest);
-    --pb-timeline-color-dark: var(--uswds-color-base-lighter);
+    /* pb-timeline's stripes: every other bar shaded, so each bar reads as
+       its own column even where it holds no results. */
+    --pb-timeline-color-light: var(--hsg-timeline-stripe-light, #ffffff);
+    --pb-timeline-color-dark: var(--hsg-timeline-stripe-dark, var(--uswds-color-base-lightest, #f0f0f0));
+    /* the month initials: small and gray, under the year labels */
+    --pb-timeline-title-font-size: 10px;
+    color: var(--uswds-color-base);
+}
+
+/* The year (or span) over its bars as plain serif text, rather than
+   pb-timeline's dark pill. */
+.hsg-timeline pb-timeline::part(title) {
+    background: none;
+    color: var(--uswds-color-base-darkest);
+    font-family: var(--uswds-font-serif, Merriweather, serif);
+    font-size: 0.875rem;
+    font-weight: 700;
+    height: auto;
+    line-height: 1.2;
+    padding: 0 0 0 2px;
+}
+
+.hsg-timeline pb-timeline::part(label) {
+    color: var(--uswds-color-base-darkest);
 }
 
 /* FRUS History research list: the byline and the post's date are separate
