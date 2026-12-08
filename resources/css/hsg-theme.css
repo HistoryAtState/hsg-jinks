@@ -658,10 +658,13 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 
 .hsg-frus__ways-to-explore .usa-search .usa-input {
     max-width: none;
+    /* the rounded outer corners of the search page's keyword box */
+    border-radius: 4px 0 0 4px;
 }
 
 .hsg-frus__ways-to-explore .usa-search .usa-button {
     background-color: var(--uswds-color-primary-darker);
+    border-radius: 0 4px 4px 0;
 }
 
 .hsg-frus__downloads {
@@ -2755,6 +2758,49 @@ main :is(.usa-paragraph, .usa-collection__item) {
    others; the tooltip itself is USWDS's, untouched. */
 .sticky-layout > aside ul.usa-in-page-nav__list .usa-tooltip {
     display: block;
+}
+
+/* Rounded panels: the 4px corners of the search page's keyword box
+   (.hsg-search-form) on every sidebar panel too. The label's top corners
+   (not a sub-label's, an h3 inside the panel) and the bottom corners of
+   whatever closes the panel (its list, its text, or the label alone) are
+   rounded. A volume's Contents label sits above its nav.toc rather than
+   in it, so that list closes its panel alone. A closing list clips its
+   rows, so a hovered or current last entry keeps the corner. */
+.sticky-layout > aside :is(
+    .hsg-sidebar-panel__title,
+    .hsg-frus__sidebar-title,
+    nav.toc > h2,
+    .usa-in-page-nav__heading,
+    .hsg-sidebar-title,
+    .hsg-sidebar-title-second-level
+):not(h3) {
+    border-radius: 4px 4px 0 0;
+}
+
+.sticky-layout > aside :is(
+    nav.toc,
+    .hsg-sidebar-panel,
+    nav.usa-in-page-nav__nav,
+    .hsg-panel,
+    .tags-panel,
+    .hsg-frus__ways-to-explore
+) > :last-child:not(:first-child),
+.sticky-layout > aside h2 + nav.toc > ul:only-child {
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    overflow: hidden;
+}
+
+.sticky-layout > aside :is(
+    .hsg-sidebar-panel__title,
+    .hsg-frus__sidebar-title,
+    nav.toc > h2,
+    .usa-in-page-nav__heading,
+    .hsg-sidebar-title,
+    .hsg-sidebar-title-second-level
+):not(h3):only-child {
+    border-radius: 4px;
 }
 
 /* Panels stack with room between them; the theme's nav.toc white panel
