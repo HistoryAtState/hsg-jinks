@@ -269,7 +269,7 @@ describe("search timelines", () => {
         cy.get("details.hsg-timeline--results > summary").click();
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length", 7);
         cy.get(".hsg-timeline pb-timeline").shadow().find("p.bin-title").filter((i, p) => p.textContent.trim() !== "").should("have.length", 1).and("be.visible").invoke("text").invoke("trim").should("equal", "1955");
-        cy.get(".hsg-timeline pb-timeline").shadow().find(".bins-title").should("be.visible").invoke("text").invoke("trim").should("equal", "1955 - 1989");
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bins-title").should("be.visible").invoke("text").invoke("trim").should("equal", "1955–1989");
     });
 
     // pb-timeline hides its bars when it has a single bin, so a search whose

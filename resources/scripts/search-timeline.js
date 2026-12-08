@@ -157,7 +157,7 @@
     // on a phone, got no tick and no band at all. Its monthly scale names
     // the year only over a January, so April to September 1986 showed no
     // year. Where a scale's bins have no band, the first bin gets one: the
-    // whole span ("1955 - 1989", pb-timeline's own form) or the year; and a
+    // whole span ("1955–1989") or the year; and a
     // yearly scale with no tick gets the first bin's year as its tick.
     //
     // A single bar: pb-timeline hides its bars when it has one bin or fewer
@@ -270,7 +270,7 @@
                 const first = bins[0];
                 if (size) {
                     const last = Number(bins[bins.length - 1].category) + size - 1;
-                    first.title = `${first.category} - ${last}`;
+                    first.title = `${first.category}–${last}`;
                     if (!bins.some((bin) => bin.binTitle)) {
                         first.binTitle = String(first.category);
                     }
@@ -286,7 +286,46 @@
                     bins[0].title = String(bins[0].category).slice(0, 4);
                 }
             }
+            closeUp(dataObj.data);
             return setData.call(this, dataObj);
+        };
+    }
+
+    // Ranges as "1800–1849", an en dash with no spaces, not pb-timeline's
+    // "1800 - 1849": its yearly bars' labels and tooltips (made in its
+    // search-result-service), the "Showing:" range (its label getter) and
+    // the tooltip of a dragged pick (_showtooltipSelection).
+    const RANGE = /\s+[-–]\s+/g;
+    const close = (text) => typeof text === "string" ? text.replace(RANGE, "–") : text;
+    function closeUp(bins) {
+        (bins || []).forEach((bin) => {
+            bin.title = close(bin.title);
+            bin.binTitle = close(bin.binTitle);
+            bin.tooltip = close(bin.tooltip);
+        });
+    }
+    function closeRanges(timeline) {
+        Object.defineProperty(timeline, "label", {
+            configurable: true,
+            get() {
+                const data = this.dataObj && this.dataObj.data;
+                if (!data || data.length === 0) {
+                    return "";
+                }
+                if (data.length === 1) {
+                    return data[0].category;
+                }
+                return `${data[0].selectionStart}–${data[data.length - 1].selectionEnd}`;
+            },
+        });
+        const show = timeline._showtooltipSelection;
+        timeline._showtooltipSelection = function (...args) {
+            const result = show.apply(this, args);
+            const text = this.tooltip && this.tooltip.querySelector(".tooltip-text strong");
+            if (text) {
+                text.textContent = close(text.textContent);
+            }
+            return result;
         };
     }
 
@@ -310,6 +349,7 @@
                             timeline.setAttribute("max-interval", "24");
                         }
                         labelSpan(timeline);
+                        closeRanges(timeline);
                         load(timeline, countsFor(details));
                     }
                 }
