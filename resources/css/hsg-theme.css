@@ -3247,6 +3247,12 @@ figure:has(> .tei-media > .hsg-video) {
     color: var(--uswds-color-primary-dark);
 }
 
+/* The rollups' summaries in the sans serif of the Search options label. */
+.hsg-rollup > .hsg-disclosure__summary {
+    font-family: var(--uswds-font-sans);
+    font-weight: 700;
+}
+
 .hsg-disclosure__summary::marker {
     color: var(--uswds-color-primary-dark);
 }
