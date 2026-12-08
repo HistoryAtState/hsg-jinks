@@ -347,6 +347,36 @@
         <div class="hsg-search-example">
             <p><a href="[[ $context-path ]]/search?q=&amp;volume-id=frus1969-76v10&amp;volume-id=frus1969-76v35&amp;within=documents&amp;start-date=1974-08-09&amp;end-date=1974-08-10&amp;start-time=12:00&amp;end-time=18:30&amp;sort-by=date-asc">live example</a></p>
         </div>
+
+        <h2 id="results">Reading Your Results</h2>
+        <p>Each result shows where it was found and, under Keyword Results, the
+        passages that match your words. The results page also shows why each result is
+        there and gives you ways to narrow the list.</p>
+
+        <h3 id="found-by">How a Result Was Found</h3>
+        <p>In <a href="#hybrid">Keywords and meaning</a> mode, each result has one or two
+        labels. <strong>Words</strong> means the result contains the words you typed,
+        matched with the options you chose. <strong>Meaning</strong> means the result is on
+        the same subject, even if it doesn't use your words. A result can have both.</p>
+        <p>The dots on each label show how strong the match is, from one dot to five.</p>
+        <ul>
+            <li><strong>Words:</strong> five dots mark the best keyword match in this search,
+            and every other result is measured against it. The same document can get a
+            different number of dots in another search.</li>
+            <li><strong>Meaning:</strong> the dots show how close the result is in meaning to
+            your search, on the same scale in every search. Five dots is a very close
+            match.</li>
+        </ul>
+        <div class="hsg-search-example">
+            <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords and meaning</p>
+            <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents&amp;mode=hybrid">nuclear accident in ukraine</a></p>
+        </div>
+
+        <p id="hybrid-order">In Keywords and meaning mode, results sorted by relevance combine
+        the two rankings. Results found both ways, or ranked high in either search, appear
+        near the top. Below them, keyword matches and meaning matches alternate. The summary
+        above the results notes this: &#8220;Ranked by combining keyword and meaning
+        matches.&#8221;</p>
     </div>
 
     [# The Search section's list, on the left as every section's list is. Search
@@ -395,6 +425,11 @@
                 </ul>
             </li>
             <li class="usa-in-page-nav__item"><a href="#volumes-filter">Filtering by Volume</a></li>
+            <li class="usa-in-page-nav__item"><a href="#results">Reading Your Results</a>
+                <ul class="usa-sidenav__sublist">
+                    <li class="usa-sidenav__item"><a href="#found-by">How a Result Was Found</a></li>
+                </ul>
+            </li>
         </ul>
     </nav>
     [% endtemplate %]
