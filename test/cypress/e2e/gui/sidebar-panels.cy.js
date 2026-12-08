@@ -79,3 +79,34 @@ describe("sidebar gap above the footer", () => {
         });
     });
 });
+
+// The search page's keyword box has 4px rounded outer corners; every
+// sidebar panel has them too: the label's top corners and the bottom
+// corners of the box that closes the panel.
+describe("sidebar panels have rounded corners", () => {
+    pages.forEach(([path, label]) => {
+        it(`on ${path} (${label})`, () => {
+            cy.viewport(1440, 900);
+            cy.visit(path);
+            cy.get(label).first()
+                .should("have.css", "border-top-left-radius", "4px")
+                .and("have.css", "border-top-right-radius", "4px")
+                .and("have.css", "border-bottom-left-radius", "0px");
+            cy.get(label).first().then(($label) => {
+                // the panel's last framed box: within the label's own
+                // panel, or the nav.toc right after a label above it
+                const panel = $label.parent().is("aside") ? $label.next("nav.toc") : $label.parent();
+                const last = panel.children().last();
+                expect(getComputedStyle(last[0]).borderBottomLeftRadius, "closing box").to.equal("4px");
+                expect(getComputedStyle(last[0]).borderBottomRightRadius, "closing box").to.equal("4px");
+            });
+        });
+    });
+
+    it("the volume's search box has the keyword box's rounded outer corners", () => {
+        cy.viewport(1440, 900);
+        cy.visit("/historicaldocuments/frus1981-88v16");
+        cy.get(".hsg-frus__ways-to-explore .usa-search .usa-input").should("have.css", "border-radius", "4px 0px 0px 4px");
+        cy.get(".hsg-frus__ways-to-explore .usa-search .usa-button").should("have.css", "border-radius", "0px 4px 4px 0px");
+    });
+});
