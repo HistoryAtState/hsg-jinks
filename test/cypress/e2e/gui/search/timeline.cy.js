@@ -164,7 +164,7 @@ describe("search timelines", () => {
     });
 
     it("names a search without a keyword's documents as found", () => {
-        cy.visit("search?within=documents&start-date=1962-10&end-date=1962-11");
+        cy.visit("search?within=documents&start-date=1985-01&end-date=1985-12");
         cy.get("details.hsg-timeline--results > summary").should("have.text", "Timeline of the documents found");
     });
 
@@ -172,7 +172,13 @@ describe("search timelines", () => {
         cy.visit("search?q=cuba&within=documents");
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length.at.least", 2);
         cy.get(".hsg-timeline pb-timeline").shadow().find("[part=label]").should("not.be.visible");
-        cy.visit("search?q=cuba&within=documents&dates=1962");
+        // pick the year with the most results, on whatever data is installed
+        pageCounts().then((bins) => {
+            const years = {};
+            Object.entries(bins).forEach(([date, n]) => { years[date.substring(0, 4)] = (years[date.substring(0, 4)] || 0) + n; });
+            const year = Object.keys(years).sort((a, b) => years[b] - years[a])[0];
+            cy.visit(`search?q=cuba&within=documents&dates=${year}`);
+        });
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length.at.least", 2);
         cy.get(".hsg-timeline pb-timeline").shadow().find("[part=label]").should("be.visible").find("#clear").should("be.visible");
     });
@@ -201,7 +207,8 @@ describe("search timelines", () => {
     });
 
     it("looks like the rollups above it: the same box and summary", () => {
-        cy.visit("search?q=cuba&within=documents");
+        // a search with a chapter rollup on CI's curated volumes (rollups.cy.js)
+        cy.visit("search?q=reykjavik&within=documents&volume-id=frus1981-88v05");
         cy.get(".hsg-rollup > summary").first().then(($rollup) => {
             const rollup = getComputedStyle($rollup[0]);
             cy.get("details.hsg-timeline--results > summary").should(($timeline) => {
