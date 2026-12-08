@@ -690,6 +690,74 @@ describe("hybrid search mode (semantic MVP)", () => {
             .and("match", /\/historicaldocuments\/frus/);
     });
 
+    // A hybrid card says which searches found it, in chips ("Words",
+    // "Meaning") with a five-dot strength each. On a meaning-only hit
+    // ft:score is the cosine similarity, which used to be shown as
+    // "Keyword Relevance" among real keyword scores.
+    const dots = ($chip) => $chip.find(".hsg-found-by__dots i.on").length;
+
+    it("a meaning-only hit has a Meaning chip with its strength, and no scores", () => {
+        cy.visit("search?q=qwxzvbt&within=documents&mode=hybrid");
+        cy.get(".usa-collection__item").should("have.length.at.least", 1).each(($item) => {
+            const $chip = $item.find(".hsg-found-by__chip--meaning");
+            expect($chip.contents().first().text()).to.eq("Meaning");
+            expect($chip.find(".hsg-found-by__dots i")).to.have.length(5);
+            expect(dots($chip)).to.be.within(1, 5);
+            expect($chip.find(".usa-sr-only").text()).to.eq(`: ${dots($chip)} of 5`);
+            expect($item.find(".hsg-found-by__chip--words")).to.have.length(0);
+        });
+        cy.contains("dt", /Relevance|Similarity/).should("not.exist");
+    });
+
+    it("hybrid results mark how each was found and say how they are ranked", () => {
+        cy.visit("search?q=Kissinger&within=documents&mode=hybrid");
+        cy.get(".hsg-found-by__chip--words").should("exist");
+        cy.get(".hsg-found-by__chip--meaning").should("exist");
+        cy.get(".hsg-results-summary").should("contain.text", "Ranked by combining keyword and meaning matches.");
+        // chips, not a bulleted list: no marker, side by side at desktop width
+        cy.get(".hsg-found-by__chip").first().should("have.css", "list-style-type", "none")
+            .and("have.css", "display").and("not.eq", "list-item");
+        cy.get(".hsg-found-by").each(($ul) => {
+            const tops = [...$ul[0].children].map((li) => Math.round(li.getBoundingClientRect().top));
+            expect(new Set(tops).size, "chips on one row").to.eq(1);
+            expect($ul.css("padding-left")).to.eq("0px");
+        });
+        cy.get(".hsg-found-by__chip").each(($chip) => {
+            expect(dots($chip)).to.be.within(1, 5);
+            expect($chip.css("border-top-style")).to.eq("solid");
+        });
+    });
+
+    it("gives the best keyword match in a hybrid search five Words dots", () => {
+        // the Words dots measure a hit against this search's best keyword
+        // score, so the strongest keyword hit has all five; at least one
+        // keyword hit lands on the first page of a fused list
+        cy.visit("search?q=nuclear+accident+in+ukraine&within=documents&mode=hybrid");
+        cy.get(".hsg-found-by__chip--words").then(($chips) => {
+            expect(Math.max(...[...$chips].map((c) => dots(Cypress.$(c))))).to.eq(5);
+        });
+    });
+
+    it("hybrid results sorted by date keep their chips and dots, without the ranking line", () => {
+        ["date-asc", "date-desc"].forEach((sort) => {
+            cy.visit(`search?q=Kissinger&within=documents&mode=hybrid&sort-by=${sort}`);
+            cy.get(".hsg-found-by__chip").should("have.length.at.least", 1);
+            cy.get(".hsg-found-by__chip .hsg-found-by__dots").should("have.length.at.least", 1);
+            cy.get(".hsg-results-summary").should("not.contain.text", "Ranked by combining");
+        });
+    });
+
+    it("keyword results have no chips and no scores", () => {
+        ["relevance", "date-desc"].forEach((sort) => {
+            cy.visit(`search?q=Kissinger&within=documents&sort-by=${sort}`);
+            cy.get(".usa-collection__item").should("have.length.at.least", 1);
+            cy.get(".hsg-found-by").should("not.exist");
+            cy.get(".hsg-results-summary").should("not.contain.text", "Ranked by combining");
+            cy.contains("dt", /Relevance|Similarity/).should("not.exist");
+            cy.contains("summary", "Why this result?").should("not.exist");
+        });
+    });
+
     it("tips page lists its contents in the right-hand sidebar, each entry a heading (OP#1631)", () => {
         cy.visit("search/tips");
         // every entry leads to a heading on the page
@@ -728,7 +796,7 @@ describe("hybrid search mode (semantic MVP)", () => {
         cy.get("main #hybrid").should("contain.text", "Keywords and meaning").and("contain.text", "meaning");
         cy.get("main #word-forms").should("contain.text", "Word forms");
         // each option has an example that turns it on, next to one without
-        cy.get("main a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
+        cy.get("main .hsg-search-example__case a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
         cy.get("main a[href*='q=nuclear+accident+in+ukraine']:not([href*='mode='])").should("have.length", 1);
         ["stem=yes", "case=yes", "punct=yes"].forEach((param) => {
             cy.get(`main a[href*='${param}']`).should("have.length", 1);
@@ -748,6 +816,23 @@ describe("hybrid search mode (semantic MVP)", () => {
         cy.get("main a[href*='stem=yes']").closest(".hsg-search-example__case").should("contain.text", "Word forms on");
         cy.get("main a[href*='case=yes']").closest(".hsg-search-example__case").should("contain.text", "Exact case on");
         cy.get("main a[href*='punct=yes']").closest(".hsg-search-example__case").should("contain.text", "Exact punctuation on");
+    });
+
+    it("tips page explains the found-by chips, their dots and the hybrid order", () => {
+        cy.visit("search/tips");
+        cy.get("aside nav.usa-in-page-nav__nav").within(() => {
+            cy.contains("a", "Reading Your Results").should("have.attr", "href", "#results");
+            cy.contains("a", "How a Result Was Found").should("have.attr", "href", "#found-by");
+            cy.contains("a", "Why This Result?").should("not.exist");
+        });
+        const text = (selector, until) => cy.get(selector).nextUntil(until).invoke("text").then((t) => t.replace(/\s+/g, " "));
+        text("main #found-by", "h3").should("contain", "Words means")
+            .and("contain", "Meaning means").and("contain", "both")
+            .and("contain", "from one dot to five").and("contain", "best keyword match in this search");
+        cy.get("main #found-by").nextUntil("h3").find("a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
+        cy.get("main #why-this-result").should("not.exist");
+        cy.get("main #hybrid-order").invoke("text").then((t) => t.replace(/\s+/g, " "))
+            .should("contain", "Ranked by combining keyword and meaning matches.");
     });
 
     it("tips page sets every example search off in one muted style", () => {

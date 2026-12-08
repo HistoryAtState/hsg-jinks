@@ -2160,6 +2160,69 @@ table.usa-table :is(td, th) {
     font-size: 0.6875rem;
 }
 
+/* How a hybrid result was found: a chip per search that found it, "Words"
+   or "Meaning", with a five-dot strength. Both chips are white with a
+   solid light border; only the dots carry color, blue for words and gold
+   for meaning: filled dots for the strength, rings for the rest. */
+.hsg-results .hsg-found-by,
+.hsg-found-by {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--uswds-space-1, 0.5rem);
+    margin: var(--uswds-space-1, 0.5rem) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hsg-found-by > .hsg-found-by__chip {
+    display: inline-flex;
+    align-items: center;
+    list-style: none;
+}
+
+.hsg-found-by > .hsg-found-by__chip::marker {
+    content: none;
+}
+
+.hsg-found-by__chip {
+    margin: 0;
+    padding: 1px var(--uswds-space-105, 0.75rem);
+    border: 1px solid var(--uswds-color-base-lighter, #c6cace);
+    border-radius: 999px;
+    background-color: var(--uswds-color-white, #ffffff);
+    font-family: var(--uswds-font-sans);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--uswds-color-text, #1b1b1b);
+}
+
+.hsg-found-by__chip--words {
+    --hsg-dot: var(--uswds-color-primary, #005ea2);
+}
+
+.hsg-found-by__chip--meaning {
+    --hsg-dot: #9c6d1c;
+}
+
+.hsg-found-by__dots {
+    display: inline-flex;
+    gap: 3px;
+    margin-left: 0.4em;
+}
+
+.hsg-found-by__dots i {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--hsg-dot);
+    border-radius: 50%;
+}
+
+.hsg-found-by__dots i.on {
+    background-color: var(--hsg-dot);
+}
+
 /* Numbered squares, the current page filled navy, Next / Previous as text,
    centred: search results and division listings alike. */
 .hsg-search-pagination {

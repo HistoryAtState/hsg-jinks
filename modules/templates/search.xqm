@@ -375,7 +375,7 @@ declare %private function srch:scored-vector-hits($nodes as element()*) as map(*
  : out, the vector leg ignored the range: a 1985-only search returned 50
  : nearest hits from any year. Collections without the frus-search-date
  : fields then contribute nothing, as on the keyword leg. :)
-declare %private function srch:query-vector-sections($queryConf as map(*), $q as xs:string, $docs as map(*)) as element()* {
+declare %private function srch:query-vector-sections($queryConf as map(*), $q as xs:string, $docs as map(*)) as map(*)* {
     if (normalize-space($q) eq "") then
         ()
     else
@@ -425,19 +425,23 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
                 try { srch:scored-vector-hits($visits//visit[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () },
                 try { srch:scored-vector-hits($milestones//tei:div[ft:query-vector(., $vec, $srch:VECTOR_K, $opts)]) } catch * { () }
             )
+            (: rows, not bare nodes: the result cards show each hit's
+               meaning similarity, which a later ft:score on the node
+               can't tell apart from a keyword score :)
             let $ranked :=
                 for $row in $scored
                 order by $row?score descending empty least, $row?id
-                return $row?node
+                return $row
             let $nearest := subsequence($ranked, 1, $srch:VECTOR_K)
             return
                 if (exists($queryConf?dates)) then
                     (: the dates narrow the FRUS hits alone, as on the keyword
                        leg: other sections' hits are kept :)
-                    for $hit in $nearest
+                    for $row in $nearest
+                    let $hit := $row?node
                     let $frus := $hit instance of element(tei:TEI) and starts-with(base-uri($hit), $srch:FRUS_COL)
                     where not($frus) or (some $date in $queryConf?dates satisfies starts-with(srch:timeline-day($hit), $date))
-                    return $hit
+                    return $row
                 else
                     $nearest
         } catch * {
@@ -450,16 +454,22 @@ declare %private function srch:query-vector-sections($queryConf as map(*), $q as
  : and nodes are looked up in maps built once per call; the earlier version
  : rescanned both sequences for every hit, which took 13.9 s for 6,221
  : keyword hits (51 ms this way, same order). :)
-declare %private function srch:fuse-rrf($lucene as element()*, $vector as element()*) as element()* {
+declare %private function srch:fuse-rrf($lucene as element()*, $vector as element()*) as map(*) {
     let $lRank := map:merge(for $hit at $i in $lucene return map:entry(generate-id($hit), $i), map { "duplicates": "use-first" })
     let $vRank := map:merge(for $hit at $i in $vector return map:entry(generate-id($hit), $i), map { "duplicates": "use-first" })
     let $nodes := map:merge(for $hit in ($lucene, $vector) return map:entry(generate-id($hit), $hit), map { "duplicates": "use-first" })
-    for $id in distinct-values(($lucene, $vector) ! generate-id(.))
-    let $score :=
-        (if (map:contains($lRank, $id)) then 1 div ($srch:RRF_K + $lRank($id)) else 0)
-        + (if (map:contains($vRank, $id)) then 1 div ($srch:RRF_K + $vRank($id)) else 0)
-    order by $score descending
-    return $nodes($id)
+    let $fused :=
+        for $id in distinct-values(($lucene, $vector) ! generate-id(.))
+        let $score :=
+            (if (map:contains($lRank, $id)) then 1 div ($srch:RRF_K + $lRank($id)) else 0)
+            + (if (map:contains($vRank, $id)) then 1 div ($srch:RRF_K + $vRank($id)) else 0)
+        order by $score descending
+        return $nodes($id)
+    (: a vector hit the keyword leg found too: its card shows both scores.
+       $nodes keeps the keyword leg's node for it, so ft:score reads the
+       keyword score there :)
+    let $both := map:merge(map:keys($vRank)[map:contains($lRank, .)] ! map:entry(., true()))
+    return map { "hits": $fused, "both": $both }
 };
 
 (: ============== cached hit computation ============== :)
@@ -561,20 +571,29 @@ declare %private function srch:results($context as map(*)) as map(*) {
                 }
             let $luceneHits := $keyword?hits
             (: no meaning search either for a query we ask the reader to fix :)
-            let $vectorHits :=
+            let $vectorRows :=
                 if ($p?mode eq "hybrid" and exists($p?q) and not($keyword?unreadable)) then
                     srch:query-vector-sections($queryConf, $p?q, $docs)
                 else
                     ()
+            let $vectorHits := $vectorRows ! .?node
             (: RRF ranks the keyword leg by position, so it goes in by
                ft:score. srch:query-sections returns hits collection by
                collection in document order: unsorted, the best keyword
                match for "famine relief" sat at position 199 of 465. :)
-            let $fused :=
+            let $keywordOrder := if (exists($vectorHits)) then srch:sort($luceneHits, "relevance") else ()
+            let $fusion :=
                 if (exists($vectorHits)) then
-                    srch:fuse-rrf(srch:sort($luceneHits, "relevance"), $vectorHits)
+                    srch:fuse-rrf($keywordOrder, $vectorHits)
                 else
-                    $luceneHits
+                    map { "hits": $luceneHits, "both": map {} }
+            (: each meaning hit's similarity, by node id, and which of them
+               the keyword leg found too: a hybrid card says which legs
+               found it, and how well (srch:found-by) :)
+            let $scores := map {
+                "meaning": map:merge($vectorRows ! map:entry(.?id, .?score)),
+                "both": $fusion?both
+            }
             let $volIds :=
                 try { map:keys(ft:facets($luceneHits, "frus-volume-id", ())) }
                 catch * { () }
@@ -585,8 +604,13 @@ declare %private function srch:results($context as map(*)) as map(*) {
                 else
                     ()
             return map {
-                "id": $queryId, "hits": $fused, "fused": exists($vectorHits), "orders": map {},
+                "id": $queryId, "hits": $fusion?hits, "fused": exists($vectorHits), "orders": map {},
                 "results-vol-ids": $volIds, "rollups": $rollups, "date-counts": $dateCounts,
+                "scores": $scores,
+                (: the strongest keyword score, which a hybrid card's Words
+                   dots are measured against: the head of the keyword order
+                   the fusion sorts anyway :)
+                "best-keyword-score": $keywordOrder[1] ! ft:score(.),
                 "unreadable": $keyword?unreadable,
                 "range-start": $range?start, "range-end": $range?end, "created": current-dateTime(),
                 (: the search's own time, reported again when it is reused :)
@@ -630,11 +654,13 @@ declare %private function srch:results($context as map(*)) as map(*) {
             "results-vol-ids": $entry?results-vol-ids,
             "took": $took,
             "rollups": $entry?rollups,
+            "scores": ($entry?scores, map { "meaning": map {}, "both": map {} })[1],
+            "best-keyword-score": $entry?("best-keyword-score"),
+            "unreadable": $entry?unreadable = true(),
             (: the timeline's counts, by date (srch:timeline-counts) :)
             "date-counts": $entry?("date-counts"),
             "range-start": $entry?("range-start"),
-            "range-end": $entry?("range-end"),
-            "unreadable": $entry?unreadable = true()
+            "range-end": $entry?("range-end")
         }
     ))
 };
@@ -699,7 +725,7 @@ declare %private function srch:rollups($p as map(*), $queryConf as map(*), $docs
                             return $row?node
                         return subsequence($ranked, 1, $srch:ROLLUP-SEMANTIC)
                     } catch * { () }
-            let $containers := if (exists($semantic)) then srch:fuse-rrf($keyword, $semantic) else $keyword
+            let $containers := if (exists($semantic)) then srch:fuse-rrf($keyword, $semantic)?hits else $keyword
             let $listed :=
                 for $tei at $rank in subsequence($containers, 1, $srch:ROLLUP-MAX)
                 let $href := (string(ft:field($tei, "hsg-url"))[. ne ""], "/historicaldocuments/" || normalize-space(($tei/tei:teiHeader//tei:bibl[@type = "frus-volume-id"])[1]) || "/" || $tei/tei:text/tei:body/tei:div/@xml:id)[1]
@@ -1204,7 +1230,6 @@ declare %private function srch:frus-card($hit as element(tei:TEI), $match as map
     let $placeName := ($doc//tei:placeName)[1]
     let $placeNameString := normalize-space(string-join($placeName//text()[not(./ancestor::tei:note)]))
     let $snippets := srch:field-snippets(srch:highlighted($hit, $match))
-    let $score := ft:score($hit)
     return map {
         "tags": if ($historical) then ($placeNameString, $dateString)[. ne ""] else (),
         "summary": srch:meta-list((
@@ -1214,8 +1239,7 @@ declare %private function srch:frus-card($hit as element(tei:TEI), $match as map
                 if ($date/@when) then srch:meta-row("Encoded Date", <code>when="{string($date/@when)}"</code>) else ()
             ) else (),
             srch:meta-row("Resource ID", $volId/string() || "/" || $docId/string()),
-            if (exists($snippets)) then srch:meta-row("Keyword Results", $snippets) else (),
-            if ($score) then srch:meta-row("Keyword Relevance", $score) else ()
+            if (exists($snippets)) then srch:meta-row("Keyword Results", $snippets) else ()
         ))
     }
 };
@@ -1273,6 +1297,82 @@ declare %private function srch:keyword-row($snippets as element(span)*) as eleme
     if (exists($snippets)) then srch:meta-row("Keyword Results", $snippets) else ()
 };
 
+(:~
+ : How strongly each leg of a hybrid search matched each hit on the current
+ : page, keyed by node id: a five-dot strength per leg that found the hit.
+ : Words dots measure the hit's keyword score against the best keyword
+ : score in the search, rounded up to fifths. A meaning-only hit has no
+ : keyword strength: ft:score on it is its cosine similarity, which must
+ : not count as a keyword score.
+ :)
+declare %private function srch:found-by-facts($window as element()*, $scores as map(*), $best-keyword-score as xs:double?) as map(*) {
+    map:merge(
+        for $hit in $window
+        let $id := generate-id($hit)
+        let $keyword-hit := not(map:contains($scores?meaning, $id)) or map:contains($scores?both, $id)
+        let $keyword-score := if ($keyword-hit) then ft:score($hit)[. gt 0] else ()
+        return map:entry($id, map {
+            "keyword-dots":
+                if (exists($keyword-score) and $best-keyword-score gt 0) then
+                    max((1, min((5, xs:integer(ceiling(5 * $keyword-score div $best-keyword-score))))))
+                else (),
+            "meaning-dots": srch:meaning-dots($scores?meaning($id))
+        })
+    )
+};
+
+(:~
+ : A meaning match's strength on a five-dot scale, from its cosine
+ : similarity. Similarities on this corpus run from about 0.6 to 0.9, so
+ : the steps are 0.05 apart from 0.70: 5 dots at 0.85 or more, 1 below
+ : 0.70. Unlike the Words dots, which compare a hit with the best keyword
+ : hit in the same search, these mean the same thing in every search.
+ :)
+declare %private function srch:meaning-dots($similarity as xs:double?) as xs:integer? {
+    if (empty($similarity)) then ()
+    else if ($similarity ge 0.85) then 5
+    else if ($similarity ge 0.80) then 4
+    else if ($similarity ge 0.75) then 3
+    else if ($similarity ge 0.70) then 2
+    else 1
+};
+
+(:~ A found-by chip: its label and a five-dot strength, which screen
+ : readers hear as "Words: 4 of 5". :)
+declare %private function srch:found-by-chip($kind as xs:string, $label as xs:string, $dots as xs:integer?) as element(li) {
+    <li class="hsg-found-by__chip hsg-found-by__chip--{$kind}">{
+        $label,
+        if (exists($dots)) then (
+            <span class="hsg-found-by__dots" aria-hidden="true">{
+                for $i in 1 to 5 return <i class="{if ($i le $dots) then 'on' else 'off'}"/>
+            }</span>,
+            <span class="usa-sr-only">: {$dots} of 5</span>
+        ) else ()
+    }</li>
+};
+
+(:~
+ : How a hybrid result was found: a "Words" chip when the keyword search
+ : found it, a "Meaning" chip when the meaning search did, each with a
+ : five-dot strength. The order of a hybrid list comes from fusing the two
+ : rankings, which no single score explains, so the cards show no bare
+ : scores. Keyword-only results have no chips: every one matches the words.
+ :)
+declare %private function srch:found-by($facts as map(*)?) as element(ul)? {
+    let $words := exists($facts?("keyword-dots"))
+    let $meaning := exists($facts?("meaning-dots"))
+    return
+        if ($words or $meaning) then
+            <ul class="hsg-found-by" aria-label="How this result was found">
+            {
+                if ($words) then srch:found-by-chip("words", "Words", $facts?("keyword-dots")) else (),
+                if ($meaning) then srch:found-by-chip("meaning", "Meaning", $facts?("meaning-dots")) else ()
+            }
+            </ul>
+        else
+            ()
+};
+
 (: ============== template-facing functions ============== :)
 
 declare function srch:results-summary($context as map(*)) as element(p) {
@@ -1295,6 +1395,7 @@ declare function srch:results-summary($context as map(*)) as element(p) {
                     ), " ")
                     || ", sorted by " || (switch ($r?("sort-by")) case "date-asc" return "dates (oldest first)" case "date-desc" return "dates (most recent first)" default return "relevance")
                 }.
+                { if ($r?mode eq "hybrid" and $r?("sort-by") eq "relevance" and map:size($r?scores?meaning) gt 0) then " Ranked by combining keyword and meaning matches." else () }
                 { if (exists($r?took)) then " Search completed in " || format-number($r?took, "0.000") || "s." else () }
                 { srch:dates-clear($context, $r) ! (" ", .) }
             </p>
@@ -1332,6 +1433,9 @@ declare %private function srch:dates-clear($context as map(*), $r as map(*)) as 
  : (resources/css/hsg-theme.css, "Search results page"). :)
 declare function srch:results-list($context as map(*)) as element(ul) {
     let $r := srch:results($context)
+    let $found-by :=
+        if (exists($r?q) and map:size($r?scores?meaning) gt 0) then srch:found-by-facts($r?hits, $r?scores, $r?("best-keyword-score"))
+        else map {}
     return
         <ul class="usa-collection hsg-results">
         {
@@ -1353,6 +1457,7 @@ declare function srch:results-list($context as map(*)) as element(ul) {
                         }
                         <h3 class="usa-collection__heading"><a href="{$context?context-path}{$rendered?href}">{$rendered?title}</a></h3>
                         { $rendered?summary }
+                        { srch:found-by($found-by(generate-id($hit))) }
                     </div>
                 </li>
         }
