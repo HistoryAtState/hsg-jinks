@@ -278,6 +278,13 @@
                     first.title = String(first.category).slice(0, 4);
                 }
                 first.seperator = true;
+            } else if (scope === "M" && !bins[0].title) {
+                // the first, partial year gets its label too,
+                // when there is room for it before the next year's
+                const next = bins.findIndex((bin) => bin.title);
+                if (next === -1 || next >= 3) {
+                    bins[0].title = String(bins[0].category).slice(0, 4);
+                }
             }
             return setData.call(this, dataObj);
         };
