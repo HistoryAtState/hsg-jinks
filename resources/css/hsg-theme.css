@@ -3242,15 +3242,12 @@ figure:has(> .tei-media > .hsg-video) {
 
 .hsg-disclosure__summary {
     cursor: pointer;
-    font-weight: 600;
-    /* the links' color: primary alone is under 4.5:1 on the page */
-    color: var(--uswds-color-primary-dark);
-}
-
-/* The rollups' summaries in the sans serif of the Search options label. */
-.hsg-rollup > .hsg-disclosure__summary {
+    /* the sans serif and bold of the Search options label above them; the
+       rollups' lists inside stay in the page's serif */
     font-family: var(--uswds-font-sans);
     font-weight: 700;
+    /* the links' color: primary alone is under 4.5:1 on the page */
+    color: var(--uswds-color-primary-dark);
 }
 
 .hsg-disclosure__summary::marker {
