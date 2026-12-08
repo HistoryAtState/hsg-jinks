@@ -835,6 +835,21 @@ describe("hybrid search mode (semantic MVP)", () => {
             .should("contain", "Ranked by combining keyword and meaning matches.");
     });
 
+    it("tips page explains the rollups and the timeline, above the found-by chips", () => {
+        cy.visit("search/tips");
+        cy.get("aside nav.usa-in-page-nav__nav").within(() => {
+            cy.contains("a", "Volumes, Chapters, and Sections That Match").should("have.attr", "href", "#rollups");
+            cy.contains("a", "Results on a Timeline").should("have.attr", "href", "#timeline");
+        });
+        cy.get("main #results").nextAll("h3").then(($h3) => [...$h3].map((h) => h.id)).should("deep.equal", ["rollups", "timeline", "found-by"]);
+        const text = (selector) => cy.get(selector).nextUntil("h2, h3").invoke("text").then((t) => t.replace(/\s+/g, " "));
+        text("main #rollups").should("contain", "Volumes with your words in the title").and("contain", "Chapters and sections that match");
+        text("main #timeline").should("contain", "Click a bar, or drag across several")
+            .and("contain", "See historical documents in these results on a timeline.");
+        cy.get("main #rollups").nextUntil("h3").find("a[href*='q=gorbachev'][href*='within=documents']").should("have.length", 1);
+        cy.get("main #timeline").nextUntil("h3").find("a[href*='q=detente'][href*='within=documents']").should("have.length", 1);
+    });
+
     it("tips page sets every example search off in one muted style", () => {
         cy.visit("search/tips");
         cy.get("main .usa-summary-box").should("not.exist");
