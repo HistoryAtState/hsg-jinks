@@ -1920,6 +1920,32 @@ table.usa-table :is(td, th) {
     border-bottom: 1px solid var(--uswds-color-base-lighter);
 }
 
+/* A triangle like the other disclosures', pointing down when open: the
+   summary is a flex row, which drops the browser's own marker. */
+.hsg-search-options__summary::-webkit-details-marker {
+    display: none;
+}
+
+.hsg-search-options__summary::before {
+    content: "";
+    align-self: center;
+    flex: none;
+    border-style: solid;
+    border-width: 6px 0 6px 9px;
+    border-color: transparent transparent transparent var(--uswds-color-primary-darker);
+    transition: transform 0.15s;
+}
+
+.hsg-search-options[open] > .hsg-search-options__summary::before {
+    transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hsg-search-options__summary::before {
+        transition: none;
+    }
+}
+
 .hsg-search-options__label {
     color: var(--uswds-color-primary-darker);
     font-weight: 700;
@@ -3210,6 +3236,8 @@ figure:has(> .tei-media > .hsg-video) {
     border-radius: 4px;
     padding: var(--uswds-space-1, 0.5rem) var(--uswds-space-2, 1rem);
     min-width: 0;
+    /* white like the search options panel and the result cards */
+    background-color: var(--uswds-color-white);
 }
 
 .hsg-disclosure__summary {
