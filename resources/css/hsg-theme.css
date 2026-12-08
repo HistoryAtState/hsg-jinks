@@ -84,8 +84,12 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     margin-left: -50cqw;
     z-index: -1;
     background-color: var(--hsg-photo-band-background);
-    background-image: var(--hsg-photo-band-tint), url("../images/capitol-dome-breadcrumb.jpg");
-    background-position: center;
+    /* The Harry S. Truman Building's front, its rows of windows across the
+       band: official State Department photo by Serkan Gurbuz, a United
+       States government work (flickr.com/photos/statephotos/54731264448).
+       Cropped a little above center, where the windows are. */
+    background-image: var(--hsg-photo-band-tint), url("../images/truman-building-breadcrumb.jpg");
+    background-position: 50% 45%;
     background-repeat: no-repeat;
     background-size: cover;
 }
