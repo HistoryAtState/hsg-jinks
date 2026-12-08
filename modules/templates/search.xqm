@@ -593,8 +593,6 @@ declare %private function srch:results($context as map(*)) as map(*) {
             return map {
                 "id": $queryId, "hits": $fused, "fused": exists($vectorHits), "orders": map {},
                 "results-vol-ids": $volIds, "rollups": $rollups, "date-counts": $dateCounts,
-                (: for the timelines (srch:timeline-data), which work from the cache :)
-                "params": $p,
                 "range-start": $range?start, "range-end": $range?end, "created": current-dateTime(),
                 (: the search's own time, reported again when it is reused :)
                 "took": seconds-from-duration(util:system-time() - $started)
@@ -637,6 +635,8 @@ declare %private function srch:results($context as map(*)) as map(*) {
             "results-vol-ids": $entry?results-vol-ids,
             "took": $took,
             "rollups": $entry?rollups,
+            (: the timeline's counts, by date (srch:timeline-counts) :)
+            "date-counts": $entry?("date-counts"),
             "range-start": $entry?("range-start"),
             "range-end": $entry?("range-end")
         }
@@ -785,15 +785,17 @@ declare function srch:title-rollups($context as map(*)) as element(div)? {
 
 (:~
  : The timeline above a Historical Documents search, drawn by TEI
- : Publisher's pb-timeline from srch:timeline-data: the results the page
- : lists, by date. In hybrid mode those are the keyword and meaning hits
+ : Publisher's pb-timeline: the results the page lists, by date. The
+ : counts are the search's own, counted while it ran, and come with the
+ : page as JSON (search-timeline.js hands them to pb-timeline): no second
+ : request, and nothing that depends on the search still being cached, or
+ : cached on the server that answers. In hybrid mode those are the keyword and meaning hits
  : together (srch:timeline-counts), each counted once. A
  : picked bar or range narrows the results to its dates, the dates
  : parameter (srch:with-dates, resources/scripts/search-timeline.js). Only FRUS divisions are dated, so
  : the timelines show exactly when the sidebar's Historical Documents
  : filters (Date and Volumes) do: when it is the only section searched
- : (srch:date-filter-active). Each one's url names the search's cache
- : entry, since pb-timeline appends its own query string to the url.
+ : (srch:date-filter-active).
  :)
 declare function srch:timeline($context as map(*)) as element()? {
     let $r := srch:results($context)
@@ -823,7 +825,7 @@ declare function srch:timeline($context as map(*)) as element()? {
                 else "Timeline of the documents found"
             (: no dated hit at all: say so rather than offer an empty timeline
                (search-timeline.js says the same if the counts come back empty) :)
-            let $counts := cache:get($srch:CACHE, $r?id)?("date-counts")?counts
+            let $counts := ($r?("date-counts")?counts, map {})[1]
             return
             if ($counts instance of map(*) and map:size($counts) eq 0) then
                 <p class="hsg-timeline-nudge hsg-timeline-empty">No timeline: none of these results has a date.</p>
@@ -835,7 +837,8 @@ declare function srch:timeline($context as map(*)) as element()? {
                 <details class="hsg-disclosure hsg-timeline hsg-timeline--results{ if (exists($r?dates)) then ' hsg-timeline--picked' else '' }" data-open-from="tablet">
                     <summary class="hsg-disclosure__summary">{$title}</summary>
                     <template class="hsg-timeline__template">
-                        <pb-timeline url="{$context?context-path}/api/search/timeline/{$r?id}/results" subscribe="hsg-timeline-results"
+                        <script type="application/json" class="hsg-timeline__data">{serialize($counts, map { "method": "json" })}</script>
+                        <pb-timeline subscribe="hsg-timeline-results"
                             resettable="resettable" scopes='["D", "M", "Y", "5Y", "10Y"]' max-interval="60">
                             <span slot="label">Showing:&#160;</span>
                         </pb-timeline>
@@ -843,28 +846,6 @@ declare function srch:timeline($context as map(*)) as element()? {
                     <p class="hsg-timeline__hint">Click a bar, or drag across several, to narrow the results to those dates.</p>
                 </details>
             </section>
-};
-
-(:~
- : The data of one timeline, as pb-timeline reads it: for each bar, keyed
- : by its first day (srch:timeline-counts), the count of FRUS divisions,
- : with no list of them, so no hit is read for its title or link.
- : Undated divisions are left out. It counts the search's result set, as
- : counted when the search ran (srch:timeline-counts): in hybrid mode, the
- : keyword hits from the date facet and the meaning hits the keyword leg
- : did not find, by their own dates. $kind is "results", the one kind.
- : Empty when the search is no longer cached.
- :)
-declare function srch:timeline-data($id as xs:string, $kind as xs:string, $contextPath as xs:string) as map(*) {
-    let $entry := cache:get($srch:CACHE, $id)
-    let $bins :=
-        if (empty($entry?params)) then
-            map { "counts": map {} }
-        else if (exists($entry?("date-counts"))) then
-            $entry?("date-counts")
-        else
-            srch:timeline-counts($entry?hits[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)], ())
-    return $bins?counts
 };
 
 (:~

@@ -1,13 +1,44 @@
 // The timelines above a Historical Documents search (srch:timeline): TEI
-// Publisher's pb-timeline in a disclosure, loaded through its subscribe
-// channel once open (see resources/scripts/search-timeline.js); picking a
-// bar narrows the results to its dates.
+// Publisher's pb-timeline in a disclosure, drawn once open from the counts
+// that come with the page (see resources/scripts/search-timeline.js);
+// picking a bar narrows the results to its dates.
 //
 // baseUrl is http://localhost:8080/exist/apps/hsg-jinks (cypress.config.cjs).
 // Override for a remapped host port, e.g.
 // `cypress run --config baseUrl=http://localhost:8097/exist/apps/hsg-jinks`.
 
+// The page with its timeline counts replaced: they come with the search
+// page, as JSON next to the timeline (srch:timeline), so a test stubs the
+// page rather than a request of their own.
+const withCounts = (counts) =>
+    cy.intercept({ method: "GET", pathname: /\/search$/ }, (req) => {
+        req.continue((res) => {
+            res.body = res.body.replace(
+                /(<script type="application\/json" class="hsg-timeline__data">)[\s\S]*?(<\/script>)/,
+                `$1${JSON.stringify(counts)}$2`
+            );
+        });
+    });
+
+// The timeline's counts as the page carries them, whether or not the
+// disclosure has been opened yet (until then they sit in its template).
+const pageCounts = () =>
+    cy.get(".hsg-timeline template, .hsg-timeline script.hsg-timeline__data").first().then(($el) => {
+        const script = $el.is("template") ? $el[0].content.querySelector("script.hsg-timeline__data") : $el[0];
+        return JSON.parse(script.textContent);
+    });
+
 describe("search timelines", () => {
+    it("makes no request of its own for the counts", () => {
+        cy.intercept("**/api/search/timeline/**").as("timelineApi");
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container[data-value]").should("have.length.at.least", 2);
+        cy.get("script.hsg-timeline__data").invoke("text").then((json) => {
+            expect(Object.keys(JSON.parse(json)).length).to.be.at.least(2);
+        });
+        cy.get("@timelineApi.all").should("have.length", 0);
+    });
+
     it("draws the results by date above a Historical Documents search", () => {
         cy.visit("search?q=cuba&within=documents");
         cy.get(".hsg-timeline pb-timeline").should("have.length", 1);
@@ -20,11 +51,7 @@ describe("search timelines", () => {
     it("draws one timeline in hybrid mode, of the keyword and meaning hits the page lists", () => {
         const total = (url) =>
             cy.visit(url).then(() =>
-                cy.get(".hsg-timeline template, .hsg-timeline pb-timeline").first().then(($el) => {
-                    const timeline = $el.is("template") ? $el[0].content.querySelector("pb-timeline") : $el[0];
-                    return cy.location("origin").then((origin) => cy.request(origin + timeline.getAttribute("url")))
-                        .its("body").then((bins) => Object.values(bins).reduce((a, b) => a + b, 0));
-                }));
+                pageCounts().then((bins) => Object.values(bins).reduce((a, b) => a + b, 0)));
         total("search?q=cuba&within=documents").then((keyword) => {
             total("search?q=cuba&within=documents&mode=hybrid").then((hybrid) => {
                 cy.get("details.hsg-timeline").should("have.length", 1);
@@ -90,9 +117,8 @@ describe("search timelines", () => {
             cy.visit(url).then(() => cy.get(".hsg-results-summary .search-count").invoke("text").then((text) => Number(text.replace(/,/g, ""))));
         // a year the timeline has a bar for, on whatever data is installed
         cy.visit("search?q=cuba&within=documents");
-        cy.get(".hsg-timeline template, .hsg-timeline pb-timeline").first().then(($el) => {
-            const timeline = $el.is("template") ? $el[0].content.querySelector("pb-timeline") : $el[0];
-            cy.location("origin").then((origin) => cy.request(origin + timeline.getAttribute("url"))).its("body").then((bins) => {
+        pageCounts().then((bins) => {
+            cy.wrap(null).then(() => {
                 const year = Object.keys(bins).sort()[0].substring(0, 4);
                 count(`search?q=cuba&within=documents&dates=${year}`).then((documents) => {
                     count("search?q=cuba&within=department").then((department) => {
@@ -153,8 +179,8 @@ describe("search timelines", () => {
 
     it("gives each bar a count of documents only, with no list of them", () => {
         cy.visit("search?q=cuba&within=documents");
-        cy.get(".hsg-timeline pb-timeline").first().invoke("attr", "url").then((url) => {
-            cy.location("origin").then((origin) => cy.request(origin + url)).its("body").then((bins) => {
+        pageCounts().then((bins) => {
+            cy.wrap(null).then(() => {
                 const values = Object.values(bins);
                 expect(values.length).to.be.greaterThan(1);
                 values.forEach((count) => expect(count).to.be.a("number"));
@@ -230,7 +256,7 @@ describe("search timelines", () => {
         for (let year = 1958; year <= 1988; year++) {
             counts[`${year}-01-01`] = (year % 7) + 1;
         }
-        cy.intercept("GET", "**/api/search/timeline/*/results*", counts);
+        withCounts(counts);
         cy.viewport(390, 844);
         cy.visit("search?q=cuba&within=documents");
         cy.get("details.hsg-timeline--results > summary").click();
@@ -243,7 +269,7 @@ describe("search timelines", () => {
     // dated hits all fall on one day drew nothing.
     [[1280, 900], [390, 844]].forEach(([width, height]) => {
         it(`draws one labeled bar, padded with empty days, for a single date at ${width}px`, () => {
-            cy.intercept("GET", "**/api/search/timeline/*/results*", { "1986-04-29": 2 });
+            withCounts({ "1986-04-29": 2 });
             cy.viewport(width, height);
             cy.visit("search?q=cuba&within=documents&sort-by=date-asc");
             if (width < 640) {
@@ -260,7 +286,7 @@ describe("search timelines", () => {
     });
 
     it("picks the single date, and not the empty days beside it", () => {
-        cy.intercept("GET", "**/api/search/timeline/*/results*", { "1986-04-29": 2 });
+        withCounts({ "1986-04-29": 2 });
         cy.visit("search?q=cuba&within=documents");
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length", 7);
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").first().trigger("mousedown", "center");
@@ -273,7 +299,7 @@ describe("search timelines", () => {
     });
 
     it("says so when none of the results has a date", () => {
-        cy.intercept("GET", "**/api/search/timeline/*/results*", {});
+        withCounts({});
         cy.visit("search?q=cuba&within=documents");
         cy.get(".hsg-timeline-empty").should("be.visible").and("have.text", "No timeline: none of these results has a date.");
         cy.get(".hsg-timeline pb-timeline").should("not.be.visible");
@@ -338,8 +364,8 @@ describe("search timelines", () => {
     it("counts every hit the search found, by its earliest date, under a start and end date filter", () => {
         cy.visit("search?q=cuba&within=documents&start-date=1958&end-date=1961");
         hitCount().then((total) => {
-            cy.get(".hsg-timeline pb-timeline").first().invoke("attr", "url").then((url) => {
-                cy.location("origin").then((origin) => cy.request(origin + url)).its("body").then((bins) => {
+            pageCounts().then((bins) => {
+                cy.wrap(null).then(() => {
                     const sum = Object.values(bins).reduce((n, count) => n + count, 0);
                     expect(sum).to.equal(total);
                 });

@@ -1,25 +1,38 @@
 // The search page's timelines (srch:timeline).
 //
-// Loading: on pb-components 3.0.0-next-4, pb-timeline's `auto` attribute
-// does nothing (pb-fetch, which replaced iron-ajax, doesn't implement it), so
-// a timeline only loads its url when it receives pb-results-received on the
-// channel it subscribes to. Each timeline subscribes to its own channel and
-// this script sends it that event once the element is ready.
+// Loading: the counts come with the page, as JSON next to the timeline
+// (srch:timeline), counted while the search ran: no second request, and
+// nothing that depends on the search still being cached on the server that
+// answers. pb-timeline only takes data from its own loader, a pb-fetch, so
+// the counts are put where that loader leaves a response, and pb-timeline's
+// response handler draws them (pb-components 3.0.0-next-4.24, like the
+// other overrides here).
 //
 // Selecting: a date or range picked on a timeline searches again within the
 // picked bins (the dates parameter), and resetting the timeline removes them.
 // Everything else about the search is kept.
 (function () {
-    async function load(timeline) {
-        const channel = timeline.getAttribute("subscribe");
-        if (!channel) {
-            return;
-        }
+    async function load(timeline, counts) {
         await customElements.whenDefined("pb-timeline");
         await timeline.updateComplete;
         withUnit(timeline);
         touch(timeline);
-        document.dispatchEvent(new CustomEvent("pb-results-received", { detail: { key: channel } }));
+        const loader = timeline.shadowRoot && timeline.shadowRoot.getElementById("loadData");
+        if (!loader) {
+            return;
+        }
+        loader.lastResponse = counts;
+        await timeline._handleResponse();
+    }
+
+    // The counts for a timeline, by date: {} when they're missing or unreadable.
+    function countsFor(details) {
+        const script = details.querySelector("script.hsg-timeline__data");
+        try {
+            return script ? JSON.parse(script.textContent) : {};
+        } catch (e) {
+            return {};
+        }
     }
 
     // The counts in pb-timeline's tooltips, for a bar or a selection, with
@@ -290,7 +303,7 @@
                             timeline.setAttribute("max-interval", "24");
                         }
                         labelSpan(timeline);
-                        load(timeline);
+                        load(timeline, countsFor(details));
                     }
                 }
             };

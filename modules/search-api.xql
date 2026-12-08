@@ -74,11 +74,3 @@ declare function searchapi:tips($request as map(*)) {
 declare function searchapi:not-found($request as map(*)) {
     hsg-errors:handle(map { "code": $errors:NOT_FOUND, "description": "no route below /search/" || $request?parameters?other })
 };
-
-(:~
- : GET /api/search/timeline/{id}/{kind}: a cached search's FRUS results by
- : date, for the search page's pb-timeline (srch:timeline).
- :)
-declare function searchapi:timeline($request as map(*)) {
-    srch:timeline-data($request?parameters?id, $request?parameters?kind, $config:context-path)
-};
