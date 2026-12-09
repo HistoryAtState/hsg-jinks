@@ -994,7 +994,11 @@ declare %private function srch:frus-title($doc as element(tei:div)) as xs:string
        a line of its own) separates words: "April 1986–August 1986",
        <lb/>, "Arms Control ..." :)
     let $headingString := normalize-space(string-join(
-        for $node in $heading//(text() | tei:lb)[not(ancestor::tei:note)]
+        (: one axis step, not $heading//(text() | tei:lb): eXist returns a
+           parenthesized step unsorted, each element's own text before its
+           children's, which turned "Mr. Seward to Mr. Haldeman." into
+           ".Mr. Seward to Mr. Haldeman" :)
+        for $node in $heading/descendant::node()[self::text() or self::tei:lb][not(ancestor::tei:note)]
         return if ($node instance of element(tei:lb)) then " " else string($node)
     ))
     return
