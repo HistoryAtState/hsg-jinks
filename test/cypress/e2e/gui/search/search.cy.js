@@ -682,6 +682,14 @@ describe("hybrid search mode (semantic MVP)", () => {
             .each(($a) => expect($a.text().replace(/\s+/g, " ")).to.contain("April 1986–August 1986 Arms Control"));
     });
 
+    it("keeps a heading's words in their order around its italic parts", () => {
+        // "<hi>Mr. Seward to Mr. Haldeman</hi>." read ".Mr. Seward to Mr.
+        // Haldeman": the heading's own text came before its children's
+        cy.visit("search?q=haldeman&within=documents");
+        cy.get("main a[href$='/frus1861/d281']").first().invoke("text")
+            .should((text) => expect(text.replace(/\s+/g, " ").trim()).to.eq("Mr. Seward to Mr. Haldeman."));
+    });
+
     it("hybrid finds FRUS documents through the vector index alone", () => {
         const q = "qwxzvbt";
         cy.visit(`search?q=${q}&within=documents`);
