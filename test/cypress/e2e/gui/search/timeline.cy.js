@@ -120,9 +120,9 @@ describe("search timelines", () => {
         pageCounts().then((bins) => {
             cy.wrap(null).then(() => {
                 const year = Object.keys(bins).sort()[0].substring(0, 4);
-                count(`search?q=cuba&within=documents&dates=${year}`).then((documents) => {
+                count(`search?q=cuba&within=documents&timeline=${year}`).then((documents) => {
                     count("search?q=cuba&within=department").then((department) => {
-                        count(`search?q=cuba&within=documents&within=department&dates=${year}`).then((both) => {
+                        count(`search?q=cuba&within=documents&within=department&timeline=${year}`).then((both) => {
                             expect(documents).to.be.greaterThan(0);
                             expect(department).to.be.greaterThan(0);
                             expect(both).to.equal(documents + department);
@@ -168,19 +168,15 @@ describe("search timelines", () => {
         cy.get("details.hsg-timeline--results > summary").should("have.text", "Timeline of the documents found");
     });
 
-    it("shows the span label and its clear button only once dates are picked", () => {
-        cy.visit("search?q=cuba&within=documents");
-        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length.at.least", 2);
-        cy.get(".hsg-timeline pb-timeline").shadow().find("[part=label]").should("not.be.visible");
-        // pick the year with the most results, on whatever data is installed
-        pageCounts().then((bins) => {
-            const years = {};
-            Object.entries(bins).forEach(([date, n]) => { years[date.substring(0, 4)] = (years[date.substring(0, 4)] || 0) + n; });
-            const year = Object.keys(years).sort((a, b) => years[b] - years[a])[0];
-            cy.visit(`search?q=cuba&within=documents&dates=${year}`);
+    // pb-timeline's own label names the span of the bars drawn, not the
+    // pick; the applied filters name the pick and clear it
+    it("hides pb-timeline's span label and clear button, before and after a pick", () => {
+        ["search?q=cuba&within=documents", "search?q=cuba&within=documents&timeline=1960"].forEach((url) => {
+            cy.visit(url);
+            cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length.at.least", 2);
+            cy.get(".hsg-timeline pb-timeline").shadow().find("[part=label]").should("not.be.visible");
+            cy.get(".hsg-timeline pb-timeline").shadow().find("#clear").should("not.exist");
         });
-        cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length.at.least", 2);
-        cy.get(".hsg-timeline pb-timeline").shadow().find("[part=label]").should("be.visible").find("#clear").should("be.visible");
     });
 
     it("gives each bar a count of documents only, with no list of them", () => {
@@ -299,10 +295,10 @@ describe("search timelines", () => {
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").first().trigger("mousedown", "center");
         cy.document().trigger("mouseup");
         cy.wait(500);
-        cy.location("search").should("not.include", "start-date=");
+        cy.location("search").should("not.include", "timeline=");
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container[data-value='2']").trigger("mousedown", "center");
         cy.document().trigger("mouseup");
-        cy.location("search").should("include", "start-date=1986-04-29").and("include", "end-date=1986-04-29").and("not.include", "dates=");
+        cy.location("search").should("include", "timeline=1986-04-29");
     });
 
     it("says so when none of the results has a date", () => {
@@ -324,7 +320,7 @@ describe("search timelines", () => {
         cy.get("details.hsg-timeline--results").should("have.attr", "open");
     });
 
-    it("searches within a bar's dates when it is picked, as the date filter's start and end dates", () => {
+    it("searches within a bar's dates when it is picked, finding the hits it counted", () => {
         cy.visit("search?q=cuba&within=documents");
         cy.get(".hsg-timeline pb-timeline")
             .shadow()
@@ -335,22 +331,18 @@ describe("search timelines", () => {
                 const counted = Number(bin[0].dataset.value);
                 cy.wrap(bin).trigger("mousedown", "center");
                 cy.document().trigger("mouseup");
-                cy.location("search").should("match", /start-date=\d{4}/).and("match", /end-date=\d{4}/).and("not.include", "dates=");
+                cy.location("search").should("match", /timeline=\d{4}/);
                 cy.location("search").should("include", "q=cuba");
                 cy.get(".hsg-results-summary").invoke("text").then((text) => {
                     const found = text.match(/of ([\d,]+) results?/) || text.match(/(\d+) results?/);
-                    // the filter keeps documents wholly inside the dates; the bar
-                    // counted each at its earliest date, so a pick can find fewer,
-                    // even none: on the full corpus, every "cuba" document the
-                    // first bar counts runs past its years
-                    expect(found ? Number(found[1].replace(/,/g, "")) : 0).to.be.within(0, counted);
+                    expect(Number(found[1].replace(/,/g, ""))).to.equal(counted);
                 });
             });
     });
 
     // The timeline counts the search's own results by each hit's earliest
-    // date; a picked bar becomes the date filter's start and end dates,
-    // which keep the documents wholly inside them: at most the bar's count.
+    // date; a picked bar narrows them with the date facet (dates), so it
+    // finds exactly the hits it counted, under any other filter too.
     const hitCount = () =>
         cy.get(".hsg-results-summary").invoke("text").then((text) => {
             const found = text.match(/of ([\d,]+) results?/);
@@ -368,7 +360,7 @@ describe("search timelines", () => {
                 const counted = Number(bin[0].dataset.value);
                 cy.wrap(bin).trigger("mousedown", "center");
                 cy.document().trigger("mouseup");
-                cy.location("search").should("include", "start-date=").and("not.include", "dates=");
+                cy.location("search").should("include", "timeline=");
                 return cy.wrap(counted);
             });
 
@@ -384,22 +376,19 @@ describe("search timelines", () => {
         });
     });
 
-    it("narrows a start and end date filter to a picked bar", () => {
+    it("finds a picked bar's count under a start and end date filter, and keeps that filter", () => {
         cy.visit("search?q=cuba&within=documents&start-date=1958&end-date=1961");
         pickFirstBar().then((counted) => {
             cy.location("search").should("include", "start-date=1958");
-            hitCount().should("be.within", 0, counted);
+            hitCount().should("equal", counted);
         });
     });
 
-    // In hybrid mode the date filter also narrows the meaning search, which
-    // then finds its nearest hits within the dates: more than the bar, which
-    // counted the nearest of the undated search, can hold.
-    it("narrows to a picked bar in hybrid mode", () => {
+    it("finds a picked bar's count in hybrid mode", () => {
         cy.visit("search?q=cuba&within=documents&mode=hybrid");
-        pickFirstBar().then(() => {
+        pickFirstBar().then((counted) => {
             cy.location("search").should("include", "mode=hybrid");
-            hitCount().should("be.at.least", 1);
+            hitCount().should("equal", counted);
         });
     });
 
@@ -419,8 +408,8 @@ describe("search timelines", () => {
                 const touch = new Touch({ identifier: 1, target: $bin[0], ...point });
                 $bin[0].dispatchEvent(new TouchEvent("touchstart", { bubbles: true, composed: true, cancelable: true, touches: [touch], targetTouches: [touch], changedTouches: [touch] }));
                 $bin[0].dispatchEvent(new TouchEvent("touchend", { bubbles: true, composed: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [touch] }));
-                cy.location("search").should("include", "start-date=").and("not.include", "dates=");
-                hitCount().should("be.within", 0, counted);
+                cy.location("search").should("include", "timeline=");
+                hitCount().should("equal", counted);
             });
     });
 
@@ -447,47 +436,38 @@ describe("search timelines", () => {
                 send("touchstart", first, true);
                 send("touchmove", last, true);
                 send("touchend", last, false);
-                cy.location("search").should("not.include", "dates=").then((search) => {
-                    const p = new URLSearchParams(search);
-                    expect(p.get("start-date")).to.match(/^\d{4}/);
-                    expect(p.get("end-date") > p.get("start-date"), `${p.get("start-date")} to ${p.get("end-date")}`).to.equal(true);
-                });
+                cy.location("search").should("match", /timeline=[^&]*%3B|timeline=[^&]*;/);
             });
     });
 
-    it("shows the picked dates and clears them", () => {
+    it("shows the picked dates among the filters, with an X that clears them", () => {
         cy.visit("search?q=cuba&within=documents");
         hitCount().then((total) => {
-            cy.visit("search?q=cuba&within=documents&dates=1960");
+            cy.visit("search?q=cuba&within=documents&timeline=1960");
             cy.get(".hsg-results-summary").should("contain.text", "dated (by earliest date) in 1960");
-            cy.get(".hsg-results-summary").invoke("text").then((text) =>
-                expect(text.replace(/\s+/g, " ")).to.match(/\.\s+Clear the timeline selection/));
-            cy.get(".hsg-dates-clear").click();
-            cy.location("search").should("not.include", "dates=");
+            cy.get(".hsg-applied-filter").contains("Timeline: 1960").click();
+            cy.location("search").should("not.include", "timeline=");
             hitCount().should("equal", total);
         });
     });
 
-    it("leaves a space before the clear link in hybrid mode and under a start and end date", () => {
-        ["search?q=cuba&within=documents&mode=hybrid&dates=1960", "search?q=cuba&within=documents&start-date=1958&end-date=1961&dates=1960"].forEach((url) => {
-            cy.visit(url);
-            cy.get(".hsg-results-summary").invoke("text").then((text) =>
-                expect(text.replace(/\s+/g, " ")).to.match(/\. Clear the timeline selection/));
-        });
+    it("names a picked range by its first and last dates", () => {
+        cy.visit("search?q=cuba&within=documents&timeline=1959;1960");
+        cy.get(".hsg-applied-filter").contains("Timeline: 1959 – 1960");
     });
 
     it("keeps the picked dates through Apply filters and pagination", () => {
-        cy.visit("search?q=cuba&within=documents&dates=1960");
-        cy.get(".usa-pagination a[href*='start=11']").first().should("have.attr", "href").and("include", "dates=1960");
+        cy.visit("search?q=cuba&within=documents&timeline=1960");
+        cy.get(".usa-pagination a[href*='start=11']").first().should("have.attr", "href").and("include", "timeline=1960");
         cy.get(".hsg-search-filters__actions button[type=submit]").click();
-        cy.location("search").should("include", "dates=1960");
+        cy.location("search").should("include", "timeline=1960");
     });
 
     it("drops the picked dates when the form's start date changes", () => {
-        cy.visit("search?q=cuba&within=documents&dates=1960");
+        cy.visit("search?q=cuba&within=documents&timeline=1960");
         cy.get("#start-date-year").clear().type("1959");
         cy.get(".hsg-search-filters__actions button[type=submit]").click();
-        cy.location("search").should("include", "start-date=1959").and("not.include", "dates=");
+        cy.location("search").should("include", "start-date=1959").and("not.include", "timeline=");
     });
 });
 

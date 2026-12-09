@@ -482,9 +482,9 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
     let $endDate := page:parameter($context, "end-date", ())
     let $startTime := page:parameter($context, "start-time", ())
     let $endTime := page:parameter($context, "end-time", ())
-    (: the dates picked on the timeline, ";"-separated years, months or days
-       (1962;1963-10;1962-10-22), as the jinks timeline profile sends them :)
-    let $dates := tokenize(page:parameter($context, "dates", ""), ";")[matches(., "^\d{4}(-\d{2}(-\d{2})?)?$")]
+    (: the dates picked on the timeline (the timeline parameter),
+       ";"-separated years, months or days (1962;1963-10;1962-10-22) :)
+    let $dates := tokenize(page:parameter($context, "timeline", ""), ";")[matches(., "^\d{4}(-\d{2}(-\d{2})?)?$")]
     let $sortByParam := page:parameter($context, "sort-by", ())
     let $orderBy := page:parameter($context, "order-by", ())
     let $start := xs:integer((page:parameter($context, "start", "1"), "1")[1])
@@ -861,8 +861,7 @@ declare function srch:timeline($context as map(*)) as element()? {
                     <template class="hsg-timeline__template">
                         <script type="application/json" class="hsg-timeline__data">{serialize($counts, map { "method": "json" })}</script>
                         <pb-timeline subscribe="hsg-timeline-results"
-                            resettable="resettable" scopes='["D", "M", "Y", "5Y", "10Y"]' max-interval="60">
-                            <span slot="label">Showing:&#160;</span>
+                            scopes='["D", "M", "Y", "5Y", "10Y"]' max-interval="60">
                         </pb-timeline>
                     </template>
                     <p class="hsg-timeline__hint">Click a bar, or drag across several, to narrow the results to those dates.</p>
@@ -1404,19 +1403,16 @@ declare function srch:results-summary($context as map(*)) as element(p) {
                 }.
                 { if ($r?mode eq "hybrid" and $r?("sort-by") eq "relevance" and map:size($r?scores?meaning) gt 0) then " Ranked by combining keyword and meaning matches." else () }
                 { if (exists($r?took)) then " Search completed in " || format-number($r?took, "0.000") || "s." else () }
-                { srch:dates-clear($context, $r) ! (" ", .) }
             </p>
         else
-            <p class="usa-prose hsg-results-summary">No results were found {$criteria}.{ srch:dates-clear($context, $r) ! (" ", .) }</p>
+            <p class="usa-prose hsg-results-summary">No results were found {$criteria}.</p>
 };
 
 (:~
  : The filters a search has applied, each a link to the same search
  : without it, marked with an X: each match option, each section, the
- : date range and each volume. With two or more, a last link clears them
- : all and keeps the keywords. Nothing when no filter is applied. The
- : timeline's old dates parameter keeps its own link in the summary
- : (srch:dates-clear).
+ : date range, the dates picked on the timeline and each volume. With two or more, a last link clears them
+ : all and keeps the keywords. Nothing when no filter is applied.
  :)
 declare function srch:applied-filters($context as map(*)) as element(div)? {
     let $r := srch:results($context)
@@ -1427,7 +1423,7 @@ declare function srch:applied-filters($context as map(*)) as element(div)? {
     let $sections := map:merge(srch:sections() ! map:entry(.?id, .?label))
     let $day := function($dateTime as xs:dateTime) as xs:string { format-dateTime($dateTime, "[MNn,*-3] [D], [Y]") }
     (: in the order the page sets them: the search options, the
-       sections, the dates, the volumes :)
+       sections, the dates, the timeline's pick, the volumes :)
     let $filters := (
         for $option in ("stem", "case", "punct")[$r?match?(.)]
         return map {
@@ -1448,6 +1444,13 @@ declare function srch:applied-filters($context as map(*)) as element(div)? {
             map {
                 "label": $day($r?("range-start")) || " &#8211; " || $day($r?("range-end")),
                 "href": $href(map:remove($r, ("start-date", "end-date", "start-time", "end-time")))
+            }
+        else (),
+        (: the dates picked on the timeline, a drill-down on its facet :)
+        if (exists($r?dates)) then
+            map {
+                "label": "Timeline: " || replace(replace(srch:dates-label($r?dates), "^in ", ""), "^from (.+) to (.+)$", "$1 &#8211; $2"),
+                "href": $href(map:remove($r, "dates"))
             }
         else (),
         for $volume in $r?("volume-id")
@@ -1500,14 +1503,6 @@ declare %private function srch:dates-label($dates as xs:string*) as xs:string {
         else "from " || $label($sorted[1]) || " to " || $label($sorted[last()])
 };
 
-(:~ A link to the same search without the dates picked on the timeline. :)
-declare %private function srch:dates-clear($context as map(*), $r as map(*)) as element(a)? {
-    if (exists($r?dates)) then
-        <a class="hsg-dates-clear" href="{$context?context-path}/search?{srch:pagination-query-string(map:remove($r, "dates"), 1)}">Clear the timeline selection</a>
-    else
-        ()
-};
-
 (:~ One card per hit: chips, title link, metadata list. The
  : list keeps USWDS's usa-collection semantics; the card look is the theme's
  : (resources/css/hsg-theme.css, "Search results page"). :)
@@ -1555,7 +1550,7 @@ declare %private function srch:pagination-query-string($r as map(*), $start as x
         $r?("end-date")[. ne ""] ! ("end-date=" || .),
         $r?("start-time")[. ne ""] ! ("start-time=" || .),
         $r?("end-time")[. ne ""] ! ("end-time=" || .),
-        if (exists($r?dates)) then "dates=" || encode-for-uri(string-join($r?dates, ";")) else (),
+        if (exists($r?dates)) then "timeline=" || encode-for-uri(string-join($r?dates, ";")) else (),
         "sort-by=" || $r?("sort-by"),
         if ($r?mode eq "hybrid") then "mode=hybrid" else (),
         ("stem", "case", "punct")[$r?match?(.)] ! (. || "=yes")
@@ -1967,7 +1962,7 @@ declare function srch:filters($context as map(*), $volumes as xs:boolean) as ele
                form's own dates change, which replace them :)
             let $dates := srch:read-params($context)?dates
             return
-                if (exists($dates)) then <input type="hidden" name="dates" form="{$srch:FORM_ID}" value="{string-join($dates, ';')}" data-hsg-dates=""/>
+                if (exists($dates)) then <input type="hidden" name="timeline" form="{$srch:FORM_ID}" value="{string-join($dates, ';')}" data-hsg-dates=""/>
                 else ()
         }
         <div class="hsg-search-filters__actions">
