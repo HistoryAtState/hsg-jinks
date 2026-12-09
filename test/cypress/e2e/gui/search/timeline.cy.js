@@ -491,30 +491,3 @@ describe("search timelines", () => {
     });
 });
 
-describe("timeline under the sticky header", () => {
-    it("draws its band labels below the page header when the page scrolls under it", () => {
-        cy.viewport(1280, 900);
-        cy.visit("search?q=cuba&within=documents");
-        cy.get("pb-timeline").should(($tl) => {
-            expect($tl[0].shadowRoot.querySelector(".bins-title"), "a band label").to.exist;
-        });
-        cy.document().then((doc) => {
-            const win = doc.defaultView;
-            const label = doc.querySelector("pb-timeline").shadowRoot.querySelector(".bins-title");
-            const header = doc.querySelector("header.page-header");
-            // scroll the label up under the sticky header
-            const headerBox = header.getBoundingClientRect();
-            const labelBox = label.getBoundingClientRect();
-            win.scrollBy(0, labelBox.top - (headerBox.top + headerBox.height / 2) - labelBox.height / 2);
-        });
-        cy.document().should((doc) => {
-            const label = doc.querySelector("pb-timeline").shadowRoot.querySelector(".bins-title").getBoundingClientRect();
-            const header = doc.querySelector("header.page-header").getBoundingClientRect();
-            const y = label.top + label.height / 2;
-            expect(y, "label under the header").to.be.within(header.top, header.bottom);
-            const top = doc.elementFromPoint(label.left + label.width / 2, y);
-            expect(top.closest("pb-timeline"), "timeline drawn above the header").to.be.null;
-            expect(top.closest("header.page-header"), "header on top").not.to.be.null;
-        });
-    });
-});

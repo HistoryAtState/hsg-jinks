@@ -135,52 +135,24 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     text-decoration: none;
 }
 
-/* Measured heights of the sticky page header and of the government banner
-   at its top, per USWDS breakpoint. The banner is 3.05rem on mobile, where
-   its text wraps to two lines, and 1.4rem from tablet (40em) on; those are
-   exact. The header's are rounded up: 6.05rem on mobile, 4.4rem from tablet
-   and at most 10.75rem from desktop (64em), where the logo grows with the width (OP#1565). */
-:root {
-    --hsg-page-header-height: 6.5rem;
-    --hsg-banner-height: 3.05rem;
-}
-
-@media (min-width: 40em) {
-    :root {
-        --hsg-page-header-height: 4.75rem;
-        --hsg-banner-height: 1.4rem;
-    }
-}
-
-@media (min-width: 64em) {
-    :root {
-        --hsg-page-header-height: 11rem;
-    }
-}
-
-/* The banner scrolls out of view while the rest of the page header stays
-   pinned (OP#1525): the header sticks at minus the banner's height. Expanded
-   ("Here's how you know"), the banner is 10 to 21rem tall depending on how
-   its text wraps, too variable to offset; the header is not pinned then and
-   scrolls away whole rather than cover the page. */
+/* The page header scrolls away with the page, on every page and at every
+   width: pinned, it took too much of a desktop screen. layout.css (from
+   the USWDS theme profile) pins it on sticky-layout pages; this undoes
+   that. It stays positioned, so its z-index still puts the menus' dropdowns
+   above the page. The home page's own layout never pinned it. */
 .sticky-layout > .page-header {
-    top: calc(-1 * var(--hsg-banner-height));
-}
-
-.sticky-layout > .page-header:has(.usa-banner__button[aria-expanded="true"]) {
     position: relative;
     top: 0;
 }
 
-/* In-page anchor targets (footnotes, their backlinks) land below the pinned
-   part of the page header with a margin, and keep one above the bottom
-   edge; so does an element brought into view by keyboard focus. This is a
-   scroll margin on the elements, not a scroll padding on the page: the
-   browser keeps a text field's caret clear of the page's scroll padding,
-   and the header's own search box, pinned inside that padding, made every
-   keystroke scroll the page up toward it (OP#1628). */
+/* In-page anchor targets (footnotes, their backlinks) land with a margin
+   above and below them, not flush with the window's edge; so does an
+   element brought into view by keyboard focus. This is a scroll margin on
+   the elements, not a scroll padding on the page: the browser keeps a text
+   field's caret clear of the page's scroll padding, which made the header's
+   own search box scroll the page on every keystroke (OP#1628). */
 :is(:target, [id], a, button, input, select, textarea, summary, [tabindex]):not(.page-header *) {
-    scroll-margin-top: calc(var(--hsg-page-header-height) - var(--hsg-banner-height) + var(--uswds-space-3));
+    scroll-margin-top: var(--uswds-space-3);
     scroll-margin-bottom: var(--uswds-space-3);
 }
 
@@ -3381,9 +3353,8 @@ figure:has(> .tei-media > .hsg-video) {
 }
 
 /* pb-timeline gives its band labels ("1980 - 1989") z-index 200, above
-   the sticky page header's 100, so they drew over the header when the
-   page scrolled under it. Its own stacking context keeps them inside the
-   timeline. */
+   the page header's 100, so they would draw over the menus' dropdowns.
+   Its own stacking context keeps them inside the timeline. */
 .hsg-timeline pb-timeline {
     isolation: isolate;
     /* a horizontal drag on the bars picks dates; a vertical one scrolls
