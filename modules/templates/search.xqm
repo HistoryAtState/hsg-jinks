@@ -587,6 +587,9 @@ declare %private function srch:results($context as map(*)) as map(*) {
                     srch:fuse-rrf($keywordOrder, $vectorHits)
                 else
                     map { "hits": $luceneHits, "both": map {} }
+            (: one result per page as the site serves it: visits are indexed
+               one by one but shown a year to a page (srch:visits-by-year) :)
+            let $byYear := srch:visits-by-year($fusion?hits, exists($vectorHits))
             (: each meaning hit's similarity, by node id, and which of them
                the keyword leg found too: a hybrid card says which legs
                found it, and how well (srch:found-by) :)
@@ -604,7 +607,8 @@ declare %private function srch:results($context as map(*)) as map(*) {
                 else
                     ()
             return map {
-                "id": $queryId, "hits": $fusion?hits, "fused": exists($vectorHits), "orders": map {},
+                "id": $queryId, "hits": $byYear?hits, "fused": exists($vectorHits), "orders": map {},
+                "visit-years": $byYear?years,
                 "results-vol-ids": $volIds, "rollups": $rollups, "date-counts": $dateCounts,
                 "scores": $scores,
                 (: the strongest keyword score, which a hybrid card's Words
@@ -656,6 +660,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
             "rollups": $entry?rollups,
             "scores": ($entry?scores, map { "meaning": map {}, "both": map {} })[1],
             "best-keyword-score": $entry?("best-keyword-score"),
+            "visit-years": ($entry?("visit-years"), map {})[1],
             "unreadable": $entry?unreadable = true(),
             (: the timeline's counts, by date (srch:timeline-counts) :)
             "date-counts": $entry?("date-counts"),
@@ -1253,7 +1258,41 @@ declare %private function srch:frus-card($hit as element(tei:TEI), $match as map
  : empty where a hit type has nothing to show. The href trusts the hsg-url Lucene field (module doc
  : above) except for the two element types with no such field.
  :)
-declare %private function srch:render-hit($hit as element(), $match as map(*)) as map(*) {
+(:~
+ : Visits are indexed one by one (each visit element, in the visits
+ : package's collection.xconf) but served a year to a page
+ : (/departmenthistory/visits/2016), so a search would list one result
+ : per visit, each titled for its visitor but linking to its year's page.
+ : This keeps one hit per year, the year's best: the first in the fused
+ : order of a hybrid search, else the highest keyword score, which the
+ : relevance sort then orders by. "years" maps each year to all its
+ : matching visits, for the card (srch:render-hit).
+ :
+ : map { "hits": the hits, a visit standing for its year; "years": map {
+ : "2016": (visit, visit) } }
+ :)
+declare %private function srch:visits-by-year($hits as element()*, $fused as xs:boolean) as map(*) {
+    let $visits := $hits[self::visit]
+    return
+        if (empty($visits)) then
+            map { "hits": $hits, "years": map {} }
+        else
+            let $groups :=
+                for $visit in $visits
+                let $year := string(year-from-date(xs:date($visit/start-date)))
+                group by $year
+                let $best :=
+                    if ($fused) then $visit[1]
+                    else (for $v in $visit order by ft:score($v) descending return $v)[1]
+                return map { "year": $year, "best": $best, "visits": $visit }
+            let $best := $groups ! .?best
+            return map {
+                "hits": $hits[not(self::visit) or exists(. intersect $best)],
+                "years": map:merge($groups ! map:entry(.?year, .?visits))
+            }
+};
+
+declare %private function srch:render-hit($hit as element(), $match as map(*), $visitYears as map(*)?) as map(*) {
     let $href := ft:field($hit, "hsg-url")
     let $card := function($title as xs:string, $rows as element()*) as map(*) {
         map { "title": $title, "href": $href, "tags": (), "summary": srch:meta-list($rows) }
@@ -1267,7 +1306,19 @@ declare %private function srch:render-hit($hit as element(), $match as map(*)) a
             case element(persName) return
                 $card(string-join(($hit/forename, $hit/surname, $hit/genName), " "), $keywords())
             case element(visit) return
-                $card("Visits by Foreign Leaders: " || string-join($hit/visitor, ", "), $keywords())
+                (: one card per year page, as Travels has one per traveler:
+                   the year's matching visits, who made them, and the
+                   matches in them (srch:visits-by-year) :)
+                let $year := string(year-from-date(xs:date($hit/start-date)))
+                let $grouped := if (exists($visitYears)) then $visitYears($year) else ()
+                let $visits := if (exists($grouped)) then $grouped else $hit
+                let $visitors := distinct-values($visits ! normalize-space(string-join(visitor, ", ")))
+                let $snippets := subsequence(($visits ! srch:field-snippets(srch:highlighted(., $match))), 1, 5)
+                return $card("Visits by Foreign Leaders in " || $year, (
+                    srch:meta-row("Matching Visits", count($visits)),
+                    srch:meta-row("Visitors", string-join($visitors, "; ")),
+                    srch:keyword-row($snippets)
+                ))
             case element(trips) return
                 let $highlighted := srch:highlighted($hit, $match)
                 (: the highlighted copies are flat field values, one per text
@@ -1515,7 +1566,7 @@ declare function srch:results-list($context as map(*)) as element(ul) {
         <ul class="usa-collection hsg-results">
         {
             for $hit in $r?hits
-            let $rendered := srch:render-hit($hit, $r?match)
+            let $rendered := srch:render-hit($hit, $r?match, $r?("visit-years"))
             return
                 <li class="usa-collection__item">
                     <div class="usa-collection__body">
