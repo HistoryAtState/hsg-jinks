@@ -972,32 +972,6 @@ declare function hsg:volume-landing($context as map(*)) as map(*)? {
 };
 
 (:~
- : The tags above a volume's title: the administrations it covers, as USWDS
- : tags each linking to its administration page. Labels come from the
- : administrations taxonomy: the combined entry where there is one ("Richard
- : M. Nixon and Gerald R. Ford Administrations"), else the single presidency's.
- :)
-declare function hsg:volume-card-tags($doc as node(), $context as map(*)) as element(ul)? {
-    let $admin-terms := $doc//tei:keywords[@scheme = '#frus-administration-coverage']/tei:term
-    let $tags :=
-        for $term in $admin-terms
-        let $admin := hsg:administration(string($term))
-        let $id := $admin/@xml:id
-        let $relevantCatDesc := head((
-            $admin/tei:catDesc[@n = 'combined'],
-            $admin/tei:catDesc
-        ))
-        return
-            <li><a class="usa-tag" href="{$context?context-path}/historicaldocuments/{$id}">{
-                string($relevantCatDesc/tei:term)
-            }</a></li>
-
-    return
-        if (empty($tags)) then ()
-        else <ul class="hsg-frus__tags">{$tags}</ul>
-};
-
-(:~
  : The volume's cover image in its square frame, if it has one. Reference
  : parity with hsg-shell (fh:cover-uri): the URL is built from the volume id
  : rather than read from notesStmt's own @target -- matches the data in

@@ -230,12 +230,16 @@ describe("results page: filter panel, cards and controls (OP#1420)", () => {
         });
     });
 
-    it("a historical-document card carries place/date chips, the recorded and encoded date and a highlighted keyword", () => {
+    it("a historical-document card carries its place and date as plain labels, the recorded and encoded date and a highlighted keyword", () => {
         cy.visit("search?q=salt&within=documents&volume-id=frus1989-92v31");
         cy.contains(".usa-collection__item", "82. Memorandum From Senator Warner to President Bush").within(() => {
-            cy.get(".usa-tag").then(($tags) => {
+            cy.get(".hsg-result__tag").then(($tags) => {
                 expect([...$tags].map((t) => t.textContent.trim())).to.deep.equal(["Washington", "February 23, 1990"]);
             });
+            // labels, not tags or links: gray text, no fill (USWDS tag guidance)
+            cy.get(".usa-tag").should("not.exist");
+            cy.get(".hsg-result__tag").first().should("have.css", "background-color", "rgba(0, 0, 0, 0)")
+                .and("have.css", "color", "rgb(92, 92, 92)");
             cy.contains("dt", "Recorded Date").next("dd").should("have.text", "February 23, 1990");
             cy.contains("dt", "Recorded Location").next("dd").should("have.text", "Washington");
             cy.contains("dt", "Encoded Date").next("dd").find("code").should("have.text", 'when="1990-02-23"');
@@ -247,7 +251,7 @@ describe("results page: filter panel, cards and controls (OP#1420)", () => {
     it("a FRUS division that is not a historical document has no date chips or recorded-date rows", () => {
         cy.visit("search?q=salt&within=documents&volume-id=frus1989-92v31");
         cy.contains(".usa-collection__item", "Abbreviations and Terms").within(() => {
-            cy.get(".usa-tag").should("not.exist");
+            cy.get(".hsg-result__tag").should("not.exist");
             cy.contains("dt", "Recorded Date").should("not.exist");
             cy.contains("dt", "Resource ID").should("exist");
         });

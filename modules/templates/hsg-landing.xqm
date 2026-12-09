@@ -23,12 +23,13 @@ declare function hsg-landing:news-topics() as element(topic)* {
     return $topic
 };
 
-(:~ The topic's type (publication, office-news, ...) as the card's tag. :)
+(:~ The topic's type (publication, office-news, ...) as a label above the
+ : card's title: plain text, not a tag (hsg-theme.css). :)
 declare function hsg-landing:tag($topic as element(topic)) {
     let $type := normalize-space($topic/type)
     return
         if ($type) then
-            <span class="usa-tag">{translate($type, "-", " ")}</span>
+            <p class="hsg-news__type">{translate($type, "-", " ")}</p>
         else
             ()
 };

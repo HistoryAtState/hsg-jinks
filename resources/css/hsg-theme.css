@@ -521,26 +521,6 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     line-height: 1.4;
 }
 
-.hsg-frus__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--uswds-space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.hsg-frus__tags .usa-tag {
-    background-color: var(--uswds-color-body-background);
-    color: var(--uswds-color-primary-dark);
-    text-decoration: none;
-}
-
-.hsg-frus__tags .usa-tag:hover {
-    background-color: var(--uswds-color-primary-dark);
-    color: var(--uswds-color-white);
-}
-
 .hsg-frus__landing-intro {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -2100,26 +2080,36 @@ table.usa-table :is(td, th) {
     max-width: none;
 }
 
+/* A result's place and date, and a home page card's type: plain gray
+   capitals above the title, set apart by a dot. They're labels, not
+   links, so they take none of the link blue or a tag's pill, which users
+   take for buttons (USWDS and GOV.UK tag guidance). */
 .hsg-result__tags {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--uswds-space-1);
+    gap: 0 var(--uswds-space-1);
     margin: 0 0 var(--uswds-space-1);
     padding: 0;
     list-style: none;
 }
 
-.hsg-result__tags .usa-tag {
+.hsg-result__tags .hsg-result__tag,
+.hsg-news .hsg-news__type {
     margin: 0;
-    padding: var(--uswds-space-05) var(--uswds-space-1);
-    border-radius: 2px;
-    background-color: var(--uswds-color-primary-lightest);
-    color: var(--uswds-color-primary-dark);
+    padding: 0;
+    color: var(--uswds-color-base-dark);
     font-family: var(--uswds-font-sans);
-    font-size: 0.6875rem;
-    letter-spacing: 0.02em;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     line-height: 1.3;
     text-transform: uppercase;
+}
+
+.hsg-result__tags .hsg-result__tag + .hsg-result__tag::before {
+    content: "\00b7";
+    margin-right: var(--uswds-space-1);
+    color: var(--uswds-color-base-light);
 }
 
 .hsg-results .usa-collection__heading {
@@ -2434,12 +2424,9 @@ h1 + .hsg-faq {
     display: block;
 }
 
-.hsg-news .usa-card__header .usa-tag {
-    display: inline-block;
+.hsg-news .usa-card__header .hsg-news__type {
+    display: block;
     margin-bottom: var(--uswds-space-1);
-    background-color: var(--uswds-color-primary-lighter);
-    color: var(--uswds-color-primary-dark);
-    font-weight: normal;
 }
 
 .hsg-news .usa-card__heading {
