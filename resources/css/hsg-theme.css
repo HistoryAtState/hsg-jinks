@@ -1964,6 +1964,122 @@ table.usa-table :is(td, th) {
     box-shadow: 0 0 0 2px var(--uswds-color-primary-darker), inset 0 0 0 2px var(--uswds-color-white);
 }
 
+/* Meaning strength (srch:search-options): a group of five radio buttons
+   set as one row of buttons, All to 5, tucked under Keywords and meaning in
+   line with its label's text (USWDS sets a radio's label text 2rem in).
+   The checked one is navy, as the chosen method is; the dots below are the
+   Meaning chips' (hsg-found-by__dots). Disabled with the other method. */
+.hsg-search-option--strength {
+    margin: var(--uswds-space-1) 0 0 2rem;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.hsg-search-option--strength:disabled {
+    opacity: 0.5;
+}
+
+.hsg-strength__legend {
+    margin: 0 0 var(--uswds-space-1);
+    padding: 0;
+    font-family: var(--uswds-font-sans);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.hsg-strength__buttons {
+    display: inline-flex;
+    position: relative;
+    border: 1px solid var(--uswds-color-primary-darker);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.hsg-strength__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+}
+
+.hsg-strength__button {
+    /* USWDS sets every label 1.5rem down (".usa-label, label") */
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.25rem;
+    height: 2.75rem;
+    padding: 0 var(--uswds-space-105);
+    box-sizing: border-box;
+    border-left: 1px solid var(--uswds-color-primary-darker);
+    background-color: var(--uswds-color-white);
+    color: var(--uswds-color-primary-darker);
+    font-family: var(--uswds-font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hsg-strength__input:first-child + .hsg-strength__button {
+    border-left: 0;
+}
+
+.hsg-strength__button:hover {
+    background-color: var(--uswds-color-primary-lighter);
+}
+
+.hsg-strength__input:checked + .hsg-strength__button {
+    background-color: var(--uswds-color-primary-darker);
+    color: var(--uswds-color-white);
+}
+
+.hsg-strength__input:focus-visible + .hsg-strength__button {
+    outline: 0.25rem solid var(--uswds-color-blue-40v, #2491ff);
+    outline-offset: -0.25rem;
+}
+
+.hsg-search-option--strength:disabled .hsg-strength__button {
+    cursor: not-allowed;
+}
+
+.hsg-strength__scale {
+    display: inline-flex;
+    flex-direction: column;
+    max-width: 100%;
+}
+
+.hsg-strength__ends {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--uswds-space-05);
+    font-family: var(--uswds-font-sans);
+    font-size: 0.8125rem;
+    color: var(--uswds-color-base-dark);
+}
+
+.hsg-strength__state {
+    display: flex;
+    align-items: center;
+    gap: var(--uswds-space-1);
+    margin: var(--uswds-space-1) 0 0;
+    font-family: var(--uswds-font-sans);
+    font-size: 0.9375rem;
+}
+
+.hsg-strength__dots {
+    --hsg-dot: #9c6d1c;
+    margin-left: 0;
+}
+
+.hsg-search-option--strength .usa-hint {
+    display: block;
+    margin-top: var(--uswds-space-05);
+    font-size: 0.875rem;
+}
+
 .hsg-search-option__effect {
     margin-left: var(--uswds-space-05);
     font-size: 0.8125rem;
