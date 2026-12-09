@@ -187,6 +187,35 @@ below the count observed at write-time. This only applies to counts of
 data-derived content — fixed UI chrome (nav links, static page structure)
 should still assert an exact count.
 
+## Search tests run on two corpora
+
+The Cypress suite runs twice: in GitHub CI, on the 12 FRUS volumes
+`frus-tei`'s `build.xml` checks out, and in the hsg-dev-backend3/4
+webtests that hsg-publish runs before a deploy, on the full corpus of
+about 390,000 FRUS documents. A test that holds only on the 12 volumes
+passes CI, merges and releases, then fails in Jenkins and stops the
+deploy. This has happened several times (#134, #141).
+
+A test of search results must hold on both:
+
+- **Specific hits:** a test that expects a particular result, its rank
+  or what is on the first page scopes the search to one of CI's volumes
+  with `volume-id` (as `rollups.cy.js` and `frus-hits.cy.js` do). A
+  volume's content is the same on both corpora; the rest of the corpus
+  is not.
+- **No results:** get them from a search that finds nothing anywhere,
+  such as dates before 1861 (FRUS has no historical documents before
+  then) or a nonsense word, not from a keyword and dates that happen to
+  be empty on 12 volumes.
+- **Counts:** assert relations (a timeline pick finds its bar's count;
+  the bars and the notes add up to the total) or lower bounds, never an
+  exact total or an absence across the whole collection.
+
+Before merging a change to search or the timeline, run the changed specs
+against the full-corpus instance as well (`hsg-full-corpus-check`, a
+local script that deploys the PR there with `hsg-pr-review`, runs the
+specs and restores main).
+
 ## Templates
 
 Before writing or changing a page template (`templates/`) or the XQuery it
