@@ -73,6 +73,12 @@ declare variable $srch:CACHE_CONFIG as map(*) := map {
  : duncdrum/existdb:experimental. k = KNN pool size before RRF fuse. :)
 declare variable $srch:EMBED_MODEL as xs:string := "all-MiniLM-L6-v2";
 declare variable $srch:VECTOR_K as xs:integer := 50;
+
+(:~ The most FRUS hits whose two dates the timeline reads to count them by
+ : the date filter's rule (srch:timeline-counts), at about 0.065 ms a hit:
+ : about 3 s at the cap. A broader search is counted from the date facet,
+ : by each hit's earliest date. :)
+declare variable $srch:TIMELINE_READ_MAX as xs:integer := 40000;
 declare variable $srch:RRF_K as xs:integer := 60;
 
 declare variable $srch:ft-query-options as map(*) := map {
@@ -866,26 +872,121 @@ declare function srch:timeline($context as map(*)) as element()? {
                         </pb-timeline>
                     </template>
                     <p class="hsg-timeline__hint">Click a bar, or drag across several, to narrow the results to those dates.</p>
+                    {
+                        (: hits whose dates cross a bar's edge count in no
+                           bar (srch:timeline-counts): say how many :)
+                        let $counted := $r?("date-counts")
+                        let $spanning := ($counted?spanning, 0)[1]
+                        let $unit := switch ($counted?scope) case "D" return "day" case "M" return "month" default return "year"
+                        return
+                            if ($counted?rule eq "earliest") then
+                                <p class="hsg-timeline__note">This search is too broad to count by whole date ranges: each bar counts documents at their earliest date, so a bar may find fewer than it shows.</p>
+                            else if ($spanning gt 0) then
+                                <p class="hsg-timeline__note">{
+                                    format-number($spanning, "#,##0") || (if ($spanning eq 1) then " result is" else " results are")
+                                    || " dated across more than one " || $unit || ", so no single bar counts "
+                                    || (if ($spanning eq 1) then "it" else "them") || ". A date range covering "
+                                    || (if ($spanning eq 1) then "its" else "their") || " whole span finds "
+                                    || (if ($spanning eq 1) then "it" else "them") || "."
+                                }</p>
+                            else
+                                ()
+                    }
                 </details>
             </section>
 };
 
 (:~
- : A search's FRUS hits by the day of their earliest date, counted per bar
- : of the timeline: map { "scope": "Y", "M" or "D", "counts": map { date:
- : count } }. pb-timeline takes only YYYY-MM-DD keys, and shows the
- : coarsest scope that fits its max-interval (60) bars, so the counts come
- : at that scope and no finer, each year on its 1 January and each month on
- : its 1st (srch:facet-bins). They come from frus-tei's hierarchical date
- : facet, which Lucene counts, where reading each hit's date took a minute
- : for "state". ft:facets counts every hit of the query that found its
- : nodes, not only the nodes given, so the keyword leg's facets are taken
- : whole and the vector leg's hits that the keyword leg did not find (at
- : most $srch:VECTOR_K) are counted one by one; counting the vector
- : query's facets too would count the hits both legs found twice. On an
- : index without the facet, every hit is read, by day.
+ : A search's FRUS hits counted per bar of the timeline, by the date
+ : filter's own rule: a hit counts in a bar when its earliest and latest
+ : dates both fall inside the bar, as the filter keeps a document whose
+ : dates fall wholly inside its range. So a picked bar, which becomes the
+ : filter's start and end dates (search-timeline.js), finds exactly the
+ : hits it counted. A hit whose dates cross a bar's edge counts in no bar
+ : and is counted as "spanning"; the timeline says how many.
+ :
+ : map { "scope": "Y", "M" or "D", "counts": map { date: count },
+ : "spanning": n, "rule": "within" }. pb-timeline takes only YYYY-MM-DD
+ : keys and shows the coarsest scope that fits its max-interval (60) bars,
+ : so the counts come at that scope: each year on its 1 January, each month
+ : on its 1st. The scope is chosen as srch:facet-bins chooses it, from the
+ : span of all the hits' dates.
+ :
+ : The two dates are each hit's hsg-date-min and hsg-date-max, read as
+ : written (their own offset, not UTC), which is how the filter compares
+ : them. The keyword and meaning legs' hits are counted once each. Past
+ : $srch:TIMELINE_READ_MAX hits, reading them costs too much, and the date
+ : facet counts each hit at its earliest date instead ("rule":
+ : "earliest"); a picked bar may then find fewer.
  :)
 declare %private function srch:timeline-counts($keywordHits as element()*, $vectorHits as element()*) as map(*) {
+    let $frus := ($keywordHits | $vectorHits)[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
+    return
+        if (count($frus) gt $srch:TIMELINE_READ_MAX) then
+            srch:timeline-counts-earliest($keywordHits, $vectorHits)
+        else
+            let $extents :=
+                for $hit in $frus
+                let $min := srch:timeline-date($hit, "hsg-date-min")
+                where exists($min)
+                return [$min, (srch:timeline-date($hit, "hsg-date-max"), $min)[1]]
+            let $scope := srch:timeline-scope(($extents ! (.(1), .(2))))
+            let $bins :=
+                for $extent in $extents
+                let $bin := srch:timeline-within($extent(1), $extent(2), $scope)
+                group by $bin
+                return map:entry($bin, count($extent))
+            let $all := map:merge($bins)
+            return map {
+                "scope": $scope,
+                "counts": map:remove($all, "span"),
+                "spanning": ($all?span, 0)[1],
+                "rule": "within"
+            }
+};
+
+(:~ A hit's date from a binary date field, as the day it is written with
+ : (YYYY-MM-DD), or the empty sequence. :)
+declare %private function srch:timeline-date($hit as element(), $field as xs:string) as xs:string? {
+    let $value := try { string(ft:binary-field($hit, $field, "xs:dateTime")) } catch * { () }
+    return
+        if (matches($value, "^\d{4}-\d{2}-\d{2}")) then substring($value, 1, 10) else ()
+};
+
+(:~ The timeline's scope for days (YYYY-MM-DD) spanning this range: years
+ : when they span six or more, months when those span three or more, and
+ : days otherwise, as srch:facet-bins chooses. :)
+declare %private function srch:timeline-scope($days as xs:string*) as xs:string {
+    if (empty($days)) then "Y"
+    else
+        let $years := $days ! xs:integer(substring(., 1, 4))
+        let $months := $days ! (xs:integer(substring(., 1, 4)) * 12 + xs:integer(substring(., 6, 2)))
+        return
+            if (max($years) - min($years) ge 6) then "Y"
+            else if (max($months) - min($months) ge 3) then "M"
+            else "D"
+};
+
+(:~ The bar at a scope that holds both days, keyed as pb-timeline takes it,
+ : or "span" when they fall in different bars. :)
+declare %private function srch:timeline-within($min as xs:string, $max as xs:string, $scope as xs:string) as xs:string {
+    let $length := if ($scope eq "Y") then 4 else if ($scope eq "M") then 7 else 10
+    return
+        if (substring($min, 1, $length) ne substring($max, 1, $length)) then "span"
+        else srch:timeline-bin($min, $scope)
+};
+
+(:~
+ : A broad search's FRUS hits by the day of their earliest date, from
+ : frus-tei's hierarchical date facet, which Lucene counts. ft:facets counts
+ : every hit of the query that found its nodes, not only the nodes given,
+ : so the keyword leg's facets are taken whole and the vector leg's hits
+ : that the keyword leg did not find (at most $srch:VECTOR_K) are counted
+ : one by one; counting the vector query's facets too would count the hits
+ : both legs found twice. On an index without the facet, every hit is
+ : read, by day.
+ :)
+declare %private function srch:timeline-counts-earliest($keywordHits as element()*, $vectorHits as element()*) as map(*) {
     let $read := function($hits as element()*, $scope as xs:string) as map(*) {
         map:merge(
             for $hit in $hits[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
@@ -907,7 +1008,9 @@ declare %private function srch:timeline-counts($keywordHits as element()*, $vect
         "counts": map:merge(
             for $date in distinct-values((map:keys($keyword?counts), map:keys($vectorOnly)))
             return map:entry($date, sum(($keyword?counts($date), $vectorOnly($date))))
-        )
+        ),
+        "spanning": 0,
+        "rule": "earliest"
     }
 };
 

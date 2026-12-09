@@ -3307,6 +3307,7 @@ figure:has(> .tei-media > .hsg-video) {
 }
 
 .hsg-timeline__hint,
+.hsg-timeline__note,
 .hsg-timeline-nudge {
     margin: var(--uswds-space-1, 0.5rem) 0 0;
     font-size: 0.9rem;

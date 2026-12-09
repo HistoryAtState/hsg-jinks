@@ -339,16 +339,15 @@ describe("search timelines", () => {
                 cy.location("search").should("include", "q=cuba");
                 cy.get(".hsg-results-summary").invoke("text").then((text) => {
                     const found = text.match(/of ([\d,]+) results?/) || text.match(/(\d+) results?/);
-                    // the filter keeps documents wholly inside the dates; the bar
-                    // counted each at its earliest date
-                    expect(Number(found[1].replace(/,/g, ""))).to.be.within(1, counted);
+                    // the bars count by the filter's rule: a pick finds its count
+                    expect(Number(found[1].replace(/,/g, ""))).to.equal(counted);
                 });
             });
     });
 
-    // The timeline counts the search's own results by each hit's earliest
-    // date; a picked bar becomes the date filter's start and end dates,
-    // which keep the documents wholly inside them: at most the bar's count.
+    // The timeline counts the search's own results by the date filter's
+    // rule (dates wholly inside a bar); a picked bar becomes the filter's
+    // start and end dates, so it finds exactly the hits it counted.
     const hitCount = () =>
         cy.get(".hsg-results-summary").invoke("text").then((text) => {
             const found = text.match(/of ([\d,]+) results?/);
@@ -370,23 +369,42 @@ describe("search timelines", () => {
                 return cy.wrap(counted);
             });
 
-    it("counts every hit the search found, by its earliest date, under a start and end date filter", () => {
+    it("counts every hit the search found, in a bar or as spanning, under a start and end date filter", () => {
         cy.visit("search?q=cuba&within=documents&start-date=1958&end-date=1961");
         hitCount().then((total) => {
             pageCounts().then((bins) => {
-                cy.wrap(null).then(() => {
+                cy.get("body").then(($body) => {
+                    const note = $body.find(".hsg-timeline__note").text().replace(/,/g, "");
+                    const spanning = Number((note.match(/^\s*(\d+) results? (is|are) dated across/) || [0, 0])[1]);
                     const sum = Object.values(bins).reduce((n, count) => n + count, 0);
-                    expect(sum).to.equal(total);
+                    expect(sum + spanning).to.equal(total);
                 });
             });
         });
+    });
+
+    it("counts each bar by the date filter's rule: a year's bar finds its count", () => {
+        cy.visit("search?q=soviet&within=documents");
+        pageCounts().then((bins) => {
+            const years = Object.keys(bins).filter((k) => k.endsWith("-01-01") && bins[k] > 0).slice(0, 3);
+            years.forEach((key) => {
+                const year = key.slice(0, 4);
+                cy.visit(`search?q=soviet&within=documents&start-date=${year}&end-date=${year}`);
+                hitCount().should("equal", bins[key]);
+            });
+        });
+    });
+
+    it("says how many results are dated across more than one bar", () => {
+        cy.visit("search?q=soviet&within=documents");
+        cy.get(".hsg-timeline__note").invoke("text").should("match", /^\d[\d,]* results? (is|are) dated across more than one (year|month|day), so no single bar counts (it|them)\./);
     });
 
     it("narrows a start and end date filter to a picked bar", () => {
         cy.visit("search?q=cuba&within=documents&start-date=1958&end-date=1961");
         pickFirstBar().then((counted) => {
             cy.location("search").should("include", "start-date=1958");
-            hitCount().should("be.within", 1, counted);
+            hitCount().should("equal", counted);
         });
     });
 
@@ -418,7 +436,7 @@ describe("search timelines", () => {
                 $bin[0].dispatchEvent(new TouchEvent("touchstart", { bubbles: true, composed: true, cancelable: true, touches: [touch], targetTouches: [touch], changedTouches: [touch] }));
                 $bin[0].dispatchEvent(new TouchEvent("touchend", { bubbles: true, composed: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [touch] }));
                 cy.location("search").should("include", "start-date=").and("not.include", "dates=");
-                hitCount().should("be.within", 1, counted);
+                hitCount().should("equal", counted);
             });
     });
 
