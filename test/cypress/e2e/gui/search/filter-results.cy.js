@@ -41,7 +41,7 @@ describe("impossible date ranges return no results", () => {
     invalidFilters.forEach(([label, filter]) => {
         it(label, () => {
             cy.visit("search", { qs: { q: "china", ...filter, "sort-by": "relevance" } });
-            cy.get(".hsg-results-summary").should("have.text", "No results were found.");
+            cy.get(".hsg-results-summary").invoke("text").should("match", /^No results were found for keyword “china” .*\.$/);
             cy.get(".usa-collection__item").should("not.exist");
         });
     });

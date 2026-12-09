@@ -1377,22 +1377,25 @@ declare %private function srch:found-by($facts as map(*)?) as element(ul)? {
 
 declare function srch:results-summary($context as map(*)) as element(p) {
     let $r := srch:results($context)
+    (: what was searched for, and within what: the same words whether or
+       not anything was found :)
+    let $criteria := string-join((
+        if (normalize-space($r?q) ne "") then ("for keyword &#8220;" || $r?q || "&#8221;" || srch:match-phrase($r?match)) else (),
+        if ($r?within = "entire-site" or empty($r?within)) then "across the entire Office of the Historian website"
+        else "within " || string-join($r?within, ", "),
+        if (exists($r?("range-start")) and exists($r?("range-end"))) then
+            "between " || format-dateTime($r?("range-start"), "[MNn] [D], [Y]") || " and " || format-dateTime($r?("range-end"), "[MNn] [D], [Y]")
+        else (),
+        if (empty($r?dates)) then ()
+        else if (exists($r?within[. ne "documents"])) then "with the historical documents dated (by earliest date) " || srch:dates-label($r?dates)
+        else "dated (by earliest date) " || srch:dates-label($r?dates)
+    ), " ")
     return
         if ($r?("hit-count") gt 0) then
             <p class="usa-prose hsg-results-summary">
                 Displaying {$r?start}&#8211;{$r?end} of <span class="search-count">{format-number($r?("hit-count"), "#,###")}</span> results
                 {
-                    string-join((
-                        if (normalize-space($r?q) ne "") then ("for keyword &#8220;" || $r?q || "&#8221;" || srch:match-phrase($r?match)) else (),
-                        if ($r?within = "entire-site" or empty($r?within)) then "across the entire Office of the Historian website"
-                        else "within " || string-join($r?within, ", "),
-                        if (exists($r?("range-start")) and exists($r?("range-end"))) then
-                            "between " || format-dateTime($r?("range-start"), "[MNn] [D], [Y]") || " and " || format-dateTime($r?("range-end"), "[MNn] [D], [Y]")
-                        else (),
-                        if (empty($r?dates)) then ()
-                        else if (exists($r?within[. ne "documents"])) then "with the historical documents dated (by earliest date) " || srch:dates-label($r?dates)
-                        else "dated (by earliest date) " || srch:dates-label($r?dates)
-                    ), " ")
+                    $criteria
                     || ", sorted by " || (switch ($r?("sort-by")) case "date-asc" return "dates (oldest first)" case "date-desc" return "dates (most recent first)" default return "relevance")
                 }.
                 { if ($r?mode eq "hybrid" and $r?("sort-by") eq "relevance" and map:size($r?scores?meaning) gt 0) then " Ranked by combining keyword and meaning matches." else () }
@@ -1400,9 +1403,82 @@ declare function srch:results-summary($context as map(*)) as element(p) {
                 { srch:dates-clear($context, $r) ! (" ", .) }
             </p>
         else
-            <p class="usa-prose hsg-results-summary">No results were found.{ srch:dates-clear($context, $r) ! (" ", .) }</p>
+            <p class="usa-prose hsg-results-summary">No results were found {$criteria}.{ srch:dates-clear($context, $r) ! (" ", .) }</p>
 };
 
+(:~
+ : The filters a search has applied, each a link to the same search
+ : without it, marked with an X: each match option, each section, the
+ : date range and each volume. With two or more, a last link clears them
+ : all and keeps the keywords. Nothing when no filter is applied. The
+ : timeline's old dates parameter keeps its own link in the summary
+ : (srch:dates-clear).
+ :)
+declare function srch:applied-filters($context as map(*)) as element(div)? {
+    let $r := srch:results($context)
+    let $href := function($search as map(*)) as xs:string {
+        $context?context-path || "/search?" || srch:pagination-query-string($search, 1)
+    }
+    let $within := $r?within[not(. = ("", "entire-site"))]
+    let $sections := map:merge(srch:sections() ! map:entry(.?id, .?label))
+    let $day := function($dateTime as xs:dateTime) as xs:string { format-dateTime($dateTime, "[MNn,*-3] [D], [Y]") }
+    (: in the order the page sets them: the search options, the
+       sections, the dates, the volumes :)
+    let $filters := (
+        for $option in ("stem", "case", "punct")[$r?match?(.)]
+        return map {
+            "label": switch ($option) case "stem" return "Word forms" case "case" return "Match case" default return "Match punctuation",
+            "href": $href(map:put($r, "match", map:put($r?match, $option, false())))
+        },
+        for $section in $within
+        let $rest := $within[. ne $section]
+        (: the dates and volumes filter only historical documents, and a
+           search with dates is taken to be within them, so they go with
+           that section :)
+        let $without := if ($section eq "documents") then map:remove($r, ("start-date", "end-date", "start-time", "end-time", "volume-id", "dates")) else $r
+        return map {
+            "label": ($sections($section), $section)[1],
+            "href": $href(map:put($without, "within", if (exists($rest)) then $rest else "entire-site"))
+        },
+        if (exists($r?("range-start")) and exists($r?("range-end"))) then
+            map {
+                "label": $day($r?("range-start")) || " &#8211; " || $day($r?("range-end")),
+                "href": $href(map:remove($r, ("start-date", "end-date", "start-time", "end-time")))
+            }
+        else (),
+        for $volume in $r?("volume-id")
+        return map {
+            "label": srch:volume-label($volume),
+            "href": $href(map:put($r, "volume-id", $r?("volume-id")[. ne $volume]))
+        }
+    )
+    return
+        if (empty($filters)) then ()
+        else
+            <div class="hsg-applied-filters">
+                <span class="hsg-applied-filters__label" id="hsg-applied-filters-label">Filters:</span>
+                <ul class="hsg-applied-filters__list" aria-labelledby="hsg-applied-filters-label">{
+                    for $filter in $filters
+                    return
+                        <li>
+                            <a class="hsg-applied-filter" href="{$filter?href}">
+                                <span class="usa-sr-only">Remove filter: </span>{$filter?label}
+                                <svg class="usa-icon" aria-hidden="true" focusable="false" role="img">
+                                    <use href="{$context?context-path}/resources/images/sprite.svg#close"/>
+                                </svg>
+                            </a>
+                        </li>,
+                    if (count($filters) gt 1) then
+                        <li>
+                            <a class="hsg-applied-filters__clear" href="{$href(map:merge((
+                                map:remove($r, ("start-date", "end-date", "start-time", "end-time", "volume-id", "dates")),
+                                map { "within": "entire-site", "match": map {} }
+                            ), map { "duplicates": "use-last" }))}">Clear all filters</a>
+                        </li>
+                    else ()
+                }</ul>
+            </div>
+};
 (:~ The dates picked on the timeline, for the summary: "1962", "October
  : 1962", "October 22, 1962", or the first and last of a range. :)
 declare %private function srch:dates-label($dates as xs:string*) as xs:string {
