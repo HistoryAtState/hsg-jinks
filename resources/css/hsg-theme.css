@@ -2765,8 +2765,10 @@ main :is(.usa-paragraph, .usa-collection__item) {
    (not a sub-label's, an h3 inside the panel) and the bottom corners of
    whatever closes the panel (its list, its text, or the label alone) are
    rounded. A volume's Contents label sits above its nav.toc rather than
-   in it, so that list closes its panel alone. A closing list clips its
-   rows, so a hovered or current last entry keeps the corner. */
+   in it, so that list closes its panel alone. A closing list's last row,
+   and its link, round their bottom corners too, so a hovered or current
+   last entry keeps the corner. The list doesn't clip its rows instead:
+   that would cut off the register entries' tooltips. */
 .sticky-layout > aside :is(
     .hsg-sidebar-panel__title,
     .hsg-frus__sidebar-title,
@@ -2786,10 +2788,27 @@ main :is(.usa-paragraph, .usa-collection__item) {
     .tags-panel,
     .hsg-frus__ways-to-explore
 ) > :last-child:not(:first-child),
-.sticky-layout > aside h2 + nav.toc > ul:only-child {
+.sticky-layout > aside h2 + nav.toc > ul:only-child,
+.sticky-layout > aside :is(
+    nav.toc,
+    .hsg-sidebar-panel,
+    nav.usa-in-page-nav__nav,
+    .hsg-panel,
+    .tags-panel,
+    .hsg-frus__ways-to-explore
+) > :last-child:not(:first-child) > li:last-child,
+.sticky-layout > aside :is(
+    nav.toc,
+    .hsg-sidebar-panel,
+    nav.usa-in-page-nav__nav,
+    .hsg-panel,
+    .tags-panel,
+    .hsg-frus__ways-to-explore
+) > :last-child:not(:first-child) > li:last-child > a,
+.sticky-layout > aside h2 + nav.toc > ul:only-child > li:last-child,
+.sticky-layout > aside h2 + nav.toc > ul:only-child > li:last-child > a {
     border-bottom-left-radius: 4px;
     border-bottom-right-radius: 4px;
-    overflow: hidden;
 }
 
 .sticky-layout > aside :is(

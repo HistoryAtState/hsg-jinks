@@ -105,7 +105,7 @@ describe("sidebar panels have rounded corners", () => {
 
     it("the volume's search box has the keyword box's rounded outer corners", () => {
         cy.viewport(1440, 900);
-        cy.visit("/historicaldocuments/frus1981-88v16");
+        cy.visit("/historicaldocuments/frus1981-88v05");
         cy.get(".hsg-frus__ways-to-explore .usa-search .usa-input").should("have.css", "border-radius", "4px 0px 0px 4px");
         cy.get(".hsg-frus__ways-to-explore .usa-search .usa-button").should("have.css", "border-radius", "0px 4px 4px 0px");
     });
