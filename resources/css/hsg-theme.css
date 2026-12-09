@@ -3325,6 +3325,61 @@ figure:has(> .tei-media > .hsg-video) {
     color: var(--uswds-color-base-dark);
 }
 
+/* The filters a search has applied (srch:applied-filters), under the
+   results summary: each a link that removes it, outlined like a button
+   rather than filled like the static labels on results, with an X. */
+.hsg-applied-filters {
+    font-family: var(--uswds-font-ui);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--uswds-space-1, 0.5rem);
+    margin: var(--uswds-space-1, 0.5rem) 0 var(--uswds-space-2, 1rem);
+}
+
+.hsg-applied-filters__label {
+    font-size: 0.9rem;
+    color: var(--uswds-color-base-dark);
+}
+
+.hsg-applied-filters__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--uswds-space-1, 0.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hsg-applied-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--uswds-space-05, 0.25rem);
+    padding: 0.2rem 0.4rem 0.2rem 0.6rem;
+    border: 1px solid var(--uswds-color-primary);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    line-height: 1.3;
+    color: var(--uswds-color-primary);
+    text-decoration: none;
+}
+
+.hsg-applied-filter:hover,
+.hsg-applied-filter:focus {
+    background-color: var(--uswds-color-primary-lighter);
+    color: var(--uswds-color-primary-dark);
+}
+
+.hsg-applied-filter .usa-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.hsg-applied-filters__clear {
+    font-size: 0.9rem;
+}
+
 /* The timelines' own parts, in the site's colors. */
 .hsg-dates-clear {
     white-space: nowrap;
