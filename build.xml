@@ -199,7 +199,38 @@
         </fail>
     </target>
 
-    <target name="xar" depends="git.revision,prepare,app-routes,production-controller,production-cors" description="create XAR file of folder ${app.build.dir}">
+    <!-- The page's web components and stylesheets are served from the app,
+         not a CDN (history.state.gov serves all its own assets):
+         templates/layouts/base.html loads resources/lib/pb-components-bundle.js
+         when config.json's script.webcomponents is "local". They come from
+         node_modules, installed with `npm ci` first when it isn't there
+         (the Docker builder's bare checkout). -->
+    <available file="${scripts.dir}/pb-components-bundle.js" property="webcomponents.installed"/>
+
+    <target name="webcomponents.npm" unless="webcomponents.installed">
+        <exec executable="${npm}" failonerror="true">
+            <arg value="ci"/>
+        </exec>
+    </target>
+
+    <target name="webcomponents" depends="prepare,webcomponents.npm">
+        <copy todir="${app.build.dir}/resources/lib">
+            <fileset dir="${scripts.dir}">
+                <include name="*.js"/>
+            </fileset>
+        </copy>
+        <copy todir="${app.build.dir}/resources/images">
+            <fileset dir="${basedir}/node_modules/@teipublisher/pb-components/images">
+                <include name="leaflet/*"/>
+                <include name="openseadragon/*"/>
+            </fileset>
+        </copy>
+        <copy todir="${app.build.dir}/resources/i18n/common">
+            <fileset dir="${basedir}/node_modules/@teipublisher/pb-components/i18n/common"/>
+        </copy>
+    </target>
+
+    <target name="xar" depends="git.revision,prepare,app-routes,production-controller,production-cors,webcomponents" description="create XAR file of folder ${app.build.dir}">
         <zip basedir="${app.build.dir}" destfile="${build.dir}/${project.app}-${project.version}.xar"/>
     </target>
 
