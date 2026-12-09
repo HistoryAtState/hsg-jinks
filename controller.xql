@@ -67,7 +67,16 @@ else if (matches($exist:path, "^/(resources|transform|templates)/")
                     <set-header name="Cache-Control" value="max-age=31536000"/>
                 else (
                     <set-header name="Access-Control-Allow-Origin" value="{$allowOrigin}"/>,
-                    if ($allowOrigin = "*") then () else <set-header name="Access-Control-Allow-Credentials" value="true"/>
+                    if ($allowOrigin = "*") then () else <set-header name="Access-Control-Allow-Credentials" value="true"/>,
+                    (: stylesheets, scripts and translations change with every
+                       deploy under the same address: without Cache-Control,
+                       browsers keep them for a guessed while without asking, and
+                       a new page showed with the old styles (OP#1644). no-cache
+                       has them ask each time; while unchanged, the answer is a
+                       304 with no body (If-Modified-Since against Last-Modified) :)
+                    if (matches($exist:path, "\.(css|js|mjs|json)$")) then
+                        <set-header name="Cache-Control" value="no-cache"/>
+                    else ()
                 )
             }
             </forward>
