@@ -1449,7 +1449,7 @@ declare function srch:results-list($context as map(*)) as element(ul) {
                                 <ul class="usa-collection__meta hsg-result__tags" aria-label="Place and date">
                                 {
                                     for $tag in $rendered?tags
-                                    return <li class="usa-collection__meta-item usa-tag">{$tag}</li>
+                                    return <li class="usa-collection__meta-item hsg-result__tag">{$tag}</li>
                                 }
                                 </ul>
                             else

@@ -263,4 +263,14 @@ describe('HSG Landing Page background', () => {
       })
     })
   })
+
+  it('labels each news card with its type as plain gray text, not a tag', () => {
+    cy.visit('')
+    cy.get('.hsg-news .usa-tag').should('not.exist')
+    cy.get('.hsg-news__card .hsg-news__type').first()
+      .should('have.css', 'background-color', 'rgba(0, 0, 0, 0)')
+      .and('have.css', 'color', 'rgb(92, 92, 92)')
+      .and('have.css', 'text-transform', 'uppercase')
+      .invoke('text').should('match', /\S/)
+  })
 })
