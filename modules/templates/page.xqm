@@ -82,13 +82,13 @@ declare %private function page:lang-from-accept-language($header as xs:string?, 
 declare function page:resolve-language($context as map(*)) as xs:string? {
     let $param := page:parameter($context, 'lang')
     let $supported := $context?defaults?languages?*
+    (: a lang parameter counts only when the site supports it, as the cookie
+       and header do: otherwise /?lang=de marked English pages as German :)
+    let $fromParam := page:primary-lang($param)[. = $supported]
     let $fromCookie := page:primary-lang(request:get-cookie-value('lang'))[. = $supported]
     let $fromHeader := page:lang-from-accept-language(request:get-header('Accept-Language'), $supported)
     return
-        if (string-length(normalize-space($param)) gt 0) then
-            page:primary-lang($param)
-        else
-            head(($fromCookie, $fromHeader, $context?defaults?language, $context?defaults?languages?1))
+        head(($fromParam, $fromCookie, $fromHeader, $context?defaults?language, $context?defaults?languages?1))
 };
 
 (:~
