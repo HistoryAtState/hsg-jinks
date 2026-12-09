@@ -23,29 +23,43 @@
 
     <div class="usa-prose">
         <h1>Search Tips</h1>
-        <p>The Office of the Historian's <a href="[[ $context-path ]]/search">search engine</a> contains
-        several useful search options. Understanding the search engine's defaults, as
-        well as the following techniques and syntax, will help improve your search
-        results. Example searches linked below will pre-fill the search form with the
-        parameters of your search to see the results.</p>
+        <p>The Office of the Historian’s <a href="[[ $context-path ]]/search">search engine</a>
+                    contains many useful features. Knowing about them help you understand the
+                    results you see and refine your queries. This article explains these features
+                    and provides links to illustrative searches that you can try yourself.</p>
 
+        <h2 id="defaults">Default settings</h2>
+        <p>By default, the search engine looks for documents that
+            contain all of the terms, or keywords, that you enter, from across the entire website. You can refine your query in several ways:</p>
+        <ol class="usa-list">
+            <li>Set <a href="#search-options">options</a> that change how strictly the search engine interprets your terms, including keyword and meaning (semantic) modes, case- and punctuation-sensitive modes, and stemming options.</li>
+            <li>Visualize <em>Foreign Relations</em> documents on a <a href="#timeline">timeline</a> and interactively explore date ranges, sorting results flexibly by relevance or chronological order.</li>
+            <li>Filter <em>Foreign Relations</em> documents by <a href="#dates-filter">date</a> or to specific <a href="#volumes-filter">volumes</a> in the series.</li>
+            <li>Narrow the <a href="#scope">scope</a> to specific sections of the website.</li>
+            <li>Use <a href="#keywords">query syntax</a> to perform phrase, boolean, wildcard, and proximity queries.</li>
+        </ol>
+    
         <h2 id="search-options">Search options</h2>
-        <p><strong>Search options</strong>, under the search field, lets you choose how to
-        search and how closely to match your words. When it is closed, its
-        summary tells you which options are on. <strong>Reset options</strong> turns them all off
-        and keeps your search.</p>
-
-        <h3 id="search-method">Search method</h3>
-        <p><strong>Keywords</strong>, the default, finds the words you type, in any of the
-        ways described under <a href="#keywords">Searching with Keywords</a> below.</p>
-        <p id="hybrid"><strong>Keywords and meaning</strong> (hybrid mode) also finds passages on
-        the same subject that use different words (semantic search). It ranks them together
-        with the keyword matches. It finds passages by meaning in every section
-        of the site. Phrases, Booleans and wildcards work only on the
-        keyword side, so choose Keywords when those matter most. For example, with Keywords,
-        <em>nuclear accident in Ukraine</em> finds the few documents that use all four words.
-        With Keywords and meaning, it also finds documents about Chernobyl that describe the
-        accident differently.</p>
+        <p>The <strong>Search options</strong> pane lets you control how strictly the search engine
+                    interprets your keywords. Open the pane to set these options. A summary tells
+                    you which options are active. The <strong>Reset options</strong> button restores
+                    the pane to its defaults.</p>
+        
+        <h3 id="keywords-vs-meaning">Keywords and meaning modes</h3>
+        <p id="keywords">The default search mode, <strong>Keywords</strong>, finds documents that contain all of
+                    the terms you entered. (A rich syntax is available for searching for
+                    phrases, apply wildcards or boolean logic, or look for terms within a fixed
+                    proximity; see <a href="#query-syntax">Searching with Keywords</a> below. Options
+                    for case sensitivity, punctuation sensitivity, and stemming are described below
+                    under <a href="#matching">Matching</a>)</p>
+        <p id="keywords-and-meaning">The new <strong>Keywords and meaning</strong> mode does the same—but also
+                    finds passages that contain related words. (This feature is also known as
+                    “hybrid semantic search.”) For example, in the plain Keywords mode, a search for
+                        <em>nuclear accident in Ukraine</em> finds documents that contain all four
+                    words. With Keywords and meaning mode, the website also surfaces documents that
+                    may not contain all four of these words but nonetheless bear a some semantic similarity—on the subject of
+                    this incident or related subjects. Each search result in this mode includes <a href="#scoring">scoring indicators</a> of how strong the keyword or meaning scores played into the items’s position in the list of results. To learn more about this feature and how to provide your
+                    feedback, see <a href="#about-hybrid">About Keywords and Meaning</a>.</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
                 <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
@@ -56,14 +70,14 @@
                 <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents&amp;mode=hybrid">nuclear accident in ukraine</a></p>
             </div>
         </div>
-
+        
         <h3 id="matching">Matching</h3>
-        <p>These three options work with either search method. Word forms finds more results.
-        Exact case and exact punctuation find fewer.</p>
-        <p id="word-forms"><strong>Word forms (stemming)</strong> also finds the other forms of
-        each word: <em>hijack</em> also finds <em>hijacking</em>, <em>hijacked</em> and
-        <em>hijackers</em>. It does not combine with exact case or exact punctuation, which
-        turn it off. Compare:</p>
+        <p>The three Matching options control how strictly or loosely your keyword search is
+                    performed. Word forms finds more results. Exact case and exact punctuation find
+                    fewer.</p>
+        <p id="word-forms"><strong>Word forms</strong> (also known as “stemming”) also finds the
+                    other forms of each word. For example, <em>hijack</em> also finds
+                        <em>hijacking</em>, <em>hijacked</em> and <em>hijackers</em>. Compare:</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
                 <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
@@ -72,11 +86,14 @@
             <div class="hsg-search-example__case">
                 <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords &#183; Word forms on</p>
                 <p><a href="[[ $context-path ]]/search?q=hijack&amp;within=documents&amp;stem=yes">hijack</a></p>
+                        <p>The Word forms mode, which broadens search, cannot be combined with the
+                            other two modes, which narrow them. </p>
             </div>
         </div>
-        <p id="exact-case"><strong>Exact case</strong> matches capital and lowercase letters as
-        you typed them. For example, <em>AID</em> finds the Agency for International
-        Development but not the word <em>aid</em>. Compare:</p>
+        <p id="exact-case"><strong>Exact case</strong> matches capital and lowercase letters,
+                    exactly as you entered them. For example, in researching the Agency for
+                    International Development, you may wish to search for <em>AID</em> and skip
+                    documents that only contain <em>aid</em>. Compare:</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
                 <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
@@ -87,10 +104,10 @@
                 <p><a href="[[ $context-path ]]/search?q=AID&amp;within=documents&amp;case=yes">AID</a></p>
             </div>
         </div>
-        <p id="exact-punctuation"><strong>Exact punctuation</strong> keeps punctuation as
-        part of a word, as you typed it. With it on, <em>Moscow's</em> finds only
-        <em>Moscow&#8217;s</em>. With it off, the same search finds every
-        <em>Moscow</em>. Compare:</p>
+        <p id="exact-punctuation"><strong>Exact punctuation</strong> matches punctuation in the
+                    terms you entered. With it on, <em>Moscow's</em> finds only
+                        <em>Moscow&#8217;s</em>. With it off, the same search finds every
+                        <em>Moscow</em>. Compare:</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
                 <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
@@ -102,40 +119,13 @@
             </div>
         </div>
 
-        <h2 id="defaults">Defaults</h2>
-        <ul class="usa-list">
-            <li>By default, the search engine returns documents from the entire site<sup>&#8224;</sup>
-            containing <strong>all</strong> of the search terms you enter. (Note: Before December
-            2017, the search engine's default behavior was to return documents containing
-            <strong>any</strong> of the terms. To perform that kind of search now, just place an
-            <a href="#booleans">OR</a> boolean operator between each term.)</li>
-            <li>All keyword searches are <strong>case-insensitive</strong>, so searching
-            for "SALT" will return the same results as searching for "salt," unless you
-            turn on <a href="#exact-case">Exact case</a>.</li>
-            <li>You can refine a query by:
-                <ol class="usa-list">
-                    <li>narrowing its scope to specific sections of the website;</li>
-                    <li>using phrase, boolean, wildcard, and proximity operators in your keyword search; and</li>
-                    <li>filtering results by date and time ranges or specific <em>Foreign Relations</em> volumes.</li>
-                </ol>
-            </li>
-        </ul>
-        <p><sup>&#8224;</sup> Note that the search engine's results are limited to the
-        materials that the Office of the Historian has digitized. Please consult the
-        full list of <em>Foreign Relations</em> volumes <a href="[[ $context-path ]]/historicaldocuments">by administration</a>
-        to see which volumes have been digitized (indicated by the phrase, "full text," next to
-        each volume's title). For early <em>FRUS</em> volumes not yet available here, we provide
-        links to the <a href="https://uwdc.library.wisc.edu/collections/FRUS/">University of
-        Wisconsin Madison <em>FRUS</em> collection</a>, or in some circumstances, WorldCat.</p>
-
         <h2 id="scope">Scope</h2>
         <p>Beneath the keyword search field is a set of checkboxes, labeled "Filter by
         Section." Selecting any of the checkboxes can narrow the scope of your
         search to specific sections of the website, resulting in a faster, more
         specific query. The default set of checkboxes contains the major content sections of the website:</p>
         <ul class="usa-list">
-            <li>Historical Documents &#8212; Includes <em>Foreign Relations of the United States</em> documents</li>
-            <li>Department History &#8212; Includes Principal Officers and Chiefs of Mission, Travels
+            <li>Historical Documents &#8212; Includes <em>Foreign Relations of the United States</em> documents</li>            <li>Department History &#8212; Includes Principal Officers and Chiefs of Mission, Travels
             of the President and Secretary, Visits of Foreign Leaders, etc.</li>
             <li>Countries &#8212; Includes Guide to the United States' History of Recognition,
             Diplomatic, and Consular Relations, by Country, since 1776</li>
@@ -148,12 +138,12 @@
         you could select these two sections and enter the keyword "peace":</p>
         <div class="hsg-search-example">
             <p class="hsg-search-example__options">&#9745; Department History<br/>&#9745; Retired Resources (Milestones)</p>
-            <p><a href="[[ $context-path ]]/search?q=peace&amp;within=department&amp;within=retired&amp;sort-by=relevance">peace</a> (click to try this search)</p>
+            <p><a href="[[ $context-path ]]/search?q=peace&amp;within=department&amp;within=retired&amp;sort-by=relevance">peace</a></p>
         </div>
         <p>If no scope checkboxes are selected, the entire site will be searched. To
         achieve the best results, combine scope with the following keyword search operators:</p>
 
-        <h2 id="keywords">Searching with Keywords</h2>
+        <h2 id="query-syntax">Searching with Keywords</h2>
         <h3 id="phrases">Phrases</h3>
         <p>When you type your search terms into the box, the search engine will
         search for those terms, individually, anywhere in a document. To force
@@ -348,24 +338,23 @@
             <p><a href="[[ $context-path ]]/search?q=&amp;volume-id=frus1969-76v10&amp;volume-id=frus1969-76v35&amp;within=documents&amp;start-date=1974-08-09&amp;end-date=1974-08-10&amp;start-time=12:00&amp;end-time=18:30&amp;sort-by=date-asc">live example</a></p>
         </div>
 
-        <h2 id="results">Reading Your Results</h2>
-        <p>Each result shows where it was found and, under Keyword Results, the
-        passages that match your words. The results page also shows why each result is
-        there and gives you ways to narrow the list.</p>
+        <h2 id="results">Results</h2>
+        <p>After you submit a search, the website displays any matching results. Each result contains a title that links to the resource,
+        passages that match the keywords you entered (known as “keyword-in-context”, or KWIC, results), and certain metadata about the resource.</p>
 
-        <h3 id="rollups">Volumes, Chapters, and Sections That Match</h3>
-        <p>When you search with keywords and your search includes Historical Documents,
-        up to two lists may appear above the results. Click a list's heading to open
+        <h3 id="rollups">Matching Volume, Chapter, and Section Titles</h3>
+        <p>When you perform a keyword search and the results include resources from the <em>Foreign Relations</em> series,
+        two additional lists may appear above the results. Click a list's heading to open
         it.</p>
         <ul>
-            <li><strong>Volumes with your words in the title</strong> lists the
+            <li><strong>Volumes</strong> lists the
             <em>Foreign Relations</em> volumes whose titles contain your keywords, such as
             <em>China, 1973&#8211;1976</em> for a search for china. It doesn't appear when
-            you have already chosen volumes under Filtering by Volume.</li>
-            <li><strong>Chapters and sections that match</strong> lists the chapters and
+            you have already selected volumes via <a href="#volumes-filter">Filtering by Volume</a>.</li>
+            <li><strong>Chapters and sections</strong> lists the chapters and
             sections whose headings or introductions match your search, grouped by volume,
-            the best matches first. The documents inside them are listed among the results
-            as usual. In <a href="#hybrid">Keywords and meaning</a> mode, the chapters and
+            with the best matches first. The documents inside them are listed among the results
+            as usual. In <a href="#keywords-and-meaning">Keywords and meaning</a> mode, the chapters and
             sections closest in meaning to your search join the list.</li>
         </ul>
         <div class="hsg-search-example">
@@ -373,27 +362,19 @@
             <p><a href="[[ $context-path ]]/search?q=gorbachev&amp;within=documents">gorbachev</a></p>
         </div>
 
-        <h3 id="timeline">Results on a Timeline</h3>
-        <p>When you search Historical Documents alone, a timeline above the results shows
-        how many of the documents found are dated in each day, month, year, or span of
-        years, depending on how much time the results cover. Each document counts at its
-        earliest date. On a phone the timeline starts closed: tap its heading to open
-        it.</p>
-        <p>Click a bar, or drag across several, to narrow the results to those dates. The
-        summary above the results then names the dates you picked, with a link to clear
-        them, and they stay in place as you page through the results or change your
-        keywords. In <a href="#hybrid">Keywords and meaning</a> mode, the timeline counts
-        the results found both ways.</p>
-        <p>If you search other sections as well, the results page offers a link instead:
-        &#8220;See historical documents in these results on a timeline.&#8221; It runs the
-        same search on Historical Documents alone.</p>
+        <h3 id="timeline">Interactive Timeline</h3>
+        <p>When searching within Historical Documents, an interactive timeline of results appears, showing
+        how many documents found across the span of time the results cover. Click on a span or drag across several spans to narrow the results to those dates.</p>
+        <p>If you search other sections as well, the results page offers a link to activate the timeline by limiting the
+        same search to Historical Documents.</p>
         <div class="hsg-search-example">
             <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
             <p><a href="[[ $context-path ]]/search?q=detente&amp;within=documents">detente</a></p>
         </div>
 
-        <h3 id="found-by">How a Result Was Found</h3>
-        <p>In <a href="#hybrid">Keywords and meaning</a> mode, each result has one or two
+        <h3 id="scoring">Scoring</h3>
+        <p>In <a href="#keywords">Keywords</a> mode, results are sorted in relevance order, most relevant results first.</p>
+        <p>In <a href="#keywords-and-meaning">Keywords and meaning</a> mode, each result has one or two
         labels. <strong>Words</strong> means the result contains the words you typed,
         matched with the options you chose. <strong>Meaning</strong> means the result is on
         the same subject, even if it doesn't use your words. A result can have both.</p>
@@ -414,8 +395,25 @@
         <p id="hybrid-order">In Keywords and meaning mode, results sorted by relevance combine
         the two rankings. Results found both ways, or ranked high in either search, appear
         near the top. Below them, keyword matches and meaning matches alternate. The summary
-        above the results notes this: &#8220;Ranked by combining keyword and meaning
-        matches.&#8221;</p>
+        above the results notes this: “Ranked by combining keyword and meaning
+        matches.”</p>
+
+        <h2 id="about-hybrid">About Keywords and Meaning Mode</h2>
+        <p>Keywords and meaning mode (“hybrid semantic search”) is an experimental feature. We are still assessing how well it
+        works and how we can improvement. The feature is certain to change as we gather feedback.</p>
+        <ul>
+            <li><strong>The model.</strong> Meaning search compares your search with the site's
+            passages using <a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2">all-MiniLM-L6-v2</a>,
+            an openly available language model. It runs on our servers.</li>
+            <li><strong>What it reads.</strong> For each document, the model currently reads only the
+            beginning of its text: the first 128 tokens, roughly the first 100 words. A document
+            whose subject only comes up further down may not be found by meaning, though a
+            keyword match still finds it. We plan to extend this as we assess the feature's
+            effectiveness and the resources needed to do so.</li>
+            <li><strong>Your feedback.</strong> We would like to hear how it works for you:
+            searches that helped you find new sources, and searches that didn’t work as expected. Please reach us
+            through our <a href="[[ $context-path ]]/about/contact-us">Contact Us</a> page.</li>
+        </ul>
     </div>
 
     [# The Search section's list, on the left as every section's list is. Search
@@ -436,15 +434,15 @@
     <nav aria-labelledby="search-tips-contents-heading" class="usa-in-page-nav__nav">
         <h2 class="usa-in-page-nav__heading" id="search-tips-contents-heading">On this page</h2>
         <ul class="usa-in-page-nav__list">
+            <li class="usa-in-page-nav__item"><a href="#defaults">Default settings</a></li>
             <li class="usa-in-page-nav__item"><a href="#search-options">Search options</a>
                 <ul class="usa-sidenav__sublist">
-                    <li class="usa-sidenav__item"><a href="#search-method">Search method</a></li>
+                    <li class="usa-sidenav__item"><a href="#keywords-vs-meaning">Keywords and meaning modes</a></li>
                     <li class="usa-sidenav__item"><a href="#matching">Matching</a></li>
                 </ul>
             </li>
-            <li class="usa-in-page-nav__item"><a href="#defaults">Defaults</a></li>
             <li class="usa-in-page-nav__item"><a href="#scope">Scope</a></li>
-            <li class="usa-in-page-nav__item"><a href="#keywords">Searching with Keywords</a>
+            <li class="usa-in-page-nav__item"><a href="#query-syntax">Searching with Keywords</a>
                 <ul class="usa-sidenav__sublist">
                     <li class="usa-sidenav__item"><a href="#phrases">Phrases</a></li>
                     <li class="usa-sidenav__item"><a href="#booleans">Booleans</a></li>
@@ -464,13 +462,14 @@
                 </ul>
             </li>
             <li class="usa-in-page-nav__item"><a href="#volumes-filter">Filtering by Volume</a></li>
-            <li class="usa-in-page-nav__item"><a href="#results">Reading Your Results</a>
+            <li class="usa-in-page-nav__item"><a href="#results">Results</a>
                 <ul class="usa-sidenav__sublist">
-                    <li class="usa-sidenav__item"><a href="#rollups">Volumes, Chapters, and Sections That Match</a></li>
-                    <li class="usa-sidenav__item"><a href="#timeline">Results on a Timeline</a></li>
-                    <li class="usa-sidenav__item"><a href="#found-by">How a Result Was Found</a></li>
+                    <li class="usa-sidenav__item"><a href="#rollups">Matching Volume, Chapter, and Section Titles</a></li>
+                    <li class="usa-sidenav__item"><a href="#timeline">Interactive Timeline</a></li>
+                    <li class="usa-sidenav__item"><a href="#scoring">Scoring</a></li>
                 </ul>
             </li>
+            <li class="usa-in-page-nav__item"><a href="#about-hybrid">About Keywords and Meaning Mode</a></li>
         </ul>
     </nav>
     [% endtemplate %]
