@@ -685,7 +685,8 @@ describe("hybrid search mode (semantic MVP)", () => {
     it("keeps a heading's words in their order around its italic parts", () => {
         // "<hi>Mr. Seward to Mr. Haldeman</hi>." read ".Mr. Seward to Mr.
         // Haldeman": the heading's own text came before its children's
-        cy.visit("search?q=haldeman&within=documents");
+        // within its volume, so that it is on the first page on any corpus
+        cy.visit("search?q=haldeman&within=documents&volume-id=frus1861");
         cy.get("main a[href$='/frus1861/d281']").first().invoke("text")
             .should((text) => expect(text.replace(/\s+/g, " ").trim()).to.eq("Mr. Seward to Mr. Haldeman."));
     });
