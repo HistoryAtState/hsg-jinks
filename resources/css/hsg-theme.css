@@ -3245,13 +3245,15 @@ figure:has(> .tei-media > .hsg-video) {
    read as siblings of the rollups: a box, a summary in the link color, and
    the browser's own triangle in that color. */
 .hsg-rollups,
-.hsg-timelines {
+.hsg-timelines,
+.hsg-timeline-offer {
     display: grid;
     gap: var(--uswds-space-1, 0.5rem);
     margin: var(--uswds-space-2, 1rem) 0;
 }
 
-.hsg-rollups + .hsg-timelines {
+.hsg-rollups + .hsg-timelines,
+.hsg-rollups + .hsg-timeline-offer {
     margin-top: calc(var(--uswds-space-1, 0.5rem) - var(--uswds-space-2, 1rem));
 }
 
@@ -3394,6 +3396,25 @@ figure:has(> .tei-media > .hsg-video) {
 
 .hsg-timeline-nudge {
     margin: var(--uswds-space-2, 1rem) 0;
+}
+
+/* The card offering the timeline where it isn't shown (srch:timeline):
+   set like the disclosures' summaries beside it, but in the text color,
+   since its title opens nothing; the link after it does. */
+.hsg-disclosure.hsg-timeline-nudge {
+    margin: 0;
+    color: var(--uswds-color-ink);
+}
+
+.hsg-timeline-nudge__title {
+    margin: 0;
+    font-family: var(--uswds-font-sans);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.hsg-timeline-nudge__action {
+    font-weight: 400;
 }
 
 /* pb-timeline's own label: it names the span of the bars drawn (after a

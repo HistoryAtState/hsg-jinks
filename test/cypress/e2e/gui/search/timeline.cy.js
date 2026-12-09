@@ -79,8 +79,12 @@ describe("search timelines", () => {
         cy.visit("search?q=cuba&mode=hybrid");
         cy.get(".usa-collection").should("exist");
         cy.get(".hsg-timelines").should("not.exist");
+        cy.get(".hsg-timeline-nudge__title").invoke("text").then((text) =>
+            expect(text.replace(/\s+/g, " ").trim()).to.eq("Timeline of documents matching “cuba” (apply Historical Documents filter)"));
+        cy.get(".hsg-timeline-nudge details, .hsg-timeline-nudge summary").should("not.exist");
+        cy.get(".hsg-timeline-nudge").should("have.css", "background-color", "rgb(255, 255, 255)");
         cy.get(".hsg-timeline-nudge a")
-            .should("have.text", "See historical documents in these results on a timeline")
+            .should("have.text", "apply Historical Documents filter")
             .and("have.attr", "href")
             .and("match", /within=documents/)
             .and("match", /q=cuba/)

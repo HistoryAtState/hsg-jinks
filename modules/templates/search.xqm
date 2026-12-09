@@ -819,6 +819,15 @@ declare function srch:title-rollups($context as map(*)) as element(div)? {
  : filters (Date and Volumes) do: when it is the only section searched
  : (srch:date-filter-active).
  :)
+(:~ A timeline's title, by the keyword, quoted as the rollups quote it; a
+ : search with none has documents found, not matching. :)
+declare %private function srch:timeline-title($r as map(*)) as xs:string {
+    let $q := normalize-space($r?q)
+    return
+        if ($q ne "") then "Timeline of documents matching &#8220;" || $q || "&#8221;"
+        else "Timeline of the documents found"
+};
+
 declare function srch:timeline($context as map(*)) as element()? {
     let $r := srch:results($context)
     return
@@ -827,8 +836,17 @@ declare function srch:timeline($context as map(*)) as element()? {
         else if (not(srch:date-filter-active($r?within))) then
             (: wherever those filters are off, a search with FRUS hits is
                offered the same search limited to Historical Documents :)
+            (: a white card among the disclosures, titled as the timeline would
+               be, with a link to that search; the title opens nothing, so it
+               has no triangle and is not in the links' color :)
             if (exists($r?("results-vol-ids"))) then
-                <p class="hsg-timeline-nudge"><a href="{$context?context-path}/search?{srch:pagination-query-string(map:put(map:remove($r, 'volume-id'), 'within', 'documents'), 1)}">See historical documents in these results on a timeline</a></p>
+                <section class="hsg-timeline-offer" aria-label="Timeline">
+                    <div class="hsg-disclosure hsg-timeline-nudge">
+                        <p class="hsg-timeline-nudge__title">{srch:timeline-title($r) || " "}
+                            <span class="hsg-timeline-nudge__action">(<a href="{$context?context-path}/search?{srch:pagination-query-string(map:put(map:remove($r, 'volume-id'), 'within', 'documents'), 1)}">apply Historical Documents filter</a>)</span>
+                        </p>
+                    </div>
+                </section>
             else
                 ()
         else
@@ -840,11 +858,7 @@ declare function srch:timeline($context as map(*)) as element()? {
                pb-timeline never loaded throws on every mouseup in the page. :)
             (: titled by the keyword, quoted as the rollups quote it; a
                search with none has documents found, not matching :)
-            let $q := normalize-space($r?q)
-            let $quoted := if ($q ne "") then "&#8220;" || $q || "&#8221;" else ()
-            let $title :=
-                if (exists($quoted)) then "Timeline of documents matching " || $quoted
-                else "Timeline of the documents found"
+            let $title := srch:timeline-title($r)
             (: no dated hit at all: say so rather than offer an empty timeline
                (search-timeline.js says the same if the counts come back empty) :)
             let $counts := ($r?("date-counts")?counts, map {})[1]
