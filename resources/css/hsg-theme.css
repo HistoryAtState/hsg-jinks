@@ -3381,10 +3381,6 @@ figure:has(> .tei-media > .hsg-video) {
 }
 
 /* The timelines' own parts, in the site's colors. */
-.hsg-dates-clear {
-    white-space: nowrap;
-}
-
 .hsg-timeline__hint,
 .hsg-timeline-nudge {
     margin: var(--uswds-space-1, 0.5rem) 0 0;
@@ -3400,10 +3396,12 @@ figure:has(> .tei-media > .hsg-video) {
     margin: var(--uswds-space-2, 1rem) 0;
 }
 
-/* pb-timeline's "Showing: 1800 – 1989" label and its clear button, only
-   once dates are picked (srch:timeline): until then the label only
-   repeats the timeline's own span, and there is nothing to clear. */
-.hsg-timeline:not(.hsg-timeline--picked) pb-timeline::part(label) {
+/* pb-timeline's own label: it names the span of the bars drawn (after a
+   pick of 1985, "Feb 1985–Dec 1985", where the results begin and end),
+   not the pick, which the applied filters name and clear ("Timeline:
+   1985", srch:applied-filters). The timeline has no reset button either
+   (srch:timeline), so nothing in the label is needed. */
+.hsg-timeline pb-timeline::part(label) {
     display: none;
 }
 
@@ -3444,11 +3442,6 @@ figure:has(> .tei-media > .hsg-video) {
     height: auto;
     line-height: 1.2;
     padding: 0 0 0 2px;
-}
-
-.hsg-timeline pb-timeline::part(label) {
-    color: var(--uswds-color-base-darkest);
-    font-size: 0.8125rem;
 }
 
 /* FRUS History research list: the byline and the post's date are separate
