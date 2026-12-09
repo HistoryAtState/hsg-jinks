@@ -9,7 +9,7 @@
 // other overrides here).
 //
 // Selecting: a date or range picked on a timeline searches again within the
-// picked bins (the dates parameter), and resetting the timeline removes them.
+// picked bins, as the date filter's start and end dates (search below).
 // Everything else about the search is kept.
 (function () {
     async function load(timeline, counts) {
@@ -122,17 +122,24 @@
         });
     }
 
-    // Searches again within the picked bins, sent as the dates parameter
-    // the jinks timeline profile uses: ";"-separated years, months or days,
-    // which the search turns into a drill-down on the date facet, so the
-    // results are exactly the hits the bars counted. The form's start and
-    // end dates are left as they are.
+    // Searches again within the picked bins, as the date filter's own start
+    // and end dates: the first bin's year, month or day to the last's, in the
+    // form the filter takes (YYYY, YYYY-MM or YYYY-MM-DD). The site's proxy
+    // passes only the search page's long-standing parameters, so a pick uses
+    // them rather than a parameter of its own, and the form's date fields
+    // show the pick. The filter keeps a document whose dates fall wholly
+    // inside the range, while a bar counts each document at its earliest
+    // date, so a pick can find a few fewer results than its bar counted.
+    // Picked times belong to the old dates, so they go.
     function search(dates) {
         const url = new URL(window.location.href);
         url.searchParams.delete("start");
         url.searchParams.delete("dates");
         if (dates.length) {
-            url.searchParams.set("dates", dates.join(";"));
+            const sorted = [...dates].sort();
+            ["start-time", "end-time"].forEach((name) => url.searchParams.delete(name));
+            url.searchParams.set("start-date", sorted[0]);
+            url.searchParams.set("end-date", sorted[sorted.length - 1]);
         }
         window.location.assign(url.toString());
     }
@@ -370,7 +377,13 @@
     };
     document.addEventListener("pb-timeline-daterange-changed", picked);
     document.addEventListener("pb-timeline-date-changed", picked);
-    document.addEventListener("pb-timeline-reset-selection", () => search([]));
+    // Resetting clears a pick still sent the old way (dates); a pick made as
+    // start and end dates is cleared in the date filter like any other.
+    document.addEventListener("pb-timeline-reset-selection", () => {
+        if (new URLSearchParams(window.location.search).has("dates")) {
+            search([]);
+        }
+    });
 
     // The dates picked on the timeline narrow the search's own results, so
     // they and the form's start and end dates go together. Applying new
