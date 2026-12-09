@@ -3282,9 +3282,10 @@ figure:has(> .tei-media > .hsg-video) {
        its own column even where it holds no results. */
     --pb-timeline-color-light: var(--hsg-timeline-stripe-light, #ffffff);
     --pb-timeline-color-dark: var(--hsg-timeline-stripe-dark, var(--uswds-color-base-lightest, #f0f0f0));
-    /* the month initials: small and gray, under the year labels */
+    /* the month initials: small and gray, under the year labels, dark
+       enough for 4.5:1 on the gray stripes */
     --pb-timeline-title-font-size: 10px;
-    color: var(--uswds-color-base);
+    color: var(--uswds-color-base-dark);
 }
 
 /* The year (or span) over its bars as plain text, rather than
