@@ -11,7 +11,7 @@ describe("persons and terms entries are link targets", () => {
         cy.visit(url);
         const id = url.split("#")[1];
         cy.get(`main li#${id}`).should("contain.text", name).and(($li) => {
-            // scrolled into view (smoothly, so retried), below the sticky header
+            // scrolled into view (smoothly, so retried)
             const { top, bottom } = $li[0].getBoundingClientRect();
             const win = $li[0].ownerDocument.defaultView;
             expect(top, "top").to.be.greaterThan(0);
