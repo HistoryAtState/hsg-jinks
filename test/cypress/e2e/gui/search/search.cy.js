@@ -322,7 +322,7 @@ describe("results page: filter panel, cards and controls (OP#1420)", () => {
 
     it("prose links use the theme link colour, not the browser default", () => {
         cy.visit("search?q=salt");
-        cy.contains(".hsg-search-results > p a", "Search Tips").should("have.css", "color", "rgb(44, 96, 138)");
+        cy.contains(".hsg-search-results > p a", "Search tips").should("have.css", "color", "rgb(44, 96, 138)");
     });
 });
 
@@ -531,7 +531,7 @@ describe("search landing page layout and shared sidebar (OP#1436)", () => {
             });
         });
         cy.get("main h1").invoke("text").then((t) => expect(t.trim()).to.equal("Search"));
-        cy.contains("main p", "Enter one or more words to search the Office of the Historian website").find("a").should("have.attr", "href").and("match", /\/search\/tips$/);
+        cy.contains("main p", "Enter keywords to search the Office of the Historian website").find("a").should("have.attr", "href").and("match", /\/search\/tips$/);
         cy.get("#search-field").should(($field) => {
             const form = $field.closest("form")[0].getBoundingClientRect().width;
             const button = $field.siblings("button")[0].getBoundingClientRect().width;
@@ -765,7 +765,7 @@ describe("hybrid search mode (semantic MVP)", () => {
             cy.get(`main ${$a.attr("href")}`).should("match", "h2, h3, h4");
         });
         cy.get("aside nav.usa-in-page-nav__nav").should("have.length", 1).within(() => {
-            cy.contains("a", "Search method").should("have.attr", "href", "#search-method");
+            cy.contains("a", "Keywords and meaning modes").should("have.attr", "href", "#keywords-vs-meaning");
             ["month-year", "single-year", "year-range"].forEach((id) => cy.get(`a[href='#${id}']`).should("have.length", 1));
             cy.contains("a", "Matching").should("have.attr", "href", "#matching");
             cy.contains("a", "Filtering by Volume").should("have.attr", "href", "#volumes-filter");
@@ -790,10 +790,10 @@ describe("hybrid search mode (semantic MVP)", () => {
     it("tips page documents the search options with live examples (OP#1631)", () => {
         cy.visit("search/tips");
         cy.contains("h2", "Search options").should("have.attr", "id", "search-options");
-        ["search-method", "matching", "hybrid", "word-forms", "exact-case", "exact-punctuation"]
+        ["keywords-vs-meaning", "matching", "keywords", "keywords-and-meaning", "word-forms", "exact-case", "exact-punctuation"]
             .forEach((id) => cy.get(`main #${id}`).should("exist"));
         cy.contains("main h3", "Matching").should("have.attr", "id", "matching");
-        cy.get("main #hybrid").should("contain.text", "Keywords and meaning").and("contain.text", "meaning");
+        cy.get("main #keywords-and-meaning").should("contain.text", "Keywords and meaning").and("contain.text", "meaning");
         cy.get("main #word-forms").should("contain.text", "Word forms");
         // each option has an example that turns it on, next to one without
         cy.get("main .hsg-search-example__case a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
@@ -818,36 +818,51 @@ describe("hybrid search mode (semantic MVP)", () => {
         cy.get("main a[href*='punct=yes']").closest(".hsg-search-example__case").should("contain.text", "Exact punctuation on");
     });
 
-    it("tips page explains the found-by chips, their dots and the hybrid order", () => {
+    it("tips page explains the scoring chips, their dots and the hybrid order", () => {
         cy.visit("search/tips");
         cy.get("aside nav.usa-in-page-nav__nav").within(() => {
-            cy.contains("a", "Reading Your Results").should("have.attr", "href", "#results");
-            cy.contains("a", "How a Result Was Found").should("have.attr", "href", "#found-by");
+            cy.contains("a", "Results").should("have.attr", "href", "#results");
+            cy.contains("a", "Scoring").should("have.attr", "href", "#scoring");
             cy.contains("a", "Why This Result?").should("not.exist");
         });
         const text = (selector, until) => cy.get(selector).nextUntil(until).invoke("text").then((t) => t.replace(/\s+/g, " "));
-        text("main #found-by", "h3").should("contain", "Words means")
+        text("main #scoring", "h3").should("contain", "Words means")
             .and("contain", "Meaning means").and("contain", "both")
             .and("contain", "from one dot to five").and("contain", "best keyword match in this search");
-        cy.get("main #found-by").nextUntil("h3").find("a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
+        cy.get("main #scoring").nextUntil("h3").find("a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
         cy.get("main #why-this-result").should("not.exist");
         cy.get("main #hybrid-order").invoke("text").then((t) => t.replace(/\s+/g, " "))
             .should("contain", "Ranked by combining keyword and meaning matches.");
     });
 
-    it("tips page explains the rollups and the timeline, above the found-by chips", () => {
+    it("tips page explains the rollups and the timeline, above the scoring", () => {
         cy.visit("search/tips");
         cy.get("aside nav.usa-in-page-nav__nav").within(() => {
-            cy.contains("a", "Volumes, Chapters, and Sections That Match").should("have.attr", "href", "#rollups");
-            cy.contains("a", "Results on a Timeline").should("have.attr", "href", "#timeline");
+            cy.contains("a", "Matching Volume, Chapter, and Section Titles").should("have.attr", "href", "#rollups");
+            cy.contains("a", "Interactive Timeline").should("have.attr", "href", "#timeline");
         });
-        cy.get("main #results").nextAll("h3").then(($h3) => [...$h3].map((h) => h.id)).should("deep.equal", ["rollups", "timeline", "found-by"]);
+        cy.get("main #results").nextAll("h3").then(($h3) => [...$h3].map((h) => h.id)).should("deep.equal", ["rollups", "timeline", "scoring"]);
         const text = (selector) => cy.get(selector).nextUntil("h2, h3").invoke("text").then((t) => t.replace(/\s+/g, " "));
-        text("main #rollups").should("contain", "Volumes with your words in the title").and("contain", "Chapters and sections that match");
-        text("main #timeline").should("contain", "Click a bar, or drag across several")
-            .and("contain", "See historical documents in these results on a timeline.");
+        text("main #rollups").should("contain", "Volumes lists").and("contain", "Chapters and sections lists");
+        text("main #timeline").should("contain", "drag across several spans")
+            .and("contain", "limiting the same search to Historical Documents");
         cy.get("main #rollups").nextUntil("h3").find("a[href*='q=gorbachev'][href*='within=documents']").should("have.length", 1);
         cy.get("main #timeline").nextUntil("h3").find("a[href*='q=detente'][href*='within=documents']").should("have.length", 1);
+    });
+
+    it("tips page calls Keywords and meaning experimental, with notes at the end", () => {
+        cy.visit("search/tips");
+        cy.get("main #keywords-and-meaning a[href='#about-hybrid']").should("have.length", 1);
+        cy.get("aside nav.usa-in-page-nav__nav").contains("a", "About Keywords and Meaning Mode").should("have.attr", "href", "#about-hybrid");
+        cy.get("main h2").last().should("have.attr", "id", "about-hybrid");
+        cy.get("main #about-hybrid").nextUntil("h2").invoke("text").then((t) => t.replace(/\s+/g, " "))
+            .should("contain", "experimental").and("contain", "all-MiniLM-L6-v2").and("contain", "first 128 tokens").and("contain", "Contact Us");
+        cy.get("main #about-hybrid").nextUntil("h2").find("a[href$='/about/contact-us']").should("have.length", 1);
+    });
+
+    it("tips page links only to anchors it has", () => {
+        cy.visit("search/tips");
+        cy.get("main a[href^='#'], aside a[href^='#']").not("[href='#']").each(($a) => cy.get($a.attr("href")).should("have.length", 1));
     });
 
     it("tips page sets every example search off in one muted style", () => {
