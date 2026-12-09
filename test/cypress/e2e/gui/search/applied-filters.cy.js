@@ -3,13 +3,15 @@
 // them whether or not anything was found.
 
 describe("applied filters", () => {
-    const search = "search?within=documents&start-date=1960&end-date=1964&q=irkutsk&sort-by=relevance";
+    // FRUS has no historical documents before 1861, so these dates find
+    // nothing on any corpus; without them, "irkutsk" finds documents
+    const search = "search?within=documents&start-date=1800&end-date=1801&q=irkutsk&sort-by=relevance";
 
     it("names the keyword, section and dates when nothing is found", () => {
         cy.visit(search);
         cy.get(".hsg-results-summary").invoke("text").then((text) => {
             expect(text.replace(/\s+/g, " ").trim()).to.eq(
-                "No results were found for keyword “irkutsk” within documents between January 1, 1960 and December 31, 1964."
+                "No results were found for keyword “irkutsk” within documents between January 1, 1800 and December 31, 1801."
             );
         });
     });
@@ -18,7 +20,7 @@ describe("applied filters", () => {
         cy.visit(search);
         cy.get(".hsg-applied-filter").should("have.length", 2);
         cy.get(".hsg-applied-filter").eq(1)
-            .should("contain.text", "Jan 1, 1960 – Dec 31, 1964")
+            .should("contain.text", "Jan 1, 1800 – Dec 31, 1801")
             .find(".usa-sr-only").should("have.text", "Remove filter: ");
         cy.get(".hsg-applied-filter").eq(1).click();
         cy.location("search").should("not.include", "start-date").and("not.include", "end-date").and("include", "q=irkutsk");
