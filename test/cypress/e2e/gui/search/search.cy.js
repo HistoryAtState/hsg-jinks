@@ -695,7 +695,8 @@ describe("hybrid search mode (semantic MVP)", () => {
         const q = "qwxzvbt";
         cy.visit(`search?q=${q}&within=documents`);
         cy.get(".usa-collection__item").should("not.exist");
-        cy.visit(`search?q=${q}&within=documents&mode=hybrid`);
+        // every meaning match listed: a nonsense word's are all weak
+        cy.visit(`search?q=${q}&within=documents&mode=hybrid&strength=1`);
         cy.get(".usa-collection__heading a")
             .should("have.length.at.least", 1)
             .first()
@@ -710,7 +711,7 @@ describe("hybrid search mode (semantic MVP)", () => {
     const dots = ($chip) => $chip.find(".hsg-found-by__dots i.on").length;
 
     it("a meaning-only hit has a Meaning chip with its strength, and no scores", () => {
-        cy.visit("search?q=qwxzvbt&within=documents&mode=hybrid");
+        cy.visit("search?q=qwxzvbt&within=documents&mode=hybrid&strength=1");
         cy.get(".usa-collection__item").should("have.length.at.least", 1).each(($item) => {
             const $chip = $item.find(".hsg-found-by__chip--meaning");
             expect($chip.contents().first().text()).to.eq("Meaning");

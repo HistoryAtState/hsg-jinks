@@ -73,6 +73,13 @@ declare variable $srch:CACHE_CONFIG as map(*) := map {
  : duncdrum/existdb:experimental. k = KNN pool size before RRF fuse. :)
 declare variable $srch:EMBED_MODEL as xs:string := "all-MiniLM-L6-v2";
 declare variable $srch:VECTOR_K as xs:integer := 50;
+
+(:~ The fewest dots (srch:meaning-dots) a meaning match needs to be listed
+ : when the search doesn't say: 4, a similarity of 0.80 or more. Below it,
+ : on "nuclear accident in Ukraine", are mostly documents with nothing to do
+ : with Chernobyl. Results the keywords find too are listed whatever their
+ : meaning score. :)
+declare variable $srch:STRENGTH_DEFAULT as xs:integer := 4;
 declare variable $srch:RRF_K as xs:integer := 60;
 
 declare variable $srch:ft-query-options as map(*) := map {
@@ -504,12 +511,16 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
     let $yes := function($name) { normalize-space(page:parameter($context, $name, "")) eq "yes" }
     let $case := $yes("case")
     let $punct := $yes("punct")
+    (: the fewest dots a meaning match needs to be listed, 1 to 5
+       (srch:meaning-dots); $srch:STRENGTH_DEFAULT when absent or unreadable :)
+    let $strengthParam := normalize-space(page:parameter($context, "strength", ""))
+    let $strength := if (matches($strengthParam, "^[1-5]$")) then xs:integer($strengthParam) else $srch:STRENGTH_DEFAULT
     return map {
         "q": $q, "within": $section, "volume-id": $volumeId,
         "start-date": $startDate, "end-date": $endDate,
         "start-time": $startTime, "end-time": $endTime, "dates": $dates,
         "sort-by": $sortBy, "start": $start, "per-page": $perPage,
-        "mode": $mode,
+        "mode": $mode, "strength": $strength,
         "match": map { "stem": $yes("stem") and not($case or $punct), "case": $case, "punct": $punct }
     }
 };
@@ -570,7 +581,13 @@ declare %private function srch:results($context as map(*)) as map(*) {
                     map { "hits": (), "unreadable": contains(string($err:description), $srch:LUCENE-SYNTAX-ERROR) }
                 }
             let $luceneHits := $keyword?hits
-            (: no meaning search either for a query we ask the reader to fix :)
+            (: no meaning search either for a query we ask the reader to fix.
+               Every meaning match is kept here, however weak: the meaning
+               strength is applied as the results are read (srch:listed), so
+               it is not part of the cache key and changing it does not run
+               the search again. Leaving out the weakest matches does not
+               change the fused order of the rest, since they rank last in the
+               meaning leg. :)
             let $vectorRows :=
                 if ($p?mode eq "hybrid" and exists($p?q) and not($keyword?unreadable)) then
                     srch:query-vector-sections($queryConf, $p?q, $docs)
@@ -603,7 +620,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
             let $rollups := try { srch:rollups($p, $queryConf, $docs) } catch * { map {} }
             let $dateCounts :=
                 if (srch:date-filter-active($p?within)) then
-                    srch:timeline-counts($luceneHits, $vectorHits)
+                    srch:timeline-counts($luceneHits, $vectorHits, map:merge($vectorRows ! map:entry(.?id, srch:meaning-dots(.?score))))
                 else
                     ()
             return map {
@@ -634,8 +651,19 @@ declare %private function srch:results($context as map(*)) as map(*) {
             ()
         else
             cache:put($srch:CACHE, $queryId, map:put($entry, "orders", map:put($entry?orders, $sortBy, $sorted)))
-    let $hitCount := count($sorted)
-    let $window := subsequence($sorted, $p?start, $p?("per-page"))
+    (: the meaning matches strong enough to list ($p?strength dots or more,
+       srch:meaning-dots), and any the keywords found too: the nearest are
+       found whatever their distance, so a search with nothing close in
+       meaning would otherwise list its 50 nearest :)
+    let $scores := ($entry?scores, map { "meaning": map {}, "both": map {} })[1]
+    let $visitYears := ($entry?("visit-years"), map {})[1]
+    let $listed :=
+        if ($entry?fused and $p?strength gt 1) then
+            $sorted[srch:listed(., $scores, $p?strength, $visitYears)]
+        else
+            $sorted
+    let $hitCount := count($listed)
+    let $window := subsequence($listed, $p?start, $p?("per-page"))
     (: The page asks for its results several times, and the first call does
        the work: the sidebar's volume filter is rendered before the summary.
        So the first call keeps its time for the others to report. The time
@@ -658,16 +686,40 @@ declare %private function srch:results($context as map(*)) as map(*) {
             "results-vol-ids": $entry?results-vol-ids,
             "took": $took,
             "rollups": $entry?rollups,
-            "scores": ($entry?scores, map { "meaning": map {}, "both": map {} })[1],
+            "scores": $scores,
             "best-keyword-score": $entry?("best-keyword-score"),
-            "visit-years": ($entry?("visit-years"), map {})[1],
+            "visit-years": $visitYears,
             "unreadable": $entry?unreadable = true(),
             (: the timeline's counts, by date (srch:timeline-counts) :)
-            "date-counts": $entry?("date-counts"),
+            "date-counts": $entry?("date-counts") ! srch:date-counts(., $p?strength),
             "range-start": $entry?("range-start"),
             "range-end": $entry?("range-end")
         }
     ))
+};
+
+(:~
+ : Whether a hit of a hybrid search is listed at the meaning strength asked
+ : for: a keyword match always is, a meaning-only match when it has
+ : $strength dots or more. A visit stands for its year's page
+ : (srch:visits-by-year), which is listed when any of its visits is.
+ :)
+declare %private function srch:listed($hit as element(), $scores as map(*), $strength as xs:integer, $visitYears as map(*)) as xs:boolean {
+    let $nodes :=
+        if ($hit instance of element(visit)) then
+            let $year := $visitYears?(string(year-from-date(xs:date($hit/start-date))))
+            return if (exists($year)) then $year else $hit
+        else
+            $hit
+    return
+        some $node in $nodes
+        satisfies (
+            let $id := generate-id($node)
+            return
+                not(map:contains($scores?meaning, $id))
+                or map:contains($scores?both, $id)
+                or srch:meaning-dots($scores?meaning?($id)) ge $strength
+        )
 };
 
 (: ============== title rollups ============== :)
@@ -889,7 +941,7 @@ declare function srch:timeline($context as map(*)) as element()? {
  : query's facets too would count the hits both legs found twice. On an
  : index without the facet, every hit is read, by day.
  :)
-declare %private function srch:timeline-counts($keywordHits as element()*, $vectorHits as element()*) as map(*) {
+declare %private function srch:timeline-counts($keywordHits as element()*, $vectorHits as element()*, $dots as map(*)) as map(*) {
     let $read := function($hits as element()*, $scope as xs:string) as map(*) {
         map:merge(
             for $hit in $hits[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
@@ -905,12 +957,32 @@ declare %private function srch:timeline-counts($keywordHits as element()*, $vect
             ($facets, map { "scope": "Y", "counts": map {} })[1]
         else
             map { "scope": "D", "counts": $read($keywordHits, "D") }
-    let $vectorOnly := $read($vectorHits except $keywordHits, $keyword?scope)
+    let $vectorOnly := $vectorHits except $keywordHits
     return map {
         "scope": $keyword?scope,
+        "keyword": $keyword?counts,
+        (: the meaning-only matches' counts by their dots, 1 to 5, so the
+           meaning strength is applied when they are read (srch:date-counts) :)
+        "meaning": map:merge(
+            for $hit in $vectorOnly
+            let $n := ($dots?(generate-id($hit)), 1)[1]
+            group by $n
+            return map:entry($n, $read($hit, $keyword?scope))
+        )
+    }
+};
+
+(:~
+ : The timeline's counts at a meaning strength: the keyword matches' and the
+ : meaning-only matches' with $strength dots or more (srch:timeline-counts).
+ :)
+declare %private function srch:date-counts($counts as map(*), $strength as xs:integer?) as map(*) {
+    let $parts := ($counts?keyword, map:keys($counts?meaning)[. ge ($strength, 1)[1]] ! $counts?meaning?(.))
+    return map {
+        "scope": $counts?scope,
         "counts": map:merge(
-            for $date in distinct-values((map:keys($keyword?counts), map:keys($vectorOnly)))
-            return map:entry($date, sum(($keyword?counts($date), $vectorOnly($date))))
+            for $date in distinct-values($parts ! map:keys(.))
+            return map:entry($date, sum($parts ! .?($date)))
         )
     }
 };
@@ -1453,10 +1525,41 @@ declare function srch:results-summary($context as map(*)) as element(p) {
                     || ", sorted by " || (switch ($r?("sort-by")) case "date-asc" return "dates (oldest first)" case "date-desc" return "dates (most recent first)" default return "relevance")
                 }.
                 { if ($r?mode eq "hybrid" and $r?("sort-by") eq "relevance" and map:size($r?scores?meaning) gt 0) then " Ranked by combining keyword and meaning matches." else () }
+                { srch:strength-note($r) }
                 { if (exists($r?took)) then " Search completed in " || format-number($r?took, "0.000") || "s." else () }
             </p>
         else
-            <p class="usa-prose hsg-results-summary">No results were found {$criteria}.</p>
+            <p class="usa-prose hsg-results-summary">No results were found {$criteria}.{ srch:strength-note($r) }</p>
+};
+
+(:~ In hybrid mode, which meaning matches the results leave out, unless
+ : all are listed: " Meaning matches under 4 of 5 are left out." :)
+declare %private function srch:strength-note($r as map(*)) as xs:string? {
+    if ($r?mode eq "hybrid" and $r?strength gt 1) then
+        " Meaning matches under " || $r?strength || " of 5 are left out."
+    else ()
+};
+
+(:~ A meaning strength as the options name it. :)
+declare %private function srch:strength-label($strength as xs:integer) as xs:string {
+    srch:strength-short($strength)
+};
+
+(:~ A meaning strength as its button names it: All, 2+, 3+, 4+, 5. :)
+declare %private function srch:strength-short($strength as xs:integer) as xs:string {
+    switch ($strength)
+    case 1 return "All"
+    case 5 return "5"
+    default return $strength || "+"
+};
+
+(:~ What a meaning strength lists, under its buttons: "4 of 5 or more
+ : (default)". search-filters.js words it the same way as they change. :)
+declare %private function srch:strength-sentence($strength as xs:integer) as xs:string {
+    switch ($strength)
+    case 1 return "All matches, however weak"
+    case 5 return "5 of 5 only"
+    default return $strength || " of 5 or more" || (if ($strength eq $srch:STRENGTH_DEFAULT) then " (default)" else "")
 };
 
 (:~
@@ -1481,6 +1584,12 @@ declare function srch:applied-filters($context as map(*)) as element(div)? {
             "label": switch ($option) case "stem" return "Word forms" case "case" return "Match case" default return "Match punctuation",
             "href": $href(map:put($r, "match", map:put($r?match, $option, false())))
         },
+        if ($r?mode eq "hybrid" and $r?strength ne $srch:STRENGTH_DEFAULT) then
+            map {
+                "label": "Meaning strength: " || srch:strength-label($r?strength),
+                "href": $href(map:put($r, "strength", $srch:STRENGTH_DEFAULT))
+            }
+        else (),
         for $section in $within
         let $rest := $within[. ne $section]
         (: the dates and volumes filter only historical documents, and a
@@ -1530,7 +1639,7 @@ declare function srch:applied-filters($context as map(*)) as element(div)? {
                         <li>
                             <a class="hsg-applied-filters__clear" href="{$href(map:merge((
                                 map:remove($r, ("start-date", "end-date", "start-time", "end-time", "volume-id", "dates")),
-                                map { "within": "entire-site", "match": map {} }
+                                map { "within": "entire-site", "match": map {}, "strength": $srch:STRENGTH_DEFAULT }
                             ), map { "duplicates": "use-last" }))}">Clear all filters</a>
                         </li>
                     else ()
@@ -1604,6 +1713,7 @@ declare %private function srch:pagination-query-string($r as map(*), $start as x
         if (exists($r?dates)) then "timeline=" || encode-for-uri(string-join($r?dates, ";")) else (),
         "sort-by=" || $r?("sort-by"),
         if ($r?mode eq "hybrid") then "mode=hybrid" else (),
+        if ($r?mode eq "hybrid" and exists($r?strength) and $r?strength ne $srch:STRENGTH_DEFAULT) then "strength=" || $r?strength else (),
         ("stem", "case", "punct")[$r?match?(.)] ! (. || "=yes")
     ), "&amp;")
 };
@@ -1685,6 +1795,8 @@ declare function srch:pagination($context as map(*)) as element(nav)? {
 declare function srch:search-options($context as map(*)) as element(details) {
     let $hybrid := normalize-space(page:parameter($context, "mode", "keyword")) eq "hybrid"
     let $ticked := ("stem", "case", "punct")[normalize-space(page:parameter($context, ., "")) eq "yes"]
+    let $strengthParam := normalize-space(page:parameter($context, "strength", ""))
+    let $strength := if (matches($strengthParam, "^[1-5]$")) then xs:integer($strengthParam) else $srch:STRENGTH_DEFAULT
     let $results := normalize-space(page:parameter($context, "q", "")) ne ""
     return
         <details class="hsg-search-options">
@@ -1695,7 +1807,7 @@ declare function srch:search-options($context as map(*)) as element(details) {
             }
             <summary class="hsg-search-options__summary">
                 <span class="hsg-search-options__label">Search options</span>
-                <span class="hsg-search-options__state" data-hsg-search-state="">{srch:options-state($hybrid, $ticked)}</span>
+                <span class="hsg-search-options__state" data-hsg-search-state="">{srch:options-state($hybrid, $ticked, $strength)}</span>
             </summary>
             <div class="hsg-search-options__panel">
                 <div class="hsg-search-options__groups">
@@ -1717,6 +1829,36 @@ declare function srch:search-options($context as map(*)) as element(details) {
                                     </label>
                                 </div>
                         }
+                        {
+                            (: how strong a meaning match must be to be listed,
+                               for Keywords and meaning only (search-filters.js
+                               enables it with that method) :)
+                            ()
+                        }
+                        <fieldset class="usa-fieldset hsg-search-option hsg-search-option--strength" aria-describedby="meaning-strength-hint">
+                        { if ($hybrid) then () else attribute disabled { "disabled" } }
+                            <legend class="hsg-strength__legend">Meaning strength</legend>
+                            <div class="hsg-strength__scale">
+                            <div class="hsg-strength__buttons">{
+                                for $n in 1 to 5
+                                let $id := "strength-" || $n
+                                return (
+                                    <input class="hsg-strength__input" type="radio" id="{$id}" name="strength" value="{$n}" form="hsg-search">
+                                    { if ($n eq $strength) then attribute checked { "checked" } else () }
+                                    </input>,
+                                    <label class="hsg-strength__button" for="{$id}">{srch:strength-short($n)}</label>
+                                )
+                            }</div>
+                            <div class="hsg-strength__ends" aria-hidden="true"><span>more matches</span><span>stronger only</span></div>
+                            </div>
+                            <p class="hsg-strength__state">
+                                <span class="hsg-found-by__dots hsg-strength__dots" aria-hidden="true">{
+                                    for $i in 1 to 5 return <i class="{if ($i le $strength) then 'on' else 'off'}"/>
+                                }</span>
+                                <span data-hsg-strength-state="">{srch:strength-sentence($strength)}</span>
+                            </p>
+                            <span class="usa-hint" id="meaning-strength-hint">Results the keywords also find are always listed.</span>
+                        </fieldset>
                     </fieldset>
                     <fieldset class="usa-fieldset hsg-search-options__group">
                         <legend class="hsg-search-options__legend">Matching</legend>
@@ -1748,12 +1890,13 @@ declare function srch:search-options($context as map(*)) as element(details) {
 };
 
 (:~
- : What the options summary says: the method, then the match options that
- : are on, "Keywords · Word forms on". Word forms is left out while case or
+ : What the options summary says: the method, with a meaning strength
+ : other than the default, then the match options that are on, "Keywords
+ : and meaning (strength 3+) · Word forms on". Word forms is left out while case or
  : punctuation is on, as the search leaves it out. The script that keeps
  : it current as boxes change (search-filters.js) words it the same way.
  :)
-declare %private function srch:options-state($hybrid as xs:boolean, $ticked as xs:string*) as xs:string {
+declare %private function srch:options-state($hybrid as xs:boolean, $ticked as xs:string*, $strength as xs:integer) as xs:string {
     let $on := (
         if ($ticked = "stem" and not($ticked = ("case", "punct"))) then "Word forms" else (),
         if ($ticked = "case") then "Exact case" else (),
@@ -1761,6 +1904,7 @@ declare %private function srch:options-state($hybrid as xs:boolean, $ticked as x
     )
     return
         (if ($hybrid) then "Keywords and meaning" else "Keywords")
+        || (if ($hybrid and $strength ne $srch:STRENGTH_DEFAULT) then " (strength " || srch:strength-label($strength) || ")" else "")
         || (if (exists($on)) then " · " || string-join(($on[1], subsequence($on, 2) ! lower-case(.)), ", ") || " on" else "")
 };
 
@@ -1768,7 +1912,7 @@ declare %private function srch:options-state($hybrid as xs:boolean, $ticked as x
  : and parameters, minus mode, the match options and the page offset. :)
 declare %private function srch:reset-options-href($context as map(*)) as xs:string {
     let $query := string-join(
-        for $name in request:get-parameter-names()[not(. = ("mode", "stem", "case", "punct", "start"))]
+        for $name in request:get-parameter-names()[not(. = ("mode", "strength", "stem", "case", "punct", "start"))]
         for $value in request:get-parameter($name, ())[normalize-space(.) ne ""]
         return encode-for-uri($name) || "=" || encode-for-uri($value),
         "&amp;"

@@ -30,10 +30,10 @@ describe("the search options form", () => {
         cy.get(".hsg-search-options__label").should("have.text", "Search options");
         cy.get(".hsg-search-options__state").should("have.text", "Keywords");
         cy.get(".hsg-search-options legend").then(($l) => [...$l].map((l) => l.textContent.trim()))
-            .should("deep.equal", ["Search method", "Matching"]);
+            .should("deep.equal", ["Search method", "Meaning strength", "Matching"]);
         cy.get(".hsg-search-options input[type='radio']")
             .then(($r) => [...$r].map((r) => `${r.name}=${r.value}`))
-            .should("deep.equal", ["mode=keyword", "mode=hybrid"]);
+            .should("deep.equal", ["mode=keyword", "mode=hybrid", "strength=1", "strength=2", "strength=3", "strength=4", "strength=5"]);
         cy.get(".hsg-search-options input[type='checkbox']")
             .then(($boxes) => [...$boxes].map((box) => box.name))
             .should("deep.equal", ["stem", "case", "punct"]);
