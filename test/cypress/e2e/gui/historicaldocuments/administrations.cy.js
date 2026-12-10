@@ -25,6 +25,12 @@ describe("the administrations grid", { testIsolation: false }, () => {
             .and("match", /historicaldocuments\/lincoln$/);
     });
 
+    it("links \"within the volumes\" to a search of Historical Documents", () => {
+        cy.contains("main a", "within the volumes")
+            .should("have.attr", "href")
+            .and("match", /\/search\?within=documents$/);
+    });
+
     it("links both Nixon and Ford to the shared nixon-ford page", () => {
         cy.get("main .hsg-admin-cards a[href$='historicaldocuments/nixon-ford']")
             .should("have.length", 2);
