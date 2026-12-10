@@ -460,8 +460,12 @@ describe("search timelines", () => {
     });
 
     it("finds every year, month or day of a picked interval", () => {
+        // 0 when the search finds nothing, as it may on CI's 12 volumes
         const count = (url) =>
-            cy.visit(url).then(() => cy.get(".hsg-results-summary .search-count").invoke("text").then((text) => Number(text.replace(/,/g, ""))));
+            cy.visit(url).then(() => cy.get("main").then(($main) => {
+                const found = $main.find(".hsg-results-summary .search-count");
+                return found.length ? Number(found.first().text().replace(/,/g, "")) : 0;
+            }));
         count("search?q=cuba&within=documents&timeline=1959").then((a) => {
             count("search?q=cuba&within=documents&timeline=1960").then((b) => {
                 count("search?q=cuba&within=documents&timeline=1959/1960").should("equal", a + b);
