@@ -19,9 +19,11 @@ import module namespace config="http://www.tei-c.org/tei-simple/config" at "conf
 
 declare variable $social:SITE-NAME := "Office of the Historian";
 
-(: The card every page shares: the Office's logo (U.S. flag, the Department's
-   seal and "Office of the Historian, U.S. Department of State, Bureau of
-   Administration") centered on white, at the 1200 by 630 the large
+(: The card every page shares: the Office's vertical flag logo from the
+   Department's brand system (a-sks-oh-flag-logo-vertical-navy: the U.S. flag
+   and the Department's seal above "Bureau of Administration", "Office of the
+   Historian" and "U.S. Department of State"), unaltered, centered on white,
+   at the 1200 by 630 the large
    "summary_large_image" card and Facebook's and LinkedIn's previews expect.
    Few pages have an image of their own, and none yet large enough to
    replace it. Served by the app, so its address follows the page's host. :)
@@ -30,7 +32,7 @@ declare variable $social:IMAGE := map {
     "width": "1200",
     "height": "630",
     "type": "image/png",
-    "alt": "Office of the Historian, U.S. Department of State, Bureau of Administration, with the U.S. flag and the Department's seal"
+    "alt": "The U.S. flag and the Department of State seal above Bureau of Administration, Office of the Historian, U.S. Department of State"
 };
 
 declare variable $social:X-ACCOUNT := "@HistoryAtState";
