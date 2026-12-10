@@ -437,7 +437,9 @@ describe("search timelines", () => {
                 send("touchstart", first, true);
                 send("touchmove", last, true);
                 send("touchend", last, false);
-                cy.location("search").should("match", /timeline=[^&]*%3B|timeline=[^&]*;/);
+                // the run as one interval, and no ";", which the proxy in
+                // front of the site takes as invalid
+                cy.location("search").should("match", /timeline=\d{4}[-\d]*(\/|%2F)\d{4}/i).and("not.match", /;|%3B/i);
             });
     });
 
@@ -453,8 +455,45 @@ describe("search timelines", () => {
     });
 
     it("names a picked range by its first and last dates", () => {
-        cy.visit("search?q=cuba&within=documents&timeline=1959;1960");
+        cy.visit("search?q=cuba&within=documents&timeline=1959/1960");
         cy.get(".hsg-applied-filter").contains("Timeline: 1959 – 1960");
+    });
+
+    it("finds every year, month or day of a picked interval", () => {
+        // 0 when the search finds nothing, as it may on CI's 12 volumes
+        const count = (url) =>
+            cy.visit(url).then(() => cy.get("main").then(($main) => {
+                const found = $main.find(".hsg-results-summary .search-count");
+                return found.length ? Number(found.first().text().replace(/,/g, "")) : 0;
+            }));
+        count("search?q=cuba&within=documents&timeline=1959").then((a) => {
+            count("search?q=cuba&within=documents&timeline=1960").then((b) => {
+                count("search?q=cuba&within=documents&timeline=1959/1960").should("equal", a + b);
+            });
+        });
+        count("search?q=cuba&within=documents&timeline=1962-10").then((a) => {
+            count("search?q=cuba&within=documents&timeline=1962-11").then((b) => {
+                count("search?q=cuba&within=documents&timeline=1962-10/1962-11").should("equal", a + b);
+            });
+        });
+    });
+
+    it("keeps the picked interval on the next page", () => {
+        cy.visit("search?q=cuba&within=documents&timeline=1959/1960");
+        cy.get(".usa-pagination a[href*='start=11']").first().should("have.attr", "href")
+            .and("include", "timeline=1959/1960").and("not.match", /;|%3B/i);
+    });
+
+    it("ignores a timeline parameter that is not a date or an interval of two of a kind", () => {
+        const count = (url) =>
+            cy.visit(url).then(() => cy.get(".hsg-results-summary .search-count").invoke("text").then((text) => Number(text.replace(/,/g, ""))));
+        count("search?q=cuba&within=documents").then((all) => {
+            // no ";" here: the proxy in front of the site turns such requests
+            // away before they reach the app, and the webtests may go through it
+            ["1961/1960", "1960/1961-03", "1960/1961/1962", "0001-01-01/9999-12-31"].forEach((value) => {
+                count(`search?q=cuba&within=documents&timeline=${encodeURIComponent(value)}`).should("equal", all);
+            });
+        });
     });
 
     it("keeps the picked dates through Apply filters and pagination", () => {
