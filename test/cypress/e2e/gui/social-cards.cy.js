@@ -1,0 +1,62 @@
+// Social media cards (OP#1659): the Open Graph and X card tags link
+// previews read. They are fetched with cy.request, as a preview service
+// fetches a page, without running its scripts.
+
+const tags = (path) =>
+    cy.request(path).its("body").then((html) => {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const all = [...doc.head.querySelectorAll("meta[property^='og:'], meta[name^='twitter:']")];
+        const byKey = {};
+        all.forEach((meta) => {
+            const key = meta.getAttribute("property") || meta.getAttribute("name");
+            (byKey[key] = byKey[key] || []).push(meta.getAttribute("content"));
+        });
+        return byKey;
+    });
+
+const one = (byKey, key) => {
+    expect(byKey[key], key).to.have.length(1);
+    return byKey[key][0];
+};
+
+describe("social media cards", () => {
+    it("are on the home page, titled with the site's name", () => {
+        tags("/").then((t) => {
+            expect(one(t, "og:site_name")).to.equal("Office of the Historian");
+            expect(one(t, "og:type")).to.equal("website");
+            expect(one(t, "og:title")).to.equal("Office of the Historian");
+            expect(one(t, "og:url")).to.match(/\/$/);
+            expect(one(t, "og:image")).to.match(/^https:\/\/.+\.jpg$/);
+            expect(one(t, "og:image:width")).to.equal("400");
+            expect(one(t, "og:image:height")).to.equal("400");
+            expect(one(t, "og:image:alt")).to.contain("Department of State");
+            expect(one(t, "twitter:card")).to.equal("summary");
+            expect(one(t, "twitter:site")).to.equal("@HistoryAtState");
+            // the home page's description is only the site's name
+            expect(t["og:description"]).to.be.undefined;
+        });
+    });
+
+    it("take a FRUS document's heading as the title and its place as the description", () => {
+        tags("historicaldocuments/frus1981-88v05/d10").then((t) => {
+            expect(one(t, "og:title")).to.equal("Memorandum From Secretary of State Shultz to President Reagan");
+            expect(one(t, "og:description")).to.match(/^Document 10 of Foreign Relations of the United States, 1981–1988, Volume V/);
+            expect(one(t, "og:url")).to.match(/\/historicaldocuments\/frus1981-88v05\/d10$/);
+        });
+    });
+
+    it("take other pages' title without the site's name", () => {
+        tags("departmenthistory/people/shultz-george-pratt").then((t) => {
+            const title = one(t, "og:title");
+            expect(title).to.contain("George Pratt Shultz");
+            expect(title).not.to.contain("Office of the Historian");
+            expect(one(t, "og:url")).to.match(/\/departmenthistory\/people\/shultz-george-pratt$/);
+        });
+    });
+
+    it("leave the query string out of the address", () => {
+        tags("search?q=cuba").then((t) => {
+            expect(one(t, "og:url")).to.match(/\/search$/);
+        });
+    });
+});

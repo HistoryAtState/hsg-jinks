@@ -32,6 +32,7 @@ module namespace pc = "http://history.state.gov/ns/site/hsg/precompiled-template
 
 import module namespace tmpl = "http://e-editiones.org/xquery/templates";
 import module namespace config = "http://www.tei-c.org/tei-simple/config" at "config.xqm";
+import module namespace social = "https://history.state.gov/ns/social" at "social.xqm";
 
 declare variable $pc:COLLECTION := $config:app-root || "/compiled-templates";
 
@@ -312,7 +313,12 @@ declare function pc:process($template as xs:string, $params as map(*), $config a
     pc:process($template, $params, $config, ())
 };
 
+(:~ The page with its social media tags (OP#1659), added once it is rendered. :)
 declare function pc:process($template as xs:string, $params as map(*), $config as map(*), $blocks as element(template)*) {
+    social:add-tags(pc:render($template, $params, $config, $blocks))
+};
+
+declare %private function pc:render($template as xs:string, $params as map(*), $config as map(*), $blocks as element(template)*) {
     let $key := pc:key($template, $config)
     let $metaPath := $pc:COLLECTION || "/" || $key || ".json"
     let $meta := if (empty($blocks) and not($config?debug) and util:binary-doc-available($metaPath)) then json-doc($metaPath) else ()
