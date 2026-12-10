@@ -552,7 +552,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
     let $p := srch:read-params($context)
     let $sortBy := $p?("sort-by")
     let $normalized := string-join(
-        let $params := map { "q": $p?q, "within": $p?within, "volume-id": $p?("volume-id"), "start-date": $p?("start-date"), "end-date": $p?("end-date"), "start-time": $p?("start-time"), "end-time": $p?("end-time"), "dates": $p?dates, "mode": $p?mode, "strength": if ($p?mode eq "hybrid") then string($p?strength) else (), "match": srch:match-field($p?match) }
+        let $params := map { "q": $p?q, "within": $p?within, "volume-id": $p?("volume-id"), "start-date": $p?("start-date"), "end-date": $p?("end-date"), "start-time": $p?("start-time"), "end-time": $p?("end-time"), "dates": $p?dates, "mode": $p?mode, "match": srch:match-field($p?match) }
         for $key in map:keys($params)
         let $val := $params($key) ! normalize-space(.)[. ne ""]
         order by $key
@@ -581,16 +581,16 @@ declare %private function srch:results($context as map(*)) as map(*) {
                     map { "hits": (), "unreadable": contains(string($err:description), $srch:LUCENE-SYNTAX-ERROR) }
                 }
             let $luceneHits := $keyword?hits
-            (: no meaning search either for a query we ask the reader to fix :)
-            (: the meaning matches strong enough to list ($p?strength dots or
-               more, srch:meaning-dots), and any the keywords found too: the
-               nearest are found whatever their distance, so a search with
-               nothing close in meaning would otherwise list its 50 nearest :)
+            (: no meaning search either for a query we ask the reader to fix.
+               Every meaning match is kept here, however weak: the meaning
+               strength is applied as the results are read (srch:listed), so
+               it is not part of the cache key and changing it does not run
+               the search again. Leaving out the weakest matches does not
+               change the fused order of the rest, since they rank last in the
+               meaning leg. :)
             let $vectorRows :=
                 if ($p?mode eq "hybrid" and exists($p?q) and not($keyword?unreadable)) then
-                    for $row in srch:query-vector-sections($queryConf, $p?q, $docs)
-                    where srch:meaning-dots($row?score) ge $p?strength or exists($row?node intersect $luceneHits)
-                    return $row
+                    srch:query-vector-sections($queryConf, $p?q, $docs)
                 else
                     ()
             let $vectorHits := $vectorRows ! .?node
@@ -620,7 +620,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
             let $rollups := try { srch:rollups($p, $queryConf, $docs) } catch * { map {} }
             let $dateCounts :=
                 if (srch:date-filter-active($p?within)) then
-                    srch:timeline-counts($luceneHits, $vectorHits)
+                    srch:timeline-counts($luceneHits, $vectorHits, map:merge($vectorRows ! map:entry(.?id, srch:meaning-dots(.?score))))
                 else
                     ()
             return map {
@@ -651,8 +651,19 @@ declare %private function srch:results($context as map(*)) as map(*) {
             ()
         else
             cache:put($srch:CACHE, $queryId, map:put($entry, "orders", map:put($entry?orders, $sortBy, $sorted)))
-    let $hitCount := count($sorted)
-    let $window := subsequence($sorted, $p?start, $p?("per-page"))
+    (: the meaning matches strong enough to list ($p?strength dots or more,
+       srch:meaning-dots), and any the keywords found too: the nearest are
+       found whatever their distance, so a search with nothing close in
+       meaning would otherwise list its 50 nearest :)
+    let $scores := ($entry?scores, map { "meaning": map {}, "both": map {} })[1]
+    let $visitYears := ($entry?("visit-years"), map {})[1]
+    let $listed :=
+        if ($entry?fused and $p?strength gt 1) then
+            $sorted[srch:listed(., $scores, $p?strength, $visitYears)]
+        else
+            $sorted
+    let $hitCount := count($listed)
+    let $window := subsequence($listed, $p?start, $p?("per-page"))
     (: The page asks for its results several times, and the first call does
        the work: the sidebar's volume filter is rendered before the summary.
        So the first call keeps its time for the others to report. The time
@@ -675,16 +686,40 @@ declare %private function srch:results($context as map(*)) as map(*) {
             "results-vol-ids": $entry?results-vol-ids,
             "took": $took,
             "rollups": $entry?rollups,
-            "scores": ($entry?scores, map { "meaning": map {}, "both": map {} })[1],
+            "scores": $scores,
             "best-keyword-score": $entry?("best-keyword-score"),
-            "visit-years": ($entry?("visit-years"), map {})[1],
+            "visit-years": $visitYears,
             "unreadable": $entry?unreadable = true(),
             (: the timeline's counts, by date (srch:timeline-counts) :)
-            "date-counts": $entry?("date-counts"),
+            "date-counts": $entry?("date-counts") ! srch:date-counts(., $p?strength),
             "range-start": $entry?("range-start"),
             "range-end": $entry?("range-end")
         }
     ))
+};
+
+(:~
+ : Whether a hit of a hybrid search is listed at the meaning strength asked
+ : for: a keyword match always is, a meaning-only match when it has
+ : $strength dots or more. A visit stands for its year's page
+ : (srch:visits-by-year), which is listed when any of its visits is.
+ :)
+declare %private function srch:listed($hit as element(), $scores as map(*), $strength as xs:integer, $visitYears as map(*)) as xs:boolean {
+    let $nodes :=
+        if ($hit instance of element(visit)) then
+            let $year := $visitYears?(string(year-from-date(xs:date($hit/start-date))))
+            return if (exists($year)) then $year else $hit
+        else
+            $hit
+    return
+        some $node in $nodes
+        satisfies (
+            let $id := generate-id($node)
+            return
+                not(map:contains($scores?meaning, $id))
+                or map:contains($scores?both, $id)
+                or srch:meaning-dots($scores?meaning?($id)) ge $strength
+        )
 };
 
 (: ============== title rollups ============== :)
@@ -906,7 +941,7 @@ declare function srch:timeline($context as map(*)) as element()? {
  : query's facets too would count the hits both legs found twice. On an
  : index without the facet, every hit is read, by day.
  :)
-declare %private function srch:timeline-counts($keywordHits as element()*, $vectorHits as element()*) as map(*) {
+declare %private function srch:timeline-counts($keywordHits as element()*, $vectorHits as element()*, $dots as map(*)) as map(*) {
     let $read := function($hits as element()*, $scope as xs:string) as map(*) {
         map:merge(
             for $hit in $hits[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
@@ -922,12 +957,32 @@ declare %private function srch:timeline-counts($keywordHits as element()*, $vect
             ($facets, map { "scope": "Y", "counts": map {} })[1]
         else
             map { "scope": "D", "counts": $read($keywordHits, "D") }
-    let $vectorOnly := $read($vectorHits except $keywordHits, $keyword?scope)
+    let $vectorOnly := $vectorHits except $keywordHits
     return map {
         "scope": $keyword?scope,
+        "keyword": $keyword?counts,
+        (: the meaning-only matches' counts by their dots, 1 to 5, so the
+           meaning strength is applied when they are read (srch:date-counts) :)
+        "meaning": map:merge(
+            for $hit in $vectorOnly
+            let $n := ($dots?(generate-id($hit)), 1)[1]
+            group by $n
+            return map:entry($n, $read($hit, $keyword?scope))
+        )
+    }
+};
+
+(:~
+ : The timeline's counts at a meaning strength: the keyword matches' and the
+ : meaning-only matches' with $strength dots or more (srch:timeline-counts).
+ :)
+declare %private function srch:date-counts($counts as map(*), $strength as xs:integer?) as map(*) {
+    let $parts := ($counts?keyword, map:keys($counts?meaning)[. ge ($strength, 1)[1]] ! $counts?meaning?(.))
+    return map {
+        "scope": $counts?scope,
         "counts": map:merge(
-            for $date in distinct-values((map:keys($keyword?counts), map:keys($vectorOnly)))
-            return map:entry($date, sum(($keyword?counts($date), $vectorOnly($date))))
+            for $date in distinct-values($parts ! map:keys(.))
+            return map:entry($date, sum($parts ! .?($date)))
         )
     }
 };
