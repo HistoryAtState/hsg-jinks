@@ -26,11 +26,12 @@ describe("social media cards", () => {
             expect(one(t, "og:type")).to.equal("website");
             expect(one(t, "og:title")).to.equal("Office of the Historian");
             expect(one(t, "og:url")).to.match(/\/$/);
-            expect(one(t, "og:image")).to.match(/^https:\/\/.+\.jpg$/);
-            expect(one(t, "og:image:width")).to.equal("400");
-            expect(one(t, "og:image:height")).to.equal("400");
+            expect(one(t, "og:image")).to.match(/^https?:\/\/.+\/resources\/images\/social-card\.png$/);
+            expect(one(t, "og:image:type")).to.equal("image/png");
+            expect(one(t, "og:image:width")).to.equal("1200");
+            expect(one(t, "og:image:height")).to.equal("630");
             expect(one(t, "og:image:alt")).to.contain("Department of State");
-            expect(one(t, "twitter:card")).to.equal("summary");
+            expect(one(t, "twitter:card")).to.equal("summary_large_image");
             expect(one(t, "twitter:site")).to.equal("@HistoryAtState");
             // the home page's description is only the site's name
             expect(t["og:description"]).to.be.undefined;
@@ -51,6 +52,15 @@ describe("social media cards", () => {
             expect(title).to.contain("George Pratt Shultz");
             expect(title).not.to.contain("Office of the Historian");
             expect(one(t, "og:url")).to.match(/\/departmenthistory\/people\/shultz-george-pratt$/);
+        });
+    });
+
+    it("point to an image the app serves", () => {
+        tags("/").then((t) => {
+            cy.request({ url: one(t, "og:image"), encoding: "binary" }).then((res) => {
+                expect(res.status).to.equal(200);
+                expect(res.headers["content-type"]).to.contain("image/png");
+            });
         });
     });
 

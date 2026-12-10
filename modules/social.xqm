@@ -19,14 +19,18 @@ import module namespace config="http://www.tei-c.org/tei-simple/config" at "conf
 
 declare variable $social:SITE-NAME := "Office of the Historian";
 
-(: The Office's 400 by 400 avatar, the image hsg-shell used. A square image
-   suits the "summary" card. :)
+(: The card every page shares: the Office's logo (U.S. flag, the Department's
+   seal and "Office of the Historian, U.S. Department of State, Bureau of
+   Administration") centered on white, at the 1200 by 630 the large
+   "summary_large_image" card and Facebook's and LinkedIn's previews expect.
+   Few pages have an image of their own, and none yet large enough to
+   replace it. Served by the app, so its address follows the page's host. :)
 declare variable $social:IMAGE := map {
-    "url": "https://static.history.state.gov/images/avatar_big.jpg",
-    "width": "400",
-    "height": "400",
-    "type": "image/jpeg",
-    "alt": "The seal of the U.S. Department of State above the words HistoryAtState"
+    "path": "/resources/images/social-card.png",
+    "width": "1200",
+    "height": "630",
+    "type": "image/png",
+    "alt": "Office of the Historian, U.S. Department of State, Bureau of Administration, with the U.S. flag and the Department's seal"
 };
 
 declare variable $social:X-ACCOUNT := "@HistoryAtState";
@@ -63,6 +67,7 @@ declare function social:add-tags($page as item()*) as item()* {
 
 (:~ The tags for a page, from its head. :)
 declare function social:tags($head as element(head)) as element(meta)* {
+    let $base := social:base-url()
     let $url := social:page-url()
     let $meta := normalize-space($head/meta[@name = 'description'][1]/@content)
     (: A FRUS page's description (hsg:head-meta) is "<heading> — Document N
@@ -84,12 +89,12 @@ declare function social:tags($head as element(head)) as element(meta)* {
         <meta property="og:title" content="{$title}"/>,
         $description[. ne ''] ! <meta property="og:description" content="{.}"/>,
         $url ! <meta property="og:url" content="{.}"/>,
-        <meta property="og:image" content="{$social:IMAGE?url}"/>,
+        $base ! <meta property="og:image" content="{. || $social:IMAGE?path}"/>,
         <meta property="og:image:type" content="{$social:IMAGE?type}"/>,
         <meta property="og:image:width" content="{$social:IMAGE?width}"/>,
         <meta property="og:image:height" content="{$social:IMAGE?height}"/>,
         <meta property="og:image:alt" content="{$social:IMAGE?alt}"/>,
-        <meta name="twitter:card" content="summary"/>,
+        <meta name="twitter:card" content="summary_large_image"/>,
         <meta name="twitter:site" content="{$social:X-ACCOUNT}"/>
     )
 };
@@ -115,26 +120,40 @@ declare function social:is-home($url as xs:string?) as xs:boolean {
 };
 
 (:~
- : The address readers see for this page, without its query string. Behind
- : the proxy (X-Forwarded-Host set) the app is at the site's root, as
- : $config:context-path also assumes; on a local instance it is under
- : /exist/apps/hsg-jinks. Empty outside a request.
+ : The address of the app's root as readers see it: behind the proxy
+ : (X-Forwarded-Host set) the site's root, as $config:context-path also
+ : assumes; on a local instance /exist/apps/hsg-jinks. Empty outside a request.
  :)
-declare function social:page-url() as xs:string? {
+declare function social:base-url() as xs:string? {
     try {
-        let $uri := request:get-uri()
-        let $app-path := request:get-context-path() || "/apps/" || replace($config:app-root, "^.*/", "")
-        let $path :=
-            if (starts-with($uri, $app-path)) then substring-after($uri, $app-path) else $uri
         let $forwarded := normalize-space(tokenize(request:get-header("X-Forwarded-Host"), ",")[1])
         return
             if ($forwarded ne '') then
-                "https://" || $forwarded || ($path[. ne ''], "/")[1]
+                "https://" || $forwarded
             else
                 request:get-scheme() || "://" || request:get-server-name()
                 || (request:get-server-port()[not(. = (80, 443))] ! (":" || .))
-                || $app-path || $path
+                || social:app-path()
     } catch * {
         ()
     }
+};
+
+(:~ The address readers see for this page, without its query string. :)
+declare function social:page-url() as xs:string? {
+    try {
+        let $uri := request:get-uri()
+        let $app-path := social:app-path()
+        let $path :=
+            if (starts-with($uri, $app-path)) then substring-after($uri, $app-path) else $uri
+        return
+            social:base-url() ! (. || ($path[. ne ''], "/")[1])
+    } catch * {
+        ()
+    }
+};
+
+(:~ The app's path on a local instance, /exist/apps/hsg-jinks. :)
+declare %private function social:app-path() as xs:string {
+    request:get-context-path() || "/apps/" || replace($config:app-root, "^.*/", "")
 };
