@@ -64,13 +64,14 @@ describe("search timelines", () => {
         });
     });
 
+    // a keyword search: hybrid searches are not cached (srch:results)
     it("reports the time the search took, also when the page comes from the cache", () => {
         const took = () => cy.get(".hsg-results-summary").invoke("text").then((text) => text.match(/Search completed in ([\d.]+)s/)[1]);
-        cy.visit("search?q=cuba&within=documents&mode=hybrid");
+        cy.visit("search?q=cuba&within=documents");
         took().then((first) => {
             cy.reload();
             took().should("equal", first).and("not.equal", "0.000");
-            cy.visit("search?q=cuba&within=documents&mode=hybrid&start=11");
+            cy.visit("search?q=cuba&within=documents&start=11");
             took().should("equal", first);
         });
     });

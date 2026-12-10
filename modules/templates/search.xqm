@@ -64,6 +64,10 @@ declare variable $srch:CACHE as xs:string := "hsg-search";
 
 (:~ Request attribute with the time the request's first srch:results call took. :)
 declare variable $srch:TOOK_ATTR as xs:string := "hsg-search-took";
+
+(:~ Request attribute that keeps a hybrid search's entry for the rest of the
+ : request, in place of $srch:CACHE (see srch:results). :)
+declare variable $srch:ENTRY_ATTR as xs:string := "hsg-search-entry";
 declare variable $srch:CACHE_CONFIG as map(*) := map {
     "expireAfterAccess": 300000,
     "maximumSize": 1000
@@ -250,7 +254,7 @@ declare %private function srch:with-dates($queryConf as map(*), $dates as xs:str
         $queryConf
     else
         map:put($queryConf, "frus-date-facet",
-            map { "date": fold-left($dates, [], function($paths, $date) { array:append($paths, tokenize($date, "-")) }) })
+            map { "date": array:join(for $date in $dates return [tokenize($date, "-")]) })
         => map:put("dates", $dates)
 };
 
@@ -339,6 +343,11 @@ declare %private function srch:sort($hits as element()*, $sortBy as xs:string) a
             return $hit
 };
 
+(:~ A date with its time of day, if it has one and the date is a full day (srch:date-range). :)
+declare %private function srch:with-time($date as xs:string, $time as xs:string?) as xs:string {
+    if ($time and matches($date, "^\d{4}-\d{2}-\d{2}$")) then $date || "T" || $time else $date
+};
+
 (:~ US Eastern, hard-coded -- see frus-dates.xqm.
  : A time only narrows a full date (YYYY-MM-DD): appended to a year or a
  : year-month it makes an invalid dateTime and the whole date filter was
@@ -346,13 +355,10 @@ declare %private function srch:sort($hits as element()*, $sortBy as xs:string) a
 declare %private function srch:date-range($startDate as xs:string?, $endDate as xs:string?,
         $startTime as xs:string?, $endTime as xs:string?) as map(*) {
     let $timezone := xs:dayTimeDuration("-PT5H")
-    let $withTime := function($date as xs:string, $time as xs:string?) as xs:string {
-        if ($time and matches($date, "^\d{4}-\d{2}-\d{2}$")) then $date || "T" || $time else $date
-    }
     let $rangeStart :=
-        if ($startDate) then fd:normalize-low($withTime($startDate, $startTime), $timezone) else ()
+        if ($startDate) then fd:normalize-low(srch:with-time($startDate, $startTime), $timezone) else ()
     let $rangeEnd :=
-        if ($endDate) then fd:normalize-high($withTime($endDate, $endTime), $timezone)
+        if ($endDate) then fd:normalize-high(srch:with-time($endDate, $endTime), $timezone)
         else if ($startDate) then fd:normalize-high($startDate, $timezone)
         else ()
     return map { "start": $rangeStart, "end": $rangeEnd }
@@ -481,6 +487,11 @@ declare %private function srch:fuse-rrf($lucene as element()*, $vector as elemen
 
 (: ============== cached hit computation ============== :)
 
+(:~ Whether a checkbox parameter is "yes" (srch:read-params). :)
+declare %private function srch:yes($context as map(*), $name as xs:string) as xs:boolean {
+    normalize-space(page:parameter($context, $name, "")) eq "yes"
+};
+
 declare %private function srch:read-params($context as map(*)) as map(*) {
     let $q := normalize-space(page:parameter($context, "q", ()))[. ne ""]
     let $within := request:get-parameter("within", ())
@@ -508,9 +519,8 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
             $within
     let $modeParam := normalize-space(page:parameter($context, "mode", "keyword"))
     let $mode := if ($modeParam eq "hybrid") then "hybrid" else "keyword"
-    let $yes := function($name) { normalize-space(page:parameter($context, $name, "")) eq "yes" }
-    let $case := $yes("case")
-    let $punct := $yes("punct")
+    let $case := srch:yes($context, "case")
+    let $punct := srch:yes($context, "punct")
     (: the fewest dots a meaning match needs to be listed, 1 to 5
        (srch:meaning-dots); $srch:STRENGTH_DEFAULT when absent or unreadable :)
     let $strengthParam := normalize-space(page:parameter($context, "strength", ""))
@@ -521,7 +531,7 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
         "start-time": $startTime, "end-time": $endTime, "dates": $dates,
         "sort-by": $sortBy, "start": $start, "per-page": $perPage,
         "mode": $mode, "strength": $strength,
-        "match": map { "stem": $yes("stem") and not($case or $punct), "case": $case, "punct": $punct }
+        "match": map { "stem": srch:yes($context, "stem") and not($case or $punct), "case": $case, "punct": $punct }
     }
 };
 
@@ -544,6 +554,13 @@ declare %private function srch:order($hits as element()*, $sortBy as xs:string, 
  : a page has asked for, so changing the sort only sorts again. Safe to call
  : from several independent template functions in the same request: the cache
  : absorbs repeat lookups after the first.
+ :
+ : A hybrid search is not cached across requests, only kept for the rest of
+ : the request ($srch:ENTRY_ATTR). Each meaning hit's match holds the vector
+ : search's Lucene query, whose filter holds the whole node set the search
+ : looked among: on the full corpus about 180 MB a search, against about
+ : 8 MB for a keyword search, and the cache is limited by count, not size. So
+ : paging, sorting or changing the strength of a hybrid search runs it again.
  :)
 declare %private function srch:results($context as map(*)) as map(*) {
     (: "took" is the time the search took: this request's, or for a search
@@ -560,9 +577,15 @@ declare %private function srch:results($context as map(*)) as map(*) {
         "&amp;"
     )
     let $queryId := util:hash($normalized, "sha1")
+    let $hybrid := $p?mode eq "hybrid" and exists($p?q)
+    let $entryAttr := $srch:ENTRY_ATTR || "-" || $queryId
     (: returns false, and changes nothing, once the cache exists :)
     let $create := cache:create($srch:CACHE, $srch:CACHE_CONFIG)
-    let $cached := cache:get($srch:CACHE, $queryId)
+    let $cached :=
+        if ($hybrid) then
+            request:get-attribute($entryAttr)
+        else
+            cache:get($srch:CACHE, $queryId)
     let $entry :=
         if (exists($cached)) then
             $cached
@@ -645,12 +668,18 @@ declare %private function srch:results($context as map(*)) as map(*) {
             $entry?orders?($sortBy)
         else
             srch:order($entry?hits, $sortBy, $entry?fused)
-    (: store the search, or the order it gained, for the next request :)
+    (: store the search, or the order it gained, for the next request, or a
+       hybrid search for the rest of this one :)
     let $store :=
         if (map:contains($entry?orders, $sortBy)) then
             ()
         else
-            cache:put($srch:CACHE, $queryId, map:put($entry, "orders", map:put($entry?orders, $sortBy, $sorted)))
+            let $stored := map:put($entry, "orders", map:put($entry?orders, $sortBy, $sorted))
+            return
+                if ($hybrid) then
+                    request:set-attribute($entryAttr, $stored)
+                else
+                    cache:put($srch:CACHE, $queryId, $stored)
     (: the meaning matches strong enough to list ($p?strength dots or more,
        srch:meaning-dots), and any the keywords found too: the nearest are
        found whatever their distance, so a search with nothing close in
@@ -797,6 +826,11 @@ declare %private function srch:rollups($p as map(*), $queryConf as map(*), $docs
             return map { "volumes": array { $volumes }, "containers": array { $listed }, "container-count": count($containers) }
 };
 
+(:~ A count with its noun: "1 volume", "1,203 volumes" (srch:title-rollups). :)
+declare %private function srch:plural($n as xs:integer, $one as xs:string, $many as xs:string) as xs:string {
+    format-number($n, "#,##0") || " " || (if ($n eq 1) then $one else $many)
+};
+
 (:~
  : The rollup rows above the results, on their first page, each a
  : disclosure: "3 volumes with "china" in the title" and "14 chapters and
@@ -809,7 +843,6 @@ declare function srch:title-rollups($context as map(*)) as element(div)? {
     let $containers := $r?rollups?containers?*
     let $total := $r?rollups?("container-count")
     let $q := "&#8220;" || $r?q || "&#8221;"
-    let $plural := function($n, $one, $many) { format-number($n, "#,##0") || " " || (if ($n eq 1) then $one else $many) }
     return
         if ($r?start gt 1 or empty(($volumes, $containers))) then
             ()
@@ -818,7 +851,7 @@ declare function srch:title-rollups($context as map(*)) as element(div)? {
             {
                 if (exists($volumes)) then
                     <details class="hsg-disclosure hsg-rollup">
-                        <summary class="hsg-disclosure__summary">{$plural(count($volumes), "volume", "volumes") || " with " || $q || " in the title"}</summary>
+                        <summary class="hsg-disclosure__summary">{srch:plural(count($volumes), "volume", "volumes") || " with " || $q || " in the title"}</summary>
                         <ul class="usa-list hsg-rollup__list">
                         {
                             for $v in $volumes
@@ -831,7 +864,7 @@ declare function srch:title-rollups($context as map(*)) as element(div)? {
                     (: one bulleted list of volumes, the best match's first, each
                        with its own list of chapters and sections :)
                     <details class="hsg-disclosure hsg-rollup">
-                        <summary class="hsg-disclosure__summary">{$plural($total, "chapter or section matches", "chapters and sections match") || " " || $q}</summary>
+                        <summary class="hsg-disclosure__summary">{srch:plural($total, "chapter or section matches", "chapters and sections match") || " " || $q}</summary>
                         {
                             if ($total gt count($containers)) then
                                 <p class="hsg-rollup__note">Showing the {count($containers)} best matches.</p>
@@ -926,6 +959,20 @@ declare function srch:timeline($context as map(*)) as element()? {
             </section>
 };
 
+(:~ The hits' counts by date at a scope, each hit read one by one
+ : (srch:timeline-counts). A named function, not an inline one: an inline
+ : function keeps the local variables it can see, the hits among them,
+ : after the request. :)
+declare %private function srch:read-counts($hits as element()*, $scope as xs:string) as map(*) {
+    map:merge(
+        for $hit in $hits[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
+        let $date := srch:timeline-bin(srch:timeline-day($hit), $scope)
+        where $date ne "?"
+        group by $date
+        return map:entry($date, count($hit))
+    )
+};
+
 (:~
  : A search's FRUS hits by the day of their earliest date, counted per bar
  : of the timeline: map { "scope": "Y", "M" or "D", "counts": map { date:
@@ -942,21 +989,12 @@ declare function srch:timeline($context as map(*)) as element()? {
  : index without the facet, every hit is read, by day.
  :)
 declare %private function srch:timeline-counts($keywordHits as element()*, $vectorHits as element()*, $dots as map(*)) as map(*) {
-    let $read := function($hits as element()*, $scope as xs:string) as map(*) {
-        map:merge(
-            for $hit in $hits[self::tei:TEI][starts-with(base-uri(.), $srch:FRUS_COL)]
-            let $date := srch:timeline-bin(srch:timeline-day($hit), $scope)
-            where $date ne "?"
-            group by $date
-            return map:entry($date, count($hit))
-        )
-    }
     let $facets := try { srch:facet-bins($keywordHits) } catch * { () }
     let $keyword :=
         if (map:size(($facets?counts, map {})[1]) gt 0 or empty($keywordHits)) then
             ($facets, map { "scope": "Y", "counts": map {} })[1]
         else
-            map { "scope": "D", "counts": $read($keywordHits, "D") }
+            map { "scope": "D", "counts": srch:read-counts($keywordHits, "D") }
     let $vectorOnly := $vectorHits except $keywordHits
     return map {
         "scope": $keyword?scope,
@@ -967,7 +1005,7 @@ declare %private function srch:timeline-counts($keywordHits as element()*, $vect
             for $hit in $vectorOnly
             let $n := ($dots?(generate-id($hit)), 1)[1]
             group by $n
-            return map:entry($n, $read($hit, $keyword?scope))
+            return map:entry($n, srch:read-counts($hit, $keyword?scope))
         )
     }
 };
@@ -1004,7 +1042,7 @@ declare %private function srch:facet-bins($hits as element()*) as map(*) {
         if (empty($ys)) then
             map { "scope": "Y", "counts": map {} }
         else if (max($ys) - min($ys) ge 6) then
-            map { "scope": "Y", "counts": map:merge(map:for-each($years, function($y, $n) { map:entry($y || "-01-01", $n) })) }
+            map { "scope": "Y", "counts": map:merge(for $y in map:keys($years) return map:entry($y || "-01-01", $years($y))) }
         else
             let $months :=
                 for $y in map:keys($years)
@@ -1364,19 +1402,25 @@ declare %private function srch:visits-by-year($hits as element()*, $fused as xs:
             }
 };
 
+(:~ A result card's map (srch:render-hit). :)
+declare %private function srch:card($href as xs:string?, $title as xs:string, $rows as element()*) as map(*) {
+    map { "title": $title, "href": $href, "tags": (), "summary": srch:meta-list($rows) }
+};
+
+(:~ The keyword row of a non-FRUS result card; FRUS reads its own in srch:frus-card. :)
+declare %private function srch:keywords($hit as element(), $match as map(*)) as element()* {
+    srch:keyword-row(srch:field-snippets(srch:highlighted($hit, $match)))
+};
+
 declare %private function srch:render-hit($hit as element(), $match as map(*), $visitYears as map(*)?) as map(*) {
+    (: no inline functions here: one that refers to local variables keeps
+       them, the hit and its match among them, after the request
+       (srch:card, srch:keywords) :)
     let $href := ft:field($hit, "hsg-url")
-    let $card := function($title as xs:string, $rows as element()*) as map(*) {
-        map { "title": $title, "href": $href, "tags": (), "summary": srch:meta-list($rows) }
-    }
-    (: the non-FRUS hit types; FRUS reads its own in srch:frus-card :)
-    let $keywords := function() as element()* {
-        srch:keyword-row(srch:field-snippets(srch:highlighted($hit, $match)))
-    }
     return
         typeswitch ($hit)
             case element(persName) return
-                $card(string-join(($hit/forename, $hit/surname, $hit/genName), " "), $keywords())
+                srch:card($href, string-join(($hit/forename, $hit/surname, $hit/genName), " "), srch:keywords($hit, $match))
             case element(visit) return
                 (: one card per year page, as Travels has one per traveler:
                    the year's matching visits, who made them, and the
@@ -1386,7 +1430,7 @@ declare %private function srch:render-hit($hit as element(), $match as map(*), $
                 let $visits := if (exists($grouped)) then $grouped else $hit
                 let $visitors := distinct-values($visits ! normalize-space(string-join(visitor, ", ")))
                 let $snippets := subsequence(($visits ! srch:field-snippets(srch:highlighted(., $match))), 1, 5)
-                return $card("Visits by Foreign Leaders in " || $year, (
+                return srch:card($href, "Visits by Foreign Leaders in " || $year, (
                     srch:meta-row("Matching Visits", count($visits)),
                     srch:meta-row("Visitors", string-join($visitors, "; ")),
                     srch:keyword-row($snippets)
@@ -1397,7 +1441,7 @@ declare %private function srch:render-hit($hit as element(), $match as map(*), $
                    node, so a trip matches when its text holds a matched term :)
                 let $terms := distinct-values($highlighted//exist:match ! lower-case(normalize-space(.)))
                 let $count := count($hit/trip[some $t in $terms satisfies contains(lower-case(string(.)), $t)])
-                return $card("Travels: " || string-join($hit/trip[1]/name, ", "), (srch:meta-row("Matching Trips", $count), srch:keyword-row(srch:field-snippets($highlighted))))
+                return srch:card($href, "Travels: " || string-join($hit/trip[1]/name, ", "), (srch:meta-row("Matching Trips", $count), srch:keyword-row(srch:field-snippets($highlighted))))
             case element(tei:TEI) return
                 (: FRUS: the hit is the division file, its title the division's :)
                 map:merge((map { "title": srch:frus-title($hit/tei:text/tei:body/tei:div), "href": srch:frus-href($hit/tei:text/tei:body/tei:div, $href) }, srch:frus-card($hit, $match)))
@@ -1405,14 +1449,14 @@ declare %private function srch:render-hit($hit as element(), $match as map(*), $
                 if (ft:field($hit, "hsg-publication") = "frus" or starts-with(base-uri($hit), $srch:FRUS_COL)) then
                     map:merge((map { "title": srch:frus-title($hit), "href": srch:frus-href($hit, $href) }, srch:frus-card(root($hit)/tei:TEI, $match)))
                 else
-                    $card(
+                    srch:card($href,
                         normalize-space(string-join(($hit/tei:head)[1]//text()[not(./ancestor::tei:note)])),
-                        $keywords()
+                        srch:keywords($hit, $match)
                     )
             case element(tei:body) return
-                $card(
+                srch:card($href,
                     normalize-space(string-join(($hit/ancestor::tei:TEI//tei:titleStmt/tei:title)[1])),
-                    $keywords()
+                    srch:keywords($hit, $match)
                 )
             default return
                 map { "title": "Untitled result", "href": "#", "tags": (), "summary": () }
@@ -1562,6 +1606,16 @@ declare %private function srch:strength-sentence($strength as xs:integer) as xs:
     default return $strength || " of 5 or more" || (if ($strength eq $srch:STRENGTH_DEFAULT) then " (default)" else "")
 };
 
+(:~ The search page's address for a search (srch:applied-filters). :)
+declare %private function srch:filter-href($context as map(*), $search as map(*)) as xs:string {
+    $context?context-path || "/search?" || srch:pagination-query-string($search, 1)
+};
+
+(:~ A date and time as "Oct 22, 1962" (srch:applied-filters). :)
+declare %private function srch:day($dateTime as xs:dateTime) as xs:string {
+    format-dateTime($dateTime, "[MNn,*-3] [D], [Y]")
+};
+
 (:~
  : The filters a search has applied, each a link to the same search
  : without it, marked with an X: each match option, each section, the
@@ -1570,24 +1624,20 @@ declare %private function srch:strength-sentence($strength as xs:integer) as xs:
  :)
 declare function srch:applied-filters($context as map(*)) as element(div)? {
     let $r := srch:results($context)
-    let $href := function($search as map(*)) as xs:string {
-        $context?context-path || "/search?" || srch:pagination-query-string($search, 1)
-    }
     let $within := $r?within[not(. = ("", "entire-site"))]
     let $sections := map:merge(srch:sections() ! map:entry(.?id, .?label))
-    let $day := function($dateTime as xs:dateTime) as xs:string { format-dateTime($dateTime, "[MNn,*-3] [D], [Y]") }
     (: in the order the page sets them: the search options, the
        sections, the dates, the timeline's pick, the volumes :)
     let $filters := (
         for $option in ("stem", "case", "punct")[$r?match?(.)]
         return map {
             "label": switch ($option) case "stem" return "Word forms" case "case" return "Match case" default return "Match punctuation",
-            "href": $href(map:put($r, "match", map:put($r?match, $option, false())))
+            "href": srch:filter-href($context, map:put($r, "match", map:put($r?match, $option, false())))
         },
         if ($r?mode eq "hybrid" and $r?strength ne $srch:STRENGTH_DEFAULT) then
             map {
                 "label": "Meaning strength: " || srch:strength-label($r?strength),
-                "href": $href(map:put($r, "strength", $srch:STRENGTH_DEFAULT))
+                "href": srch:filter-href($context, map:put($r, "strength", $srch:STRENGTH_DEFAULT))
             }
         else (),
         for $section in $within
@@ -1598,25 +1648,25 @@ declare function srch:applied-filters($context as map(*)) as element(div)? {
         let $without := if ($section eq "documents") then map:remove($r, ("start-date", "end-date", "start-time", "end-time", "volume-id", "dates")) else $r
         return map {
             "label": ($sections($section), $section)[1],
-            "href": $href(map:put($without, "within", if (exists($rest)) then $rest else "entire-site"))
+            "href": srch:filter-href($context, map:put($without, "within", if (exists($rest)) then $rest else "entire-site"))
         },
         if (exists($r?("range-start")) and exists($r?("range-end"))) then
             map {
-                "label": $day($r?("range-start")) || " &#8211; " || $day($r?("range-end")),
-                "href": $href(map:remove($r, ("start-date", "end-date", "start-time", "end-time")))
+                "label": srch:day($r?("range-start")) || " &#8211; " || srch:day($r?("range-end")),
+                "href": srch:filter-href($context, map:remove($r, ("start-date", "end-date", "start-time", "end-time")))
             }
         else (),
         (: the dates picked on the timeline, a drill-down on its facet :)
         if (exists($r?dates)) then
             map {
                 "label": "Timeline: " || replace(replace(srch:dates-label($r?dates), "^in ", ""), "^from (.+) to (.+)$", "$1 &#8211; $2"),
-                "href": $href(map:remove($r, "dates"))
+                "href": srch:filter-href($context, map:remove($r, "dates"))
             }
         else (),
         for $volume in $r?("volume-id")
         return map {
             "label": srch:volume-label($volume),
-            "href": $href(map:put($r, "volume-id", $r?("volume-id")[. ne $volume]))
+            "href": srch:filter-href($context, map:put($r, "volume-id", $r?("volume-id")[. ne $volume]))
         }
     )
     return
@@ -1637,7 +1687,7 @@ declare function srch:applied-filters($context as map(*)) as element(div)? {
                         </li>,
                     if (count($filters) gt 1) then
                         <li>
-                            <a class="hsg-applied-filters__clear" href="{$href(map:merge((
+                            <a class="hsg-applied-filters__clear" href="{srch:filter-href($context, map:merge((
                                 map:remove($r, ("start-date", "end-date", "start-time", "end-time", "volume-id", "dates")),
                                 map { "within": "entire-site", "match": map {}, "strength": $srch:STRENGTH_DEFAULT }
                             ), map { "duplicates": "use-last" }))}">Clear all filters</a>
@@ -1646,21 +1696,23 @@ declare function srch:applied-filters($context as map(*)) as element(div)? {
                 }</ul>
             </div>
 };
+(:~ One date picked on the timeline: "1962", "October 1962" or "October 22, 1962" (srch:dates-label). :)
+declare %private function srch:date-label($date as xs:string) as xs:string {
+    let $parts := tokenize($date, "-")
+    return
+        switch (count($parts))
+        case 1 return $date
+        case 2 return format-date(xs:date($date || "-01"), "[MNn] [Y]")
+        default return format-date(xs:date($date), "[MNn] [D], [Y]")
+};
+
 (:~ The dates picked on the timeline, for the summary: "1962", "October
  : 1962", "October 22, 1962", or the first and last of a range. :)
 declare %private function srch:dates-label($dates as xs:string*) as xs:string {
-    let $label := function($date as xs:string) as xs:string {
-        let $parts := tokenize($date, "-")
-        return
-            switch (count($parts))
-            case 1 return $date
-            case 2 return format-date(xs:date($date || "-01"), "[MNn] [Y]")
-            default return format-date(xs:date($date), "[MNn] [D], [Y]")
-    }
     let $sorted := sort($dates)
     return
-        if (count($sorted) eq 1) then "in " || $label($sorted)
-        else "from " || $label($sorted[1]) || " to " || $label($sorted[last()])
+        if (count($sorted) eq 1) then "in " || srch:date-label($sorted)
+        else "from " || srch:date-label($sorted[1]) || " to " || srch:date-label($sorted[last()])
 };
 
 (:~ One card per hit: chips, title link, metadata list. The
