@@ -68,6 +68,9 @@ declare variable $srch:TOOK_ATTR as xs:string := "hsg-search-took";
 (:~ Request attribute that keeps a hybrid search's entry for the rest of the
  : request, in place of $srch:CACHE (see srch:results). :)
 declare variable $srch:ENTRY_ATTR as xs:string := "hsg-search-entry";
+
+(:~ The most years, months or days a timeline pick may take in (srch:timeline-dates). :)
+declare variable $srch:TIMELINE_MAX_BINS as xs:integer := 500;
 declare variable $srch:CACHE_CONFIG as map(*) := map {
     "expireAfterAccess": 300000,
     "maximumSize": 1000
@@ -492,6 +495,57 @@ declare %private function srch:yes($context as map(*), $name as xs:string) as xs
     normalize-space(page:parameter($context, $name, "")) eq "yes"
 };
 
+(:~
+ : The dates picked on the timeline, from its parameter: a year, month or day
+ : (1962, 1962-10, 1962-10-22), or a run of them as an ISO 8601 interval of
+ : two of the same kind (1959/1960, 1962-10/1963-02), every year, month or day
+ : of the run. The date facet's drill-down takes them one by one. Anything
+ : else, a backward interval, or a run of more than $srch:TIMELINE_MAX_BINS,
+ : is no pick at all. A ";"-separated list is not read: the proxy in front of
+ : the site takes a ";" in a request as invalid.
+ :)
+declare %private function srch:timeline-dates($param as xs:string?) as xs:string* {
+    let $ends := tokenize(normalize-space($param), "/")
+    let $first := $ends[1]
+    let $last := ($ends[2], $first)[1]
+    let $kind := string-length($first)
+    return
+        if (count($ends) gt 2 or not(matches($first, "^\d{4}(-\d{2}(-\d{2})?)?$"))
+            or string-length($last) ne $kind or not(matches($last, "^\d{4}(-\d{2}(-\d{2})?)?$"))) then
+            ()
+        else
+            let $dates :=
+                switch ($kind)
+                case 4 return
+                    (xs:integer($first) to xs:integer($last)) ! format-number(., "0000")
+                case 7 return
+                    for $i in (srch:month-index($first) to srch:month-index($last))
+                    return format-number($i idiv 12, "0000") || "-" || format-number($i mod 12 + 1, "00")
+                default return
+                    try {
+                        let $from := xs:date($first)
+                        let $days := days-from-duration(xs:date($last) - $from)
+                        for $i in 0 to min(($days, $srch:TIMELINE_MAX_BINS))
+                        return string($from + xs:dayTimeDuration("P" || $i || "D"))
+                    } catch * { () }
+            return
+                if (empty($dates) or count($dates) gt $srch:TIMELINE_MAX_BINS) then () else $dates
+};
+
+(:~ A year-month's months since year 0 (srch:timeline-dates). :)
+declare %private function srch:month-index($month as xs:string) as xs:integer {
+    xs:integer(substring($month, 1, 4)) * 12 + xs:integer(substring($month, 6, 2)) - 1
+};
+
+(:~ The timeline parameter for the picked dates: the date, or the first and
+ : last as an interval (srch:timeline-dates). :)
+declare %private function srch:timeline-param($dates as xs:string+) as xs:string {
+    let $sorted := sort($dates)
+    return
+        if (count($sorted) eq 1) then $sorted
+        else $sorted[1] || "/" || $sorted[last()]
+};
+
 declare %private function srch:read-params($context as map(*)) as map(*) {
     let $q := normalize-space(page:parameter($context, "q", ()))[. ne ""]
     let $within := request:get-parameter("within", ())
@@ -500,9 +554,8 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
     let $endDate := page:parameter($context, "end-date", ())
     let $startTime := page:parameter($context, "start-time", ())
     let $endTime := page:parameter($context, "end-time", ())
-    (: the dates picked on the timeline (the timeline parameter),
-       ";"-separated years, months or days (1962;1963-10;1962-10-22) :)
-    let $dates := tokenize(page:parameter($context, "timeline", ""), ";")[matches(., "^\d{4}(-\d{2}(-\d{2})?)?$")]
+    (: the dates picked on the timeline (srch:timeline-dates) :)
+    let $dates := srch:timeline-dates(request:get-parameter("timeline", ())[1])
     let $sortByParam := page:parameter($context, "sort-by", ())
     let $orderBy := page:parameter($context, "order-by", ())
     let $start := xs:integer((page:parameter($context, "start", "1"), "1")[1])
@@ -1762,7 +1815,7 @@ declare %private function srch:pagination-query-string($r as map(*), $start as x
         $r?("end-date")[. ne ""] ! ("end-date=" || .),
         $r?("start-time")[. ne ""] ! ("start-time=" || .),
         $r?("end-time")[. ne ""] ! ("end-time=" || .),
-        if (exists($r?dates)) then "timeline=" || encode-for-uri(string-join($r?dates, ";")) else (),
+        if (exists($r?dates)) then "timeline=" || srch:timeline-param($r?dates) else (),
         "sort-by=" || $r?("sort-by"),
         if ($r?mode eq "hybrid") then "mode=hybrid" else (),
         if ($r?mode eq "hybrid" and exists($r?strength) and $r?strength ne $srch:STRENGTH_DEFAULT) then "strength=" || $r?strength else (),
@@ -2209,7 +2262,7 @@ declare function srch:filters($context as map(*), $volumes as xs:boolean) as ele
                form's own dates change, which replace them :)
             let $dates := srch:read-params($context)?dates
             return
-                if (exists($dates)) then <input type="hidden" name="timeline" form="{$srch:FORM_ID}" value="{string-join($dates, ';')}" data-hsg-dates=""/>
+                if (exists($dates)) then <input type="hidden" name="timeline" form="{$srch:FORM_ID}" value="{srch:timeline-param($dates)}" data-hsg-dates=""/>
                 else ()
         }
         <div class="hsg-search-filters__actions">

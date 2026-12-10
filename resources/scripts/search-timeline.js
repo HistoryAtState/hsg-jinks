@@ -124,7 +124,9 @@
     }
 
     // Searches again within the picked bins, sent as the timeline
-    // parameter: ";"-separated years, months or days, which the search
+    // parameter: the bin (a year, month or day), or the first and last of a
+    // run of bins as an ISO 8601 interval (1959/1960, 1962-10/1963-02), since
+    // a pick is always one bar or a run of them. The search
     // turns into a drill-down on the date facet, so the results are exactly
     // the hits the bars counted. The form's start and end dates are left as
     // they are.
@@ -133,7 +135,10 @@
         url.searchParams.delete("start");
         url.searchParams.delete("timeline");
         if (dates.length) {
-            url.searchParams.set("timeline", dates.join(";"));
+            const sorted = [...dates].sort();
+            const first = sorted[0];
+            const last = sorted[sorted.length - 1];
+            url.searchParams.set("timeline", first === last ? first : `${first}/${last}`);
         }
         window.location.assign(url.toString());
     }
