@@ -635,6 +635,15 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     flex: 1;
 }
 
+/* The FRUS History card's note under its downloads, at the size of the
+   card's details above. */
+.hsg-frus__landing-summary .hsg-frus-history__updated {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--uswds-color-base-darker);
+}
+
 .hsg-frus__download.usa-button {
     display: flex;
     align-items: center;

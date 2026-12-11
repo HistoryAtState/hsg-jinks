@@ -22,9 +22,9 @@
 
     [# Monograph landing page for the FRUS History subsection (OP#1294),
        drawn as a FRUS volume landing (OP#1603): the book with its cover
-       and an Open button, the description below. The left sidebar has the
-       book's contents, the short FRUS History block and the section list;
-       the right one the ebook downloads. #]
+       and an Open button, the ebook downloads under it, the description
+       below. The left sidebar has the book's contents, the short FRUS
+       History block and the section list. #]
     [% template breadcrumb %]
     [[ hsg:breadcrumbs($context, hsg:section-trail("historicaldocuments", hsg:crumb-i18n("menu.frus-history", "History of the Foreign Relations Series", ()))) ]]
     [% endtemplate %]
@@ -37,7 +37,4 @@
     [[ hsg:section-nav($context) ]]
     [% endtemplate %]
 
-    [% template after %]
-    [[ fh:download-panel($context) ]]
-    [% endtemplate %]
 </template>

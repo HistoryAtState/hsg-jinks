@@ -147,6 +147,7 @@ declare function fh:landing($context as map(*)) as element(article) {
                         <dd class="hsg-frus__pubdate">{$edition}</dd>
                     </dl>
                     <a class="usa-button hsg-frus__open" href="{$context?context-path}{$fh:ROUTE}/{$first}">Open</a>
+                    {fh:download-panel($context)}
                 </div>
             </div>
             <div class="usa-prose">
@@ -169,8 +170,8 @@ declare function fh:landing($context as map(*)) as element(article) {
 };
 
 (:~
- : "Download this publication", the landing page's right sidebar
- : (OP#1603): the FRUS volumes' download buttons (hsg:ebook-link) for
+ : The landing page's downloads (OP#1603), in the book's card beneath the
+ : Open button, as on a FRUS volume's landing: the download buttons (hsg:ebook-link) for
  : the EPUB, Mobi and PDF editions, then when the ebooks were last updated
  : and a link to About ebooks. Everything comes from the monograph's own
  : notesStmt relatedItems (urls, byte sizes, publication dates).
@@ -180,8 +181,8 @@ declare function fh:download-panel($context as map(*)) as element(div) {
     let $updated := max($related[@type = ('epub', 'mobi', 'pdf')]//tei:date[@type = 'publication-date']/@when/substring(., 1, 10))
     return
         <div class="hsg-frus__ways-to-explore hsg-frus-history__downloads">
-            <h2 class="hsg-frus__sidebar-title" id="fh-downloads">Download this publication</h2>
             <div class="hsg-frus__explore-item">
+                <h3 class="hsg-frus__label" id="fh-downloads">Download</h3>
                 <ul class="hsg-frus__downloads" aria-labelledby="fh-downloads">{
                     hsg:ebook-link($related, 'epub', 'EPUB'),
                     hsg:ebook-link($related, 'mobi', 'Mobi'),

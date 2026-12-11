@@ -47,14 +47,16 @@ describe("the FRUS History landing page", { testIsolation: false }, () => {
         });
     });
 
-    it("offers the ebook downloads as buttons in the right sidebar", () => {
-        cy.get("aside.after .hsg-frus__sidebar-title").should("have.text", "Download this publication");
-        cy.get("aside.after a.hsg-frus__download").should("have.length", 3);
-        cy.get("aside.after a.hsg-frus__download").eq(0).should("contain.text", "EPUB").and("have.attr", "href").and("match", /frus-history\.epub$/);
-        cy.get("aside.after a.hsg-frus__download").eq(1).should("contain.text", "Mobi");
-        cy.get("aside.after a.hsg-frus__download").eq(2).should("contain.text", "PDF").and("have.attr", "href").and("match", /frus-history\.pdf$/);
-        cy.get("aside.after").should("contain.text", "Ebook editions last updated: November 25, 2020.");
-        cy.get("aside.after a").contains("About ebooks").should("have.attr", "href").and("match", /historicaldocuments\/ebooks$/);
+    it("offers the ebook downloads as buttons in the card, beneath Open", () => {
+        const dl = ".hsg-frus__landing-summary > .hsg-frus__open + .hsg-frus__ways-to-explore";
+        cy.get(`${dl} .hsg-frus__label`).should("have.text", "Download");
+        cy.get(`${dl} a.hsg-frus__download`).should("have.length", 3);
+        cy.get(`${dl} a.hsg-frus__download`).eq(0).should("contain.text", "EPUB").and("have.attr", "href").and("match", /frus-history\.epub$/);
+        cy.get(`${dl} a.hsg-frus__download`).eq(1).should("contain.text", "Mobi");
+        cy.get(`${dl} a.hsg-frus__download`).eq(2).should("contain.text", "PDF").and("have.attr", "href").and("match", /frus-history\.pdf$/);
+        cy.get(dl).should("contain.text", "Ebook editions last updated: November 25, 2020.");
+        cy.get(`${dl} a`).contains("About ebooks").should("have.attr", "href").and("match", /historicaldocuments\/ebooks$/);
+        cy.get("aside.after a.hsg-frus__download").should("not.exist");
         cy.get("aside.before #downloads, aside.before #sections").should("not.exist");
     });
 });
