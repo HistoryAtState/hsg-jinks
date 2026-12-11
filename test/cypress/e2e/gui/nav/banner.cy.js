@@ -40,6 +40,7 @@ const NORMAL_PAGES = [
 const ERROR_PAGES = [
     ["404", { url: "asdfg", failOnStatusCode: false }],
     ["400", { url: "search?q=%22unbalanced", failOnStatusCode: false }],
+    ["invalid-request 400", { url: "search?q=taiwan&within=documents&volume-id=not-a-volume", failOnStatusCode: false }],
 ];
 
 if (bannerEnabled) {
@@ -57,6 +58,14 @@ if (bannerEnabled) {
                 cy.visit(visitOptions);
                 cy.get(".usa-banner .usa-banner__header-text", { timeout: 15000 })
                     .should("contain.text", "An official website of the United States government");
+            });
+
+            it(`spans the full width on the ${status} error page, at phone and desktop widths`, () => {
+                for (const [w, h] of [[390, 844], [1280, 900]]) {
+                    cy.viewport(w, h);
+                    cy.visit(visitOptions);
+                    cy.get(".usa-banner").invoke("outerWidth").should("be.closeTo", w, 20);
+                }
             });
         });
 

@@ -253,9 +253,14 @@ declare function hsg:volume-title($doc as node()?) as xs:string? {
  : $context?facsimile).
  :)
 declare function hsg:publication-title($publication as xs:string?) as xs:string? {
-    if (empty($publication) or $publication = '') then ()
+    let $path := $config:data-default || "/" || $publication || "/" || $publication || ".xml"
+    return
+    (: A well-formed id need not be a loaded volume (a search's volume-id
+       filter, CI's 12-volume corpus): doc() on a missing volume raises
+       FODC0002 on some eXist versions, so check first. :)
+    if (empty($publication) or $publication = '' or not(doc-available($path))) then ()
     else
-        let $volume := doc($config:data-default || "/" || $publication || "/" || $publication || ".xml")
+        let $volume := doc($path)
         let $titleStmt := hsg:resolve-include($volume//tei:teiHeader, 'titleStmt')
         return normalize-space(head($titleStmt/tei:title))
 };
@@ -1137,11 +1142,13 @@ declare %private function hsg:document-range-text($range as xs:string*) as xs:st
 };
 
 (:~
- : The volume landing page's "Ways to Explore" sidebar panel, rendered into
- : the layout's `after` (right-hand) block by templates/pages/volume/
- : landing.html: search within the volume and ebook downloads as outline
- : buttons (Figma node 4298-66234, OP#1478). The search lands on the
- : documents results filtered to this volume.
+ : The volume landing page's ways to explore: search within the volume and
+ : ebook downloads as outline buttons (Figma node 4298-66234, OP#1478).
+ : templates/pages/volume/landing.html puts them in the volume's card,
+ : beneath the Open button, at every width, so on phones they come right
+ : after the cover rather than after the whole table of contents; the card
+ : needs no "Ways to Explore" heading. The search lands on the documents
+ : results filtered to this volume.
  :
  : Each ebook link is independently gated on its own relatedItem's
  : existence (fh:exists-epub/-mobi/-pdf in hsg-shell), so a volume missing
@@ -1170,9 +1177,6 @@ declare function hsg:volume-ways-to-explore($context as map(*)) {
         )
         return
             <div class="hsg-frus__ways-to-explore">
-                <h2 class="hsg-frus__sidebar-title">
-                    <pb-i18n key="historicaldocuments.waysToExplore">Ways to Explore</pb-i18n>
-                </h2>
                 <div class="hsg-frus__explore-item">
                     <label class="hsg-frus__label" for="frus-search-q">
                         <pb-i18n key="historicaldocuments.searchInsideVolume">Search inside this volume</pb-i18n>

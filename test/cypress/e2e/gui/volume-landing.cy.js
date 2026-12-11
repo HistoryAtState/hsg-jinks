@@ -3,10 +3,10 @@
 // Rendered by templates/pages/volume/landing.html and hsg:volume-ways-to-explore() in
 // modules/templates/hsg.xqm, after Figma node 4298-66032: a white card with
 // the administration tags, title, cover, the editor/publisher metadata list,
-// and the "Open" call to action; the volume TOC in the left sidebar, the same
-// one its child pages show, above the Historical Documents section list
-// (OP#1571); a right-hand sidebar with "Ways to Explore"
-// (search within the volume, ebook downloads), tags and administrations.
+// the "Open" call to action and, beneath it, search within the volume and
+// the ebook downloads; the volume TOC in the left sidebar, the same one its
+// child pages show, above the Historical Documents section list (OP#1571);
+// a right-hand sidebar with tags and administrations.
 
 const VOLUME = "historicaldocuments/frus1981-88v05";
 
@@ -74,9 +74,10 @@ describe("volume landing page", { testIsolation: false }, () => {
         });
     });
 
-    it("has a 'Ways to Explore' panel with volume search and ebook downloads", () => {
-        cy.get(".hsg-frus__ways-to-explore").within(() => {
-            cy.get("h2").should("contain.text", "Ways to Explore");
+    it("has volume search and ebook downloads in the card, beneath Open", () => {
+        cy.get(".hsg-frus__landing-summary > .hsg-frus__open + .hsg-frus__ways-to-explore").within(() => {
+            cy.get("h2").should("not.exist");
+            cy.contains(".hsg-frus__label", "Search inside this volume").should("exist");
             cy.get("form[action$='/search']").within(() => {
                 cy.get("input[name='q']").should("exist");
                 cy.get("input[name='within']").should("have.value", "documents");

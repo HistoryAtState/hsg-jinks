@@ -635,6 +635,15 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     flex: 1;
 }
 
+/* The FRUS History card's note under its downloads, at the size of the
+   card's details above. */
+.hsg-frus__landing-summary .hsg-frus-history__updated {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--uswds-color-base-darker);
+}
+
 .hsg-frus__download.usa-button {
     display: flex;
     align-items: center;
@@ -950,6 +959,14 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     .sticky-layout > .after,
     .sticky-layout:not(:has(> .after > *)) > .before {
         margin-block-end: var(--uswds-space-4);
+    }
+
+    /* The right sidebar stacked under a left one keeps the 24px gap the
+       panels inside each sidebar have. The theme's own margin for this,
+       var(--s1), resolves to nothing: the spacing scale is defined in the
+       base theme's base.css, which this theme does not load. */
+    .sticky-layout > .before:has(> *) + .after:has(> *) {
+        margin-block-start: var(--uswds-space-3);
     }
 }
 
@@ -1411,6 +1428,15 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     list-style: none;
 }
 
+/* The list sits the same 16px below the intro paragraph as the cards sit
+   apart, and lines up with it: .usa-card-group's -0.5rem side margins are
+   for its own flex gutters, which this grid does not use. The .usa-prose
+   parent's list margins outrank a bare .hsg-admin-cards. */
+.usa-prose > ul.hsg-admin-cards {
+    margin-top: var(--uswds-space-2);
+    margin-inline: 0;
+}
+
 .hsg-admin-cards .usa-card {
     margin-bottom: 0;
     max-width: none;
@@ -1466,6 +1492,41 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 .hsg-admin-cards .usa-tag {
     background-color: var(--uswds-color-base-lightest);
     color: var(--uswds-color-text);
+}
+
+/* On phones, one card per row: the photo beside the name, "Administration"
+   and the dates, as USWDS's flag card lays out media and text, so each card
+   is about a quarter as tall and several administrations fit on a screen. */
+@media (max-width: 639px) {
+    .hsg-admin-cards .usa-card__container {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-rows: auto auto;
+        column-gap: var(--uswds-space-2);
+        align-items: center;
+        padding: var(--uswds-space-2);
+    }
+
+    .hsg-admin-cards .usa-card__media {
+        grid-row: 1 / span 2;
+        margin: 0;
+        padding: 0;
+    }
+
+    .hsg-admin-cards .usa-card__header {
+        align-self: end;
+        padding: 0;
+    }
+
+    .hsg-admin-cards .usa-card__heading {
+        margin: 0;
+    }
+
+    .hsg-admin-cards .usa-card__body {
+        align-self: start;
+        margin: var(--uswds-space-1) 0 0;
+        padding: 0;
+    }
 }
 
 /* Administration page volume listing (OP#1214). */

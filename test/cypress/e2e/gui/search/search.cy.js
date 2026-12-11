@@ -248,6 +248,16 @@ describe("results page: filter panel, cards and controls (OP#1420)", () => {
         });
     });
 
+    it("accepts volume ids with capitals, as the volume landing's search sends them", () => {
+        // 66 volume ids have capitals (frus1917-72PubDipv08, frus1919Parisv01,
+        // frus1958-60v05mSupp); the parameter's pattern once allowed only
+        // lowercase, so searching inside those volumes answered 400.
+        for (const id of ["frus1917-72PubDipv08", "frus1919Parisv01", "frus1958-60v05mSupp", "frus1969-76ve15p2Ed2"]) {
+            cy.request(`search?q=taiwan&within=documents&volume-id=${id}`).its("status").should("eq", 200);
+        }
+        cy.request({ url: "search?q=taiwan&within=documents&volume-id=not-a-volume", failOnStatusCode: false }).its("status").should("eq", 400);
+    });
+
     it("a FRUS division that is not a historical document has no date chips or recorded-date rows", () => {
         cy.visit("search?q=salt&within=documents&volume-id=frus1989-92v31");
         cy.contains(".usa-collection__item", "Abbreviations and Terms").within(() => {
