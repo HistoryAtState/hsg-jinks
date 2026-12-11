@@ -199,48 +199,18 @@
         </fail>
     </target>
 
-    <!-- The page's web components and stylesheets are served from the app,
-         not a CDN (history.state.gov serves all its own assets):
-         templates/layouts/base.html loads resources/lib/pb-components-bundle.js
-         when config.json's script.webcomponents is "local". They come from
-         node_modules, installed with `npm ci` first when it isn't there
-         (the Docker builder's bare checkout). -->
-    <available file="${scripts.dir}/pb-components-bundle.js" property="webcomponents.installed"/>
-
-    <target name="webcomponents.npm" unless="webcomponents.installed">
-        <exec executable="${npm}" failonerror="true">
-            <arg value="ci"/>
-        </exec>
+    <!-- The production build leaves out jinks' diagnostic error page,
+         templates/error-page.html. It shows the error and the compiled XQuery,
+         and loads jinn-codemirror from a CDN to display it. No route renders it:
+         every route's error handler is hsg-errors:handle, which serves the
+         friendly pages, and the dba entry point that allows vapi:handle-error
+         is dropped by production-controller. pc:compile-all skips a missing
+         template. The file stays in the repo, since jinks manages it. -->
+    <target name="production-error-page" if="is-production" depends="prepare">
+        <delete file="${app.build.dir}/templates/error-page.html"/>
     </target>
 
-    <target name="webcomponents" depends="prepare,webcomponents.npm">
-        <copy todir="${app.build.dir}/resources/lib">
-            <fileset dir="${scripts.dir}">
-                <include name="*.js"/>
-            </fileset>
-        </copy>
-        <!-- Some components load a third-party script at run time, from
-             "../lib/" relative to the bundle: pb-facsimile loads
-             openseadragon.min.js, pb-leaflet-map leaflet-src.js. On the CDN
-             that is the package's lib/ beside dist/; served from the app,
-             with the bundle in resources/lib/, it is resources/lib/ itself. -->
-        <copy todir="${app.build.dir}/resources/lib">
-            <fileset dir="${basedir}/node_modules/@teipublisher/pb-components/lib">
-                <include name="*.js"/>
-            </fileset>
-        </copy>
-        <copy todir="${app.build.dir}/resources/images">
-            <fileset dir="${basedir}/node_modules/@teipublisher/pb-components/images">
-                <include name="leaflet/*"/>
-                <include name="openseadragon/*"/>
-            </fileset>
-        </copy>
-        <copy todir="${app.build.dir}/resources/i18n/common">
-            <fileset dir="${basedir}/node_modules/@teipublisher/pb-components/i18n/common"/>
-        </copy>
-    </target>
-
-    <target name="xar" depends="git.revision,prepare,app-routes,production-controller,production-cors,webcomponents" description="create XAR file of folder ${app.build.dir}">
+    <target name="xar" depends="git.revision,prepare,app-routes,production-controller,production-cors,production-error-page" description="create XAR file of folder ${app.build.dir}">
         <zip basedir="${app.build.dir}" destfile="${build.dir}/${project.app}-${project.version}.xar"/>
     </target>
 
