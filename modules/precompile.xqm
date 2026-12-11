@@ -304,21 +304,26 @@ declare %private function pc:modified($path as xs:string) as xs:dateTime? {
 
 (: The generated code refers to these parameter names, see the module doc. :)
 declare %private function pc:eval($module as xs:anyURI, $context as map(*), $_resolver as function(*)?,
-        $_modules as map(*)*, $_namespaces as map(*)?) {
+        $_modules as map(*)*, $_namespaces as map(*)?) as node()* {
     util:eval($module, true())
 };
 
 (:~ Drop-in for tmpl:process. :)
-declare function pc:process($template as xs:string, $params as map(*), $config as map(*)) {
+declare function pc:process($template as xs:string, $params as map(*), $config as map(*)) as node()* {
     pc:process($template, $params, $config, ())
 };
 
-(:~ The page with its social media tags (OP#1659), added once it is rendered. :)
-declare function pc:process($template as xs:string, $params as map(*), $config as map(*), $blocks as element(template)*) {
+(:~
+ : The page with its social media tags (OP#1659), added once it is rendered.
+ : The node()* return types here, on pc:render and on pc:eval make eXist run
+ : the template inside the route handler, so its errors reach the route's
+ : x-error-handler (workaround for eXist-db/exist#4615).
+ :)
+declare function pc:process($template as xs:string, $params as map(*), $config as map(*), $blocks as element(template)*) as node()* {
     social:add-tags(pc:render($template, $params, $config, $blocks))
 };
 
-declare %private function pc:render($template as xs:string, $params as map(*), $config as map(*), $blocks as element(template)*) {
+declare %private function pc:render($template as xs:string, $params as map(*), $config as map(*), $blocks as element(template)*) as node()* {
     let $key := pc:key($template, $config)
     let $metaPath := $pc:COLLECTION || "/" || $key || ".json"
     let $meta := if (empty($blocks) and not($config?debug) and util:binary-doc-available($metaPath)) then json-doc($metaPath) else ()
