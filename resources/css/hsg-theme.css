@@ -1420,6 +1420,15 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     list-style: none;
 }
 
+/* The list sits the same 16px below the intro paragraph as the cards sit
+   apart, and lines up with it: .usa-card-group's -0.5rem side margins are
+   for its own flex gutters, which this grid does not use. The .usa-prose
+   parent's list margins outrank a bare .hsg-admin-cards. */
+.usa-prose > ul.hsg-admin-cards {
+    margin-top: var(--uswds-space-2);
+    margin-inline: 0;
+}
+
 .hsg-admin-cards .usa-card {
     margin-bottom: 0;
     max-width: none;
@@ -1475,6 +1484,41 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 .hsg-admin-cards .usa-tag {
     background-color: var(--uswds-color-base-lightest);
     color: var(--uswds-color-text);
+}
+
+/* On phones, one card per row: the photo beside the name, "Administration"
+   and the dates, as USWDS's flag card lays out media and text, so each card
+   is about a quarter as tall and several administrations fit on a screen. */
+@media (max-width: 639px) {
+    .hsg-admin-cards .usa-card__container {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-rows: auto auto;
+        column-gap: var(--uswds-space-2);
+        align-items: center;
+        padding: var(--uswds-space-2);
+    }
+
+    .hsg-admin-cards .usa-card__media {
+        grid-row: 1 / span 2;
+        margin: 0;
+        padding: 0;
+    }
+
+    .hsg-admin-cards .usa-card__header {
+        align-self: end;
+        padding: 0;
+    }
+
+    .hsg-admin-cards .usa-card__heading {
+        margin: 0;
+    }
+
+    .hsg-admin-cards .usa-card__body {
+        align-self: start;
+        margin: var(--uswds-space-1) 0 0;
+        padding: 0;
+    }
 }
 
 /* Administration page volume listing (OP#1214). */
