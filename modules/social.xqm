@@ -125,10 +125,13 @@ declare function social:is-home($url as xs:string?) as xs:boolean {
  : The address of the app's root as readers see it: behind the proxy
  : (X-Forwarded-Host set) the site's root, as $config:context-path also
  : assumes; on a local instance /exist/apps/hsg-jinks. Empty outside a request.
+ : The forwarded host loses any port: the proxy passes on the port it listens
+ : on inside the network (test.history.state.gov:6443), which readers and link
+ : crawlers cannot reach; they come in on 443.
  :)
 declare function social:base-url() as xs:string? {
     try {
-        let $forwarded := normalize-space(tokenize(request:get-header("X-Forwarded-Host"), ",")[1])
+        let $forwarded := replace(normalize-space(tokenize(request:get-header("X-Forwarded-Host"), ",")[1]), ":\d+$", "")
         return
             if ($forwarded ne '') then
                 "https://" || $forwarded
