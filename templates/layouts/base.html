@@ -62,6 +62,8 @@
         [% block scripts %][% endblock %]
     </head>
     <body data-theme="light" class="[[ string-join($context?theme?body?classes?*, ' ') ]]">
+        [# USWDS skip link (WCAG 2.4.1): the first thing a keyboard reaches. #]
+        <a class="usa-skipnav" href="#main-content">Skip to main content</a>
         <pb-dialog id="downloadDialog">
             <h2 slot="title">
                 <pb-i18n key="dialogs.generatingFile">Generating file ...</pb-i18n>
@@ -102,11 +104,11 @@
                 </ul>
                 [% endif %]
             </nav>
-            <aside class="before hidden-mobile [[ if ($context?theme?layout?before?hidden) then 'hidden' else '' ]]">
+            <aside class="before hidden-mobile [[ if ($context?theme?layout?before?hidden) then 'hidden' else '' ]]" aria-label="Section navigation">
                 [% block before %][% endblock %]
             </aside>
 
-            <header class="content-top">
+            <div class="content-top">
                 [% if $features?toolbar?enabled %]
                 [% include "templates/toolbar.html" %]
                 [% endif %]
@@ -114,7 +116,7 @@
                 [% if $features?toolbar?progress?enabled %]
                 <pb-progress subscribe="[[ $features?toolbar?progress?subscribe ]]" indeterminate="indeterminate"></pb-progress>
                 [% endif %]
-            </header>
+            </div>
 
             [% block content %][% endblock %]
 
@@ -131,7 +133,7 @@
                 </ul>
                 [% endif %]
             </nav>
-            <aside class="after hidden-mobile [[ if ($context?theme?layout?after?hidden) then 'hidden' else '' ]] [[ if ($context?theme?layout?after?mode = 'tabs') then 'after-tabs' else '' ]]">
+            <aside class="after hidden-mobile [[ if ($context?theme?layout?after?hidden) then 'hidden' else '' ]] [[ if ($context?theme?layout?after?mode = 'tabs') then 'after-tabs' else '' ]]" aria-label="About this page">
                 [% block after %][% endblock %]
             </aside>
             [% block footer %][% endblock %]

@@ -33,11 +33,11 @@ this template will be used as the default landing page
 
     [% template styles %]
     [% endtemplate %]
-    [% template hero %]
     [# No hero (OP#1561, after OP#1532 kept only its photo band): the page
-       opens with Latest News, so its h1 is for screen readers only. #]
+       opens with Latest News, so its h1 is for screen readers only. It and
+       the sections are the page's main landmark. #]
+    <main id="main-content">
     <h1 class="usa-sr-only">Office of the Historian</h1>
-    [% endtemplate %]
     [% block landing-intro %]
     [[ uswds:section($context, 'intro', $landing?content, 'uswds-landing.odd', 'section-intro') ]]
     [% endblock %]
@@ -51,6 +51,7 @@ this template will be used as the default landing page
     uswds:section($context, 'highlights', $landing?content, 'uswds-landing.odd', ()) ]] [[
     uswds:section($context, 'team', $landing?content, 'uswds-landing.odd', ()) ]] [[
     uswds:section($context, 'section', $landing?content, 'uswds-landing.odd', ()) ]]
+    </main>
     [% template footer %]
     [% include "templates/footer.html" %]
     [% if $theme?identifier?enabled %]

@@ -10,6 +10,11 @@ module.exports = defineConfig({
         findFiles({ pattern }) {
           // Use glob.sync to get the files synchronously
           return glob.sync(pattern, { nodir: true });
+        },
+        // Print a line to the terminal (CI's log), e.g. an axe violation
+        log(message) {
+          console.log(message);
+          return null;
         }
       });
       // Delete the previous run's JUnit reports. With mochaFile=...-[hash].xml

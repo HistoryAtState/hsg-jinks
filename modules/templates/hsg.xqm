@@ -1437,7 +1437,7 @@ declare function hsg:listing-pagination($context as map(*), $start as xs:integer
                     for $item in hsg:page-window($current, $last)
                     return
                         if ($item instance of xs:string) then
-                            <li class="usa-pagination__item usa-pagination__overflow" role="presentation"><span>{$item}</span></li>
+                            <li class="usa-pagination__item usa-pagination__overflow" aria-label="ellipsis indicating non-visible pages"><span>{$item}</span></li>
                         else
                             <li class="usa-pagination__item usa-pagination__page-no">
                                 <a href="?start={($item - 1) * $size + 1}" class="usa-pagination__button{if ($item eq $current) then ' usa-current' else ''}" aria-label="Page {$item}">
