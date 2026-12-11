@@ -14,6 +14,12 @@
         [% endfor %]
 
         <style>
+            /* The banner and main span the page grid's full width: without
+               an area the banner is auto-placed into the narrow left
+               sidebar column. */
+            .fixed-layout &gt; :is(.usa-banner, main) {
+                grid-column: 1 / -1;
+            }
             .fixed-layout &gt; main {
                 display: block;
                 max-width: var(--jinks-content-max-width);

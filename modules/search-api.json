@@ -125,14 +125,14 @@
                     {
                         "name": "volume-id",
                         "in": "query",
-                        "description": "Restrict hits to specific FRUS volumes (frus-volume-id facet), repeatable. Effective only when the scope is exactly the documents section. Values are TEI xml:id values of volumes (data-validated, not enumerated).",
+                        "description": "Restrict hits to specific FRUS volumes (frus-volume-id facet), repeatable. Effective only when the scope is exactly the documents section. Values are TEI xml:id values of volumes (data-validated, not enumerated); some have capitals (frus1919Parisv01, frus1958-60v05mSupp).",
                         "required": false,
                         "explode": true,
                         "schema": {
                             "type": "array",
                             "items": {
                                 "type": "string",
-                                "pattern": "^frus[0-9][0-9a-z.-]*(v[0-9]+[a-z]?|[0-9]+)?$"
+                                "pattern": "^frus[0-9][0-9A-Za-z.-]*$"
                             }
                         },
                         "example": [
