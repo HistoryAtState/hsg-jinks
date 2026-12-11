@@ -960,6 +960,14 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     .sticky-layout:not(:has(> .after > *)) > .before {
         margin-block-end: var(--uswds-space-4);
     }
+
+    /* The right sidebar stacked under a left one keeps the 24px gap the
+       panels inside each sidebar have. The theme's own margin for this,
+       var(--s1), resolves to nothing: the spacing scale is defined in the
+       base theme's base.css, which this theme does not load. */
+    .sticky-layout > .before:has(> *) + .after:has(> *) {
+        margin-block-start: var(--uswds-space-3);
+    }
 }
 
 /* Sidebar width for the USWDS 3 + 6 + 3 layout-grid split: each sidebar a
