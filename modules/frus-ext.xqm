@@ -127,19 +127,66 @@ declare %private function ext:register-run($item as element(tei:item), $letter a
  :)
 declare function ext:register-letter($item as element(tei:item)?) as xs:string {
     if (empty($item)) then ""
-    else if (ext:wrapper($item)) then
+    else
+        let $register := $item/ancestor::tei:div[@xml:id = ('persons', 'terms')][1]
+        return
+            if (exists($register) and request:exists()) then
+                ext:register-letters($register)(util:node-id($item))
+            else
+                ext:register-letter-of($item, ext:register-letter-candidates#1, ext:register-letter#1)
+};
+
+(:~
+ : The letter of $item, given how to find an item's letter candidates and
+ : a wrapped entry's letter.
+ :)
+declare %private function ext:register-letter-of($item as element(tei:item),
+        $candidates-of as function(element(tei:item)?) as xs:string*,
+        $letter-of as function(element(tei:item)) as xs:string?) as xs:string? {
+    if (ext:wrapper($item)) then
         (: the letter most of its entries share: a first entry such as
            "4-H Clubs" does not name the group :)
-        let $letters := $item/tei:list/tei:item ! ext:register-letter(.)
+        let $letters := $item/tei:list/tei:item ! $letter-of(.)
         return (
             for $letter in distinct-values($letters)
             order by count($letters[. = $letter]) descending
             return $letter
         )[1]
     else
-        let $candidates := ext:register-letter-candidates($item)
-        let $before := ext:register-letter-candidates($item/preceding-sibling::tei:item[1])
+        let $candidates := $candidates-of($item)
+        let $before := $candidates-of($item/preceding-sibling::tei:item[1])
         return ($candidates[. = $before], $candidates[last()])[1]
+};
+
+(:~
+ : Every item's letter in a register, by util:node-id. The page asks for an
+ : entry's letter many times over (its group, the group start after it, the
+ : group ids, the A-Z bar), and each answer took the candidates of the entry
+ : and the one before it: about 12 candidate computations per entry. Here each
+ : entry's candidates are worked out once, then every letter, wrappers after
+ : the entries they wrap. Built once per request and kept as a request
+ : attribute, like ext:register-records.
+ :)
+declare %private function ext:register-letters($register as element(tei:div)) as map(*) {
+    let $attr := "hsg-register-letters-" || util:hash(document-uri(root($register)) || "#" || $register/@xml:id, "md5")
+    let $cached := request:get-attribute($attr)
+    return
+        if ($cached instance of map(*)) then
+            $cached
+        else
+            let $items := $register//tei:item
+            let $candidates := map:merge($items ! map:entry(util:node-id(.), array { ext:register-letter-candidates(.) }))
+            let $candidates-of := function($item as element(tei:item)?) as xs:string* {
+                if (empty($item)) then () else $candidates(util:node-id($item))?*
+            }
+            let $entries := map:merge(
+                $items[not(ext:wrapper(.))] ! map:entry(util:node-id(.), ext:register-letter-of(., $candidates-of, function($i) { () }))
+            )
+            let $letters := fold-left(reverse($items[ext:wrapper(.)]), $entries, function($letters, $wrapper) {
+                map:put($letters, util:node-id($wrapper),
+                    ext:register-letter-of($wrapper, $candidates-of, function($i) { $letters(util:node-id($i)) }))
+            })
+            return (request:set-attribute($attr, $letters), $letters)
 };
 
 (:~
@@ -234,19 +281,56 @@ declare function ext:register-entry-id($item as element(tei:item)) as xs:string 
     let $pointer := substring-after(($lead//(tei:persName | tei:term)/@sameAs)[1], '#')
     return
         if (empty($register) or empty($lead) or exists($item/tei:list)) then ""
-        else if ($pointer ne '' and exists(root($item)//tei:standOff//*[@xml:id = $pointer])) then $pointer
         else
-            let $key := ext:register-key($lead)
-            let $records :=
-                if ($register/@xml:id = 'persons') then
-                    root($item)//tei:standOff//tei:person[tei:persName ! ext:register-key(.) = $key]
+            let $records := ext:register-records($register)
+            return
+                if ($pointer ne '' and map:contains($records?ids, $pointer)) then $pointer
                 else
-                    root($item)//tei:standOff//tei:item[@xml:id][tei:term ! ext:register-key(.) = $key]
-            return if (count($records) eq 1) then string($records/@xml:id) else ""
+                    let $ids := $records?by-key(ext:register-key($lead))
+                    return if (count($ids) eq 1) then $ids else ""
 };
 
 declare %private function ext:register-key($name as node()) as xs:string {
     lower-case(replace(string($name), "[\s\p{P}]+", ""))
+};
+
+(:~
+ : What ext:register-entry-id looks up in the volume's standOff: "ids", every
+ : xml:id in it, and "by-key", for each name key, the ids of the records with
+ : a name (persName, or term) that has it. Looking each entry up directly cost
+ : about N² key computations for the names, 100,000 for a 300-entry persons
+ : register, and a range-index query of about 2 ms per entry for a pointer;
+ : each took about half of its page's time. The maps are built once per
+ : request and kept as a request attribute, so they are never stale after a
+ : publish; outside a request they are built for each call.
+ :)
+declare %private function ext:register-records($register as element(tei:div)) as map(*) {
+    let $attr := "hsg-register-records-" || util:hash(document-uri(root($register)) || "#" || $register/@xml:id, "md5")
+    let $cached := if (request:exists()) then request:get-attribute($attr) else ()
+    return
+        if ($cached instance of map(*)) then
+            $cached
+        else
+            let $persons := $register/@xml:id = 'persons'
+            let $records :=
+                if ($persons) then
+                    root($register)//tei:standOff//tei:person
+                else
+                    root($register)//tei:standOff//tei:item[@xml:id]
+            let $map := map {
+                "ids": map:merge(root($register)//tei:standOff//*/@xml:id ! map:entry(string(.), true())),
+                "by-key": map:merge(
+                    for $record in $records
+                    let $names := if ($persons) then $record/tei:persName else $record/tei:term
+                    for $key in distinct-values($names ! ext:register-key(.))
+                    group by $key
+                    return map:entry($key, $record ! string(@xml:id))
+                )
+            }
+            return (
+                if (request:exists()) then request:set-attribute($attr, $map) else (),
+                $map
+            )
 };
 
 (:~
