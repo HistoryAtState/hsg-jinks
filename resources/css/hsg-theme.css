@@ -2137,10 +2137,27 @@ table.usa-table :is(td, th) {
     margin-left: 0;
 }
 
-.hsg-search-option--strength .usa-hint {
+.hsg-search-option--strength .usa-hint,
+.hsg-search-option--keyword-strength .usa-hint {
     display: block;
     margin-top: var(--uswds-space-05);
     font-size: 0.875rem;
+}
+
+/* Keyword strength (srch:search-options): the same row of buttons as the
+   meaning strength, but for either method, so it sits under both methods
+   rather than tucked under one, and is never disabled. Its dots are the
+   Words chips' blue. */
+.hsg-search-option--keyword-strength {
+    margin: var(--uswds-space-2) 0 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.hsg-keyword-strength__dots {
+    --hsg-dot: var(--uswds-color-primary, #005ea2);
+    margin-left: 0;
 }
 
 .hsg-search-option__effect {

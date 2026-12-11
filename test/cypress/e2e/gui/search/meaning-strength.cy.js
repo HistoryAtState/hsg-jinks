@@ -59,7 +59,7 @@ describe("meaning strength", () => {
         // no code comment leaks into the panel as text
         cy.get(".hsg-search-options__panel").should("not.contain.text", "(:");
         cy.get(".hsg-search-option--strength").should("be.disabled");
-        cy.get(".hsg-strength__button").then(($b) => expect([...$b].map((x) => x.textContent)).to.deep.eq(["All", "2+", "3+", "4+", "5"]));
+        cy.get(".hsg-search-option--strength .hsg-strength__button").then(($b) => expect([...$b].map((x) => x.textContent)).to.deep.eq(["All", "2+", "3+", "4+", "5"]));
         cy.get("#strength-4").should("be.checked");
         // the buttons fill their group, with no label margin above them
         cy.get(".hsg-strength__buttons").then(($g) => {

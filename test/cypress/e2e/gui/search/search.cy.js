@@ -771,11 +771,13 @@ describe("hybrid search mode (semantic MVP)", () => {
         });
     });
 
-    it("keyword results have no chips and no scores", () => {
+    it("keyword results have a Words chip each, no Meaning chips and no scores", () => {
         ["relevance", "date-desc"].forEach((sort) => {
             cy.visit(`search?q=Kissinger&within=documents&sort-by=${sort}`);
-            cy.get(".usa-collection__item").should("have.length.at.least", 1);
-            cy.get(".hsg-found-by").should("not.exist");
+            cy.get(".usa-collection__item").should("have.length.at.least", 1).each(($item) => {
+                expect($item.find(".hsg-found-by__chip--words"), "a Words chip").to.have.length(1);
+            });
+            cy.get(".hsg-found-by__chip--meaning").should("not.exist");
             cy.get(".hsg-results-summary").should("not.contain.text", "Ranked by combining");
             cy.contains("dt", /Relevance|Similarity/).should("not.exist");
             cy.contains("summary", "Why this result?").should("not.exist");
