@@ -88,9 +88,9 @@ declare variable $srch:VECTOR_K as xs:integer := 50;
  : meaning score. :)
 declare variable $srch:STRENGTH_DEFAULT as xs:integer := 4;
 
-(:~ The fewest Words dots (srch:keyword-dots) a keyword match needs to be
+(:~ The fewest Keywords dots (srch:keyword-dots) a keyword match needs to be
  : listed when the search doesn't say: 1, every keyword match. Unlike the
- : meaning strength, which measures every search on one scale, the Words
+ : meaning strength, which measures every search on one scale, the Keywords
  : dots compare a match with the best keyword match of the same search, so
  : a higher setting keeps the strongest part of any search, however strong
  : its best match is. :)
@@ -586,7 +586,7 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
        (srch:meaning-dots); $srch:STRENGTH_DEFAULT when absent or unreadable :)
     let $strengthParam := normalize-space(page:parameter($context, "strength", ""))
     let $strength := if (matches($strengthParam, "^[1-5]$")) then xs:integer($strengthParam) else $srch:STRENGTH_DEFAULT
-    (: the fewest Words dots a keyword match needs to be listed, 1 to 5
+    (: the fewest Keywords dots a keyword match needs to be listed, 1 to 5
        (srch:keyword-dots), in either method :)
     let $keywordStrength := srch:keyword-strength-param($context)
     return map {
@@ -715,7 +715,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
                 "visit-years": $byYear?years,
                 "results-vol-ids": $volIds, "rollups": $rollups, "date-counts": $dateCounts,
                 "scores": $scores,
-                (: the strongest keyword score, which the Words dots are
+                (: the strongest keyword score, which the Keywords dots are
                    measured against (srch:keyword-dots): the head of the
                    keyword order the fusion sorts anyway, or in a keyword
                    search the highest score of its hits :)
@@ -751,7 +751,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
        with $p?strength dots or more (srch:meaning-dots), as the nearest are
        found whatever their distance, so a search with nothing close in
        meaning would otherwise list its 50 nearest; and the keyword matches
-       with $p?keyword-strength Words dots or more (srch:keyword-dots) :)
+       with $p?keyword-strength Keywords dots or more (srch:keyword-dots) :)
     let $scores := ($entry?scores, map { "meaning": map {}, "both": map {} })[1]
     let $visitYears := ($entry?("visit-years"), map {})[1]
     let $strengths := map {
@@ -803,7 +803,7 @@ declare %private function srch:results($context as map(*)) as map(*) {
 (:~
  : Whether a hit is listed at the strengths asked for ($strengths: "meaning"
  : and "keyword", each 1 to 5, and the search's "best-keyword-score"): when
- : the keyword search found it with "keyword" Words dots or more, or the
+ : the keyword search found it with "keyword" Keywords dots or more, or the
  : meaning search found it with "meaning" dots or more. So at the default
  : keyword strength, 1, every keyword match is listed, as before, and a
  : result found both ways is listed when either way is strong enough. A
@@ -1595,7 +1595,7 @@ declare %private function srch:keyword-dots($score as xs:double?, $best as xs:do
  : A meaning match's strength on a five-dot scale, from its cosine
  : similarity. Similarities on this corpus run from about 0.6 to 0.9, so
  : the steps are 0.05 apart from 0.70: 5 dots at 0.85 or more, 1 below
- : 0.70. Unlike the Words dots, which compare a hit with the best keyword
+ : 0.70. Unlike the Keywords dots, which compare a hit with the best keyword
  : hit in the same search, these mean the same thing in every search.
  :)
 declare %private function srch:meaning-dots($similarity as xs:double?) as xs:integer? {
@@ -1608,7 +1608,7 @@ declare %private function srch:meaning-dots($similarity as xs:double?) as xs:int
 };
 
 (:~ A found-by chip: its label and a five-dot strength, which screen
- : readers hear as "Words: 4 of 5". :)
+ : readers hear as "Keywords: 4 of 5". :)
 declare %private function srch:found-by-chip($kind as xs:string, $label as xs:string, $dots as xs:integer?) as element(li) {
     <li class="hsg-found-by__chip hsg-found-by__chip--{$kind}">{
         $label,
@@ -1622,10 +1622,10 @@ declare %private function srch:found-by-chip($kind as xs:string, $label as xs:st
 };
 
 (:~
- : How a result was found: a "Words" chip when the keyword search found it,
+ : How a result was found: a "Keywords" chip when the keyword search found it,
  : and in a hybrid search a "Meaning" chip when the meaning search did, each
- : with a five-dot strength. A keyword search's results all have a Words
- : chip, whose dots compare each with the best match: sorted by date, they
+ : with a five-dot strength. A keyword search's results all have a
+ : Keywords chip, whose dots compare each with the best match: sorted by date, they
  : show which results matter most. The cards show no bare scores: Lucene's
  : don't compare across searches, and the order of a hybrid list comes
  : from fusing the two rankings, which no single score explains.
@@ -1637,7 +1637,7 @@ declare %private function srch:found-by($facts as map(*)?) as element(ul)? {
         if ($words or $meaning) then
             <ul class="hsg-found-by" aria-label="How this result was found">
             {
-                if ($words) then srch:found-by-chip("words", "Words", $facts?("keyword-dots")) else (),
+                if ($words) then srch:found-by-chip("keywords", "Keywords", $facts?("keyword-dots")) else (),
                 if ($meaning) then srch:found-by-chip("meaning", "Meaning", $facts?("meaning-dots")) else ()
             }
             </ul>

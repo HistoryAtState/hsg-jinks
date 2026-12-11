@@ -1,4 +1,4 @@
-// Every keyword match has a Words chip whose five dots compare its score with
+// Every keyword match has a Keywords chip whose five dots compare its score with
 // the best keyword score of the same search (srch:keyword-dots), and Search
 // Options' "Keyword strength" (All, 2+, 3+, 4+, 5) lists only the keyword
 // matches with that many dots or more, in either method and in any sort
@@ -9,12 +9,12 @@ const kissinger = "search?q=Kissinger&within=documents";
 const count = () => cy.get(".search-count").invoke("text").then((text) => Number(text.replace(/,/g, "")));
 
 describe("keyword strength", () => {
-    it("gives every keyword result a Words chip, five dots for the best match", () => {
+    it("gives every keyword result a Keywords chip, five dots for the best match", () => {
         cy.visit(kissinger);
-        cy.get(".usa-collection__item").first().find(".hsg-found-by__chip--words").then(($chip) => {
+        cy.get(".usa-collection__item").first().find(".hsg-found-by__chip--keywords").then(($chip) => {
             expect(dots($chip), "the best match's dots").to.eq(5);
         });
-        cy.get(".hsg-found-by__chip--words").each(($chip) => {
+        cy.get(".hsg-found-by__chip--keywords").each(($chip) => {
             expect(dots($chip)).to.be.within(1, 5);
             expect($chip.find(".usa-sr-only").text()).to.match(/^: [1-5] of 5$/);
         });
@@ -25,7 +25,7 @@ describe("keyword strength", () => {
         count().then((all) => {
             cy.visit(`${kissinger}&keyword-strength=3`);
             count().should("be.at.most", all).and("be.at.least", 1);
-            cy.get(".hsg-found-by__chip--words").each(($chip) => {
+            cy.get(".hsg-found-by__chip--keywords").each(($chip) => {
                 expect(dots($chip)).to.be.at.least(3);
             });
             cy.get(".hsg-results-summary").should("contain.text", "Keyword matches under 3 of 5 are left out.");
@@ -36,7 +36,7 @@ describe("keyword strength", () => {
         ["date-asc", "date-desc"].forEach((sort) => {
             cy.visit(`${kissinger}&sort-by=${sort}&keyword-strength=4`);
             cy.get(".usa-collection__item").should("have.length.at.least", 1);
-            cy.get(".hsg-found-by__chip--words").each(($chip) => {
+            cy.get(".hsg-found-by__chip--keywords").each(($chip) => {
                 expect(dots($chip)).to.be.at.least(4);
             });
         });
@@ -57,7 +57,7 @@ describe("keyword strength", () => {
     it("in hybrid mode, lists a keyword-only match only at the keyword strength", () => {
         cy.visit("search?q=nuclear+accident+in+Ukraine&within=documents&volume-id=frus1981-88v05&mode=hybrid&keyword-strength=4");
         cy.get(".usa-collection__item").each(($item) => {
-            const $words = $item.find(".hsg-found-by__chip--words");
+            const $words = $item.find(".hsg-found-by__chip--keywords");
             const $meaning = $item.find(".hsg-found-by__chip--meaning");
             if ($words.length && !$meaning.length) {
                 expect(dots($words), "a keyword-only match's dots").to.be.at.least(4);

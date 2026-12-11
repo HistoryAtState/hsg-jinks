@@ -14,7 +14,7 @@ describe("meaning strength", () => {
         cy.visit(chernobyl);
         cy.get(".usa-collection__item").should("have.length.at.least", 1).each(($item) => {
             const $meaning = $item.find(".hsg-found-by__chip--meaning");
-            if ($meaning.length && !$item.find(".hsg-found-by__chip--words").length) {
+            if ($meaning.length && !$item.find(".hsg-found-by__chip--keywords").length) {
                 expect(dots($meaning), "a meaning-only match's dots").to.be.at.least(4);
             }
         });

@@ -2147,7 +2147,7 @@ table.usa-table :is(td, th) {
 /* Keyword strength (srch:search-options): the same row of buttons as the
    meaning strength, but for either method, so it sits under both methods
    rather than tucked under one, and is never disabled. Its dots are the
-   Words chips' blue. */
+   Keywords chips' blue. */
 .hsg-search-option--keyword-strength {
     margin: var(--uswds-space-2) 0 0;
     padding: 0;
@@ -2351,9 +2351,9 @@ table.usa-table :is(td, th) {
     font-size: 0.6875rem;
 }
 
-/* How a hybrid result was found: a chip per search that found it, "Words"
-   or "Meaning", with a five-dot strength. Both chips are white with a
-   solid light border; only the dots carry color, blue for words and gold
+/* How a hybrid result was found: a chip per search that found it,
+   "Keywords" or "Meaning", with a five-dot strength. Both chips are white with a
+   solid light border; only the dots carry color, blue for keywords and gold
    for meaning: filled dots for the strength, rings for the rest. */
 .hsg-results .hsg-found-by,
 .hsg-found-by {
@@ -2388,7 +2388,7 @@ table.usa-table :is(td, th) {
     color: var(--uswds-color-text, #1b1b1b);
 }
 
-.hsg-found-by__chip--words {
+.hsg-found-by__chip--keywords {
     --hsg-dot: var(--uswds-color-primary, #005ea2);
 }
 
