@@ -1923,11 +1923,13 @@ table.usa-table :is(td, th) {
 }
 
 .hsg-search-options__summary {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--uswds-space-05) var(--uswds-space-105);
-    padding: var(--uswds-space-105) var(--uswds-space-2);
+    /* room on the right for the plus or minus */
+    padding: var(--uswds-space-105) calc(var(--uswds-space-2) + 2rem) var(--uswds-space-105) var(--uswds-space-2);
     cursor: pointer;
     font-family: var(--uswds-font-sans);
 }
@@ -1936,35 +1938,33 @@ table.usa-table :is(td, th) {
     border-bottom: 1px solid var(--uswds-color-base-lighter);
 }
 
-/* A triangle like the other disclosures', pointing down when open: the
-   summary is a flex row, which drops the browser's own marker. */
+/* A plus at the right, a minus when open, as on the mobile menu and the
+   FAQ accordion; the other disclosures above the results have the same.
+   The summary is a flex row, which drops the browser's own marker. */
 .hsg-search-options__summary::-webkit-details-marker {
     display: none;
 }
 
-.hsg-search-options__summary::before {
+.hsg-search-options__summary::after {
     content: "";
-    align-self: center;
-    flex: none;
-    border-style: solid;
-    border-width: 6px 0 6px 9px;
-    border-color: transparent transparent transparent var(--uswds-color-primary-darker);
-    transition: transform 0.15s;
+    position: absolute;
+    top: 50%;
+    right: var(--uswds-space-2);
+    width: 1.5rem;
+    height: 1.5rem;
+    transform: translateY(-50%);
+    background-color: var(--uswds-color-primary-darker);
+    -webkit-mask: url("../images/usa-icons/add.svg") center / 1.5rem 1.5rem no-repeat;
+    mask: url("../images/usa-icons/add.svg") center / 1.5rem 1.5rem no-repeat;
 }
 
-.hsg-search-options[open] > .hsg-search-options__summary::before {
-    transform: rotate(90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .hsg-search-options__summary::before {
-        transition: none;
-    }
+.hsg-search-options[open] > .hsg-search-options__summary::after {
+    -webkit-mask-image: url("../images/usa-icons/remove.svg");
+    mask-image: url("../images/usa-icons/remove.svg");
 }
 
 .hsg-search-options__label {
     color: var(--uswds-color-primary-darker);
-    font-weight: 700;
     text-decoration: underline;
 }
 
@@ -3420,7 +3420,7 @@ figure:has(> .tei-media > .hsg-video) {
    FRUS volumes whose titles match, matching chapters and sections) and the
    timelines (srch:timeline). One look for all of them, so the timelines
    read as siblings of the rollups: a box, a summary in the link color, and
-   the browser's own triangle in that color. */
+   the plus or minus of Search options at the right, in that color. */
 .hsg-rollups,
 .hsg-timelines {
     display: grid;
@@ -3448,17 +3448,50 @@ figure:has(> .tei-media > .hsg-video) {
 }
 
 .hsg-disclosure__summary {
+    position: relative;
+    display: block;
+    /* room on the right for the plus or minus */
+    padding-right: 2rem;
+    list-style: none;
     cursor: pointer;
-    /* the sans serif and bold of the Search options label above them */
+    /* the sans serif of the Search options label above them, in regular
+       weight a step above body size so it holds its own without bold */
     font-family: var(--uswds-font-sans);
-    font-size: 1rem;
-    font-weight: 700;
+    font-size: 1.0625rem;
+    font-weight: 400;
     /* the links' color: primary alone is under 4.5:1 on the page */
     color: var(--uswds-color-primary-dark);
 }
 
-.hsg-disclosure__summary::marker {
-    color: var(--uswds-color-primary-dark);
+.hsg-disclosure__summary::-webkit-details-marker {
+    display: none;
+}
+
+.hsg-disclosure__summary::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    transform: translateY(-50%);
+    background-color: currentColor;
+    -webkit-mask: url("../images/usa-icons/add.svg") center / 1.5rem 1.5rem no-repeat;
+    mask: url("../images/usa-icons/add.svg") center / 1.5rem 1.5rem no-repeat;
+}
+
+.hsg-disclosure[open] > .hsg-disclosure__summary::after {
+    -webkit-mask-image: url("../images/usa-icons/remove.svg");
+    mask-image: url("../images/usa-icons/remove.svg");
+}
+
+/* Forced colors drop backgrounds, and with them a masked icon. */
+@media (forced-colors: active) {
+    .hsg-search-options__summary::after,
+    .hsg-disclosure__summary::after {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+    }
 }
 
 .hsg-disclosure__summary:hover {
