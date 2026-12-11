@@ -253,9 +253,14 @@ declare function hsg:volume-title($doc as node()?) as xs:string? {
  : $context?facsimile).
  :)
 declare function hsg:publication-title($publication as xs:string?) as xs:string? {
-    if (empty($publication) or $publication = '') then ()
+    let $path := $config:data-default || "/" || $publication || "/" || $publication || ".xml"
+    return
+    (: A well-formed id need not be a loaded volume (a search's volume-id
+       filter, CI's 12-volume corpus): doc() on a missing volume raises
+       FODC0002 on some eXist versions, so check first. :)
+    if (empty($publication) or $publication = '' or not(doc-available($path))) then ()
     else
-        let $volume := doc($config:data-default || "/" || $publication || "/" || $publication || ".xml")
+        let $volume := doc($path)
         let $titleStmt := hsg:resolve-include($volume//tei:teiHeader, 'titleStmt')
         return normalize-space(head($titleStmt/tei:title))
 };
