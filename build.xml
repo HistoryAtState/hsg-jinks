@@ -219,6 +219,16 @@
                 <include name="*.js"/>
             </fileset>
         </copy>
+        <!-- Some components load a third-party script at run time, from
+             "../lib/" relative to the bundle: pb-facsimile loads
+             openseadragon.min.js, pb-leaflet-map leaflet-src.js. On the CDN
+             that is the package's lib/ beside dist/; served from the app,
+             with the bundle in resources/lib/, it is resources/lib/ itself. -->
+        <copy todir="${app.build.dir}/resources/lib">
+            <fileset dir="${basedir}/node_modules/@teipublisher/pb-components/lib">
+                <include name="*.js"/>
+            </fileset>
+        </copy>
         <copy todir="${app.build.dir}/resources/images">
             <fileset dir="${basedir}/node_modules/@teipublisher/pb-components/images">
                 <include name="leaflet/*"/>
