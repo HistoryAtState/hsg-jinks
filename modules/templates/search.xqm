@@ -759,11 +759,44 @@ declare %private function srch:results($context as map(*)) as map(*) {
         "keyword": $p?("keyword-strength"),
         "best-keyword-score": $entry?("best-keyword-score")
     }
+    let $filtered := $strengths?meaning gt 1 or $strengths?keyword gt 1
+    (: a filtered order is kept beside the sort orders, under its sort and
+       strengths, so paging through it, or reloading it, filters nothing
+       again: scoring every hit of a broad search takes seconds :)
+    let $filterKey := $sortBy || "@" || $strengths?keyword || "/" || $strengths?meaning
     let $listed :=
-        if ($strengths?meaning gt 1 or $strengths?keyword gt 1) then
-            $sorted[srch:listed(., $scores, $strengths, $visitYears)]
-        else
+        if (not($filtered)) then
             $sorted
+        else if (map:contains($entry?orders, $filterKey)) then
+            $entry?orders?($filterKey)
+        else
+            let $keywordOnly := not($entry?fused) and map:size($visitYears) eq 0
+            (: a keyword search's hits by score, best first (srch:keyword-prefix) :)
+            let $byScore :=
+                if (not($keywordOnly)) then ()
+                else if ($sortBy eq "relevance") then $sorted
+                else if (map:contains($entry?orders, "relevance")) then $entry?orders?relevance
+                else srch:order($entry?hits, "relevance", false())
+            let $list :=
+                if ($keywordOnly) then
+                    let $prefix := srch:keyword-prefix($byScore, $strengths)
+                    return
+                        if ($sortBy eq "relevance") then $prefix
+                        else srch:order($prefix, $sortBy, false())
+                else
+                    $sorted[srch:listed(., $scores, $strengths, $visitYears)]
+            let $orders := map:merge((
+                $entry?orders,
+                map { $sortBy: $sorted, $filterKey: $list },
+                if (exists($byScore)) then map { "relevance": $byScore } else ()
+            ))
+            let $stored := map:put($entry, "orders", $orders)
+            let $keepList :=
+                if ($hybrid) then
+                    request:set-attribute($entryAttr, $stored)
+                else
+                    cache:put($srch:CACHE, $queryId, $stored)
+            return $list
     let $hitCount := count($listed)
     let $window := subsequence($listed, $p?start, $p?("per-page"))
     (: The page asks for its results several times, and the first call does
@@ -833,6 +866,35 @@ declare %private function srch:listed($hit as element(), $scores as map(*), $str
                     or srch:meaning-dots($scores?meaning?($id)) ge $strengths?meaning
                 ))
         )
+};
+
+(:~
+ : A keyword search's hits listed at $strengths?keyword (srch:listed), from
+ : its hits by score, best first ($byScore): its first hits, as far as the
+ : last with enough Keywords dots. The end is found by halving, so a broad
+ : search reads a score some twenty times, not once a hit, as testing each
+ : hit did: 20 to 25 seconds for "state" on the full corpus. Only for a
+ : search with neither meaning hits nor visits, which srch:listed handles.
+ :)
+declare %private function srch:keyword-prefix($byScore as element()*, $strengths as map(*)) as element()* {
+    let $best := $strengths?("best-keyword-score")
+    let $strongEnough := function ($i as xs:integer) as xs:boolean {
+        (srch:keyword-dots(ft:score($byScore[$i]), $best), 0)[1] ge $strengths?keyword
+    }
+    return subsequence($byScore, 1, srch:count-while($strongEnough, 0, count($byScore)))
+};
+
+(:~ The number of leading positions, from $low + 1 to at most $high, for
+ : which $test holds, when it holds for a run of positions from the start and
+ : for none after: found by halving. :)
+declare %private function srch:count-while($test as function(xs:integer) as xs:boolean, $low as xs:integer, $high as xs:integer) as xs:integer {
+    if ($low ge $high) then
+        $low
+    else
+        let $mid := ($low + $high + 1) idiv 2
+        return
+            if ($test($mid)) then srch:count-while($test, $mid, $high)
+            else srch:count-while($test, $low, $mid - 1)
 };
 
 (:~ The keyword strength a search asks for, 1 to 5: its keyword-strength
