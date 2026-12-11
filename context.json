@@ -50,7 +50,6 @@
     "id" : "https://e-editiones.org/apps/hsg-jinks",
     "_update" : true,
     "styles" : [
-        "https://cdn.jsdelivr.net/npm/theme-toggles@4.10.1/css/classic.min.css",
         "resources/css/layout.css",
         "resources/css/jinks-variables.css",
         "resources/css/components.css",
@@ -652,7 +651,7 @@
             "resources/scripts/nav-active.js",
             "resources/scripts/search-query.js"
         ],
-        "webcomponents" : "3.0.0-next-4.24",
+        "webcomponents" : "local",
         "extra-components" : [ ],
         "cdn" : "https://cdn.jsdelivr.net/npm/@teipublisher/pb-components"
     },
