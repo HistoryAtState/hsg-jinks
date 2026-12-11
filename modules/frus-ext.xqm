@@ -234,19 +234,56 @@ declare function ext:register-entry-id($item as element(tei:item)) as xs:string 
     let $pointer := substring-after(($lead//(tei:persName | tei:term)/@sameAs)[1], '#')
     return
         if (empty($register) or empty($lead) or exists($item/tei:list)) then ""
-        else if ($pointer ne '' and exists(root($item)//tei:standOff//*[@xml:id = $pointer])) then $pointer
         else
-            let $key := ext:register-key($lead)
-            let $records :=
-                if ($register/@xml:id = 'persons') then
-                    root($item)//tei:standOff//tei:person[tei:persName ! ext:register-key(.) = $key]
+            let $records := ext:register-records($register)
+            return
+                if ($pointer ne '' and map:contains($records?ids, $pointer)) then $pointer
                 else
-                    root($item)//tei:standOff//tei:item[@xml:id][tei:term ! ext:register-key(.) = $key]
-            return if (count($records) eq 1) then string($records/@xml:id) else ""
+                    let $ids := $records?by-key(ext:register-key($lead))
+                    return if (count($ids) eq 1) then $ids else ""
 };
 
 declare %private function ext:register-key($name as node()) as xs:string {
     lower-case(replace(string($name), "[\s\p{P}]+", ""))
+};
+
+(:~
+ : What ext:register-entry-id looks up in the volume's standOff: "ids", every
+ : xml:id in it, and "by-key", for each name key, the ids of the records with
+ : a name (persName, or term) that has it. Looking each entry up directly cost
+ : about N² key computations for the names, 100,000 for a 300-entry persons
+ : register, and a range-index query of about 2 ms per entry for a pointer;
+ : each took about half of its page's time. The maps are built once per
+ : request and kept as a request attribute, so they are never stale after a
+ : publish; outside a request they are built for each call.
+ :)
+declare %private function ext:register-records($register as element(tei:div)) as map(*) {
+    let $attr := "hsg-register-records-" || util:hash(document-uri(root($register)) || "#" || $register/@xml:id, "md5")
+    let $cached := if (request:exists()) then request:get-attribute($attr) else ()
+    return
+        if ($cached instance of map(*)) then
+            $cached
+        else
+            let $persons := $register/@xml:id = 'persons'
+            let $records :=
+                if ($persons) then
+                    root($register)//tei:standOff//tei:person
+                else
+                    root($register)//tei:standOff//tei:item[@xml:id]
+            let $map := map {
+                "ids": map:merge(root($register)//tei:standOff//*/@xml:id ! map:entry(string(.), true())),
+                "by-key": map:merge(
+                    for $record in $records
+                    let $names := if ($persons) then $record/tei:persName else $record/tei:term
+                    for $key in distinct-values($names ! ext:register-key(.))
+                    group by $key
+                    return map:entry($key, $record ! string(@xml:id))
+                )
+            }
+            return (
+                if (request:exists()) then request:set-attribute($attr, $map) else (),
+                $map
+            )
 };
 
 (:~
