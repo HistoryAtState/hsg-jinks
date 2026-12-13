@@ -452,10 +452,12 @@ declare function dh:person-doc($personId as xs:string) as element(person)? {
 (:~
  : Display name, forename before surname -- same order as hsg-shell's
  : pocom:person-name-by-id. genName (e.g. "Jr.") appended when present.
+ : Empty for no person, as hsg-shell's string-join gave: returning () here
+ : broke the declared xs:string and answered the whole page with 500.
  :)
 declare function dh:person-name($person as element(person)?) as xs:string {
     if (empty($person)) then
-        ()
+        ""
     else
         string-join(
             ($person/persName/forename, $person/persName/surname, $person/persName/genName)
@@ -492,11 +494,16 @@ declare %private function dh:principal-chain-end($principal as element(principal
 declare function dh:principal-position-officeholders($context as map(*), $position as element(principal-position)) as element(ol) {
     let $principals := $position/principals/principal
     (: One range-index lookup for all officeholders, keyed by id. Filtering all
-       4000+ people once per officeholder took ~3 s for secretary.xml. :)
+       4000+ people once per officeholder took ~3 s for secretary.xml. A
+       principal can still name a person by a superseded old-id (Huntington
+       Wilson in third-assistant-secretary.xml): that person is found by it
+       too, and linked by the current id rather than through the people
+       page's old-id redirect. :)
     let $ids := distinct-values($principals/person-id)
     let $people := map:merge(
-        for $person in collection($dh:POCOM_COL || "/people")/person[id = $ids]
-        return map:entry(string($person/id), $person)
+        for $person in collection($dh:POCOM_COL || "/people")/person[id = $ids or old-ids/old-id = $ids]
+        for $key in ($person/id, $person/old-ids/old-id)[. = $ids]
+        return map:entry(string($key), $person)
     )
     return
         <ol class="usa-prose">
@@ -506,12 +513,13 @@ declare function dh:principal-position-officeholders($context as map(*), $positi
             let $following := subsequence($principals, $pos + 1)
             let $chain-end := dh:principal-chain-end($p, $following)
             let $person := $people(string($p/person-id))
+            let $person-id := ($person/id, $p/person-id)[1] ! string()
             let $start-year := substring($p/started/date, 1, 4)
             let $end-date := normalize-space($chain-end/ended/date)
             let $end-year := if ($end-date != '') then substring($end-date, 1, 4) else 'present'
             return
                 <li>
-                    <a href="{$context?context-path}/departmenthistory/people/{$p/person-id/string()}">{dh:person-name($person)}</a>
+                    <a href="{$context?context-path}/departmenthistory/people/{$person-id}">{dh:person-name($person)}</a>
                     <span> ({$start-year}&#8211;{$end-year})</span>
                 </li>
         }

@@ -51,6 +51,14 @@ describe("browsing into a person page", () => {
         cy.location("pathname").should("match", /people\/jefferson-thomas$/);
     });
 
+    it("an officeholder recorded by a superseded old-id is named and linked by the current id", () => {
+        // third-assistant-secretary.xml names Huntington Wilson by his old-id;
+        // the page answered 500 until the list looked people up by old-ids too.
+        cy.visit("departmenthistory/people/principalofficers/third-assistant-secretary");
+        cy.contains("main ol li a", "Francis Mairs Huntington Wilson")
+            .should("have.attr", "href").and("match", /\/departmenthistory\/people\/wilson-francis-mairs-huntington$/);
+    });
+
     it("chiefs of mission: by-country index > country > chief, document order preserved", () => {
         cy.visit("departmenthistory/people/chiefsofmission/by-country");
         cy.contains("a", "Japan").click();
