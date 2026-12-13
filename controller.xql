@@ -69,9 +69,10 @@ else if (matches($exist:path, "^/(resources|transform|templates)/")
                     <set-header name="Access-Control-Allow-Origin" value="{$allowOrigin}"/>,
                     if ($allowOrigin = "*") then () else <set-header name="Access-Control-Allow-Credentials" value="true"/>,
                     (: Stylesheets, scripts, translations and images change with deploys under the same address:
-                       browsers revalidate them on each use (304 while unchanged). Only font files, which
+                       browsers revalidate them on each use (304 while unchanged). s-maxage keeps a shared cache's
+                       10 minutes (nginx does not store a no-cache or max-age=0 response). Only font files, which
                        never change under the same name, are cached for a year. :)
-                    <set-header name="Cache-Control" value="no-cache"/>
+                    <set-header name="Cache-Control" value="max-age=0, s-maxage=600"/>
                 )
             }
             </forward>
