@@ -24,8 +24,15 @@ describe("the other-electronic-resources page", { testIsolation: false }, () => 
         cy.get("main h2").last().should("have.text", "Pre-1861 Resources");
     });
 
-    it("links the four declassified document collections", () => {
-        cy.get("main h2").first().next("ul").find("li a").should("have.length", 4);
+    it("links the three declassified document collections", () => {
+        cy.get("main h2").first().next("ul").find("li a").should("have.length", 3);
+    });
+
+    it("links the CIA reading room at its current address, as hsg-shell does", () => {
+        cy.get("main h2").first().next("ul").find("li a").first()
+            .should("have.attr", "href", "https://www.cia.gov/readingroom/")
+            .and("contain.text", "Freedom of Information Act Electronic Reading Room");
+        cy.get("main a[href*='dod.mil']").should("not.exist");
     });
 
     it("links the Pre-1861 Resources entry to the pre-1861 page", () => {
