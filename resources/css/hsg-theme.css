@@ -2027,27 +2027,50 @@ table.usa-table :is(td, th) {
     box-shadow: 0 0 0 2px var(--uswds-color-primary-darker), inset 0 0 0 2px var(--uswds-color-white);
 }
 
-/* Meaning strength (srch:search-options): a group of five radio buttons
-   set as one row of buttons, All to 5, tucked under Keywords and meaning in
-   line with its label's text (USWDS sets a radio's label text 2rem in).
-   The checked one is navy, as the chosen method is; the dots below are the
-   Meaning chips' (hsg-found-by__dots). Disabled with the other method. */
-.hsg-search-option--strength {
-    margin: var(--uswds-space-1) 0 0 2rem;
+/* Strength (srch:search-options): one small group under the two methods,
+   a row for Keywords and then one for Meaning, each a row of five radio
+   buttons (All to 5) set as one control, then the dots and words of the
+   current setting. The dots are the result chips' (hsg-found-by__dots):
+   blue for keywords, gold for meaning. Meaning is disabled with the
+   Keywords method. The rows are fieldsets whose legend is floated, so it
+   lays out as the row's first item. */
+.hsg-strength-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--uswds-space-1);
+    margin-top: var(--uswds-space-1);
+}
+
+.hsg-strength-group__title {
+    margin: 0;
+    font-family: var(--uswds-font-sans);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--uswds-color-base-darker);
+}
+
+.hsg-strength-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--uswds-space-05) var(--uswds-space-105);
+    margin: 0;
     padding: 0;
     border: 0;
     min-width: 0;
 }
 
-.hsg-search-option--strength:disabled {
-    opacity: 0.5;
+.hsg-strength-row:disabled {
+    opacity: 0.45;
 }
 
 .hsg-strength__legend {
-    margin: 0 0 var(--uswds-space-1);
+    float: left;
+    width: 4.75rem;
+    margin: 0;
     padding: 0;
     font-family: var(--uswds-font-sans);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 600;
 }
 
@@ -2073,15 +2096,15 @@ table.usa-table :is(td, th) {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 3.25rem;
-    height: 2.75rem;
-    padding: 0 var(--uswds-space-105);
+    min-width: 2.375rem;
+    height: 1.875rem;
+    padding: 0 var(--uswds-space-1);
     box-sizing: border-box;
     border-left: 1px solid var(--uswds-color-primary-darker);
     background-color: var(--uswds-color-white);
     color: var(--uswds-color-primary-darker);
     font-family: var(--uswds-font-sans);
-    font-size: 1rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
 }
@@ -2104,32 +2127,18 @@ table.usa-table :is(td, th) {
     outline-offset: -0.25rem;
 }
 
-.hsg-search-option--strength:disabled .hsg-strength__button {
+.hsg-strength-row:disabled .hsg-strength__button {
     cursor: not-allowed;
-}
-
-.hsg-strength__scale {
-    display: inline-flex;
-    flex-direction: column;
-    max-width: 100%;
-}
-
-.hsg-strength__ends {
-    display: flex;
-    justify-content: space-between;
-    margin-top: var(--uswds-space-05);
-    font-family: var(--uswds-font-sans);
-    font-size: 0.8125rem;
-    color: var(--uswds-color-base-dark);
 }
 
 .hsg-strength__state {
     display: flex;
     align-items: center;
-    gap: var(--uswds-space-1);
-    margin: var(--uswds-space-1) 0 0;
+    gap: var(--uswds-space-05);
+    margin: 0;
     font-family: var(--uswds-font-sans);
-    font-size: 0.9375rem;
+    font-size: 0.8125rem;
+    color: var(--uswds-color-base-darker);
 }
 
 .hsg-strength__dots {
@@ -2137,27 +2146,15 @@ table.usa-table :is(td, th) {
     margin-left: 0;
 }
 
-.hsg-search-option--strength .usa-hint,
-.hsg-search-option--keyword-strength .usa-hint {
-    display: block;
-    margin-top: var(--uswds-space-05);
-    font-size: 0.875rem;
-}
-
-/* Keyword strength (srch:search-options): the same row of buttons as the
-   meaning strength, but for either method, so it sits under both methods
-   rather than tucked under one, and is never disabled. Its dots are the
-   Keywords chips' blue. */
-.hsg-search-option--keyword-strength {
-    margin: var(--uswds-space-2) 0 0;
-    padding: 0;
-    border: 0;
-    min-width: 0;
-}
-
 .hsg-keyword-strength__dots {
     --hsg-dot: var(--uswds-color-primary, #005ea2);
     margin-left: 0;
+}
+
+.hsg-strength-group__hint {
+    display: block;
+    margin: 0;
+    font-size: 0.8125rem;
 }
 
 .hsg-search-option__effect {
