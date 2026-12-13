@@ -2141,6 +2141,14 @@ table.usa-table :is(td, th) {
     color: var(--uswds-color-base-darker);
 }
 
+/* Beside the label, the setting sits on its own line under the buttons. */
+@media (min-width: 40em) {
+    .hsg-strength-row .hsg-strength__state {
+        flex-basis: 100%;
+        margin-left: calc(4.75rem + var(--uswds-space-105));
+    }
+}
+
 .hsg-strength__dots {
     --hsg-dot: #9c6d1c;
     margin-left: 0;

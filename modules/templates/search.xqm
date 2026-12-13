@@ -2116,7 +2116,7 @@ declare function srch:search-options($context as map(*)) as element(details) {
                                 <span data-hsg-strength-state="">{srch:strength-sentence($strength)}</span>
                             </p>
                         </fieldset>
-                        <span class="usa-hint hsg-strength-group__hint" id="strength-hint">Left finds more, right keeps only the stronger matches. Keyword strength is measured against the best keyword match in each search; meaning strength applies to Keywords and meaning.</span>
+                        <span class="usa-hint hsg-strength-group__hint" id="strength-hint">Left finds more; right keeps only the stronger matches.</span>
                         </div>
                     </fieldset>
                     <fieldset class="usa-fieldset hsg-search-options__group">
