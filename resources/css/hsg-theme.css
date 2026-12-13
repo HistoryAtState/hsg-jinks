@@ -2180,12 +2180,16 @@ table.usa-table :is(td, th) {
     color: var(--uswds-color-code, #b50909);
 }
 
-.hsg-search-options__reset {
-    display: inline-block;
-    margin-top: var(--uswds-space-2);
-    padding-top: var(--uswds-space-1);
-    font-family: var(--uswds-font-sans);
-    font-size: 0.9375rem;
+/* Reset options and Apply options, as the sidebar's Reset and Apply filters */
+.hsg-search-options__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--uswds-space-2);
+    margin-top: var(--uswds-space-3);
+}
+
+.hsg-search-options__actions .usa-button {
+    margin: 0;
 }
 
 /* Results heading and its Sort by select. */

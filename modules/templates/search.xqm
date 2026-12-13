@@ -2143,7 +2143,22 @@ declare function srch:search-options($context as map(*)) as element(details) {
                         }
                     </fieldset>
                 </div>
-                <a class="hsg-search-options__reset" href="{srch:reset-options-href($context)}">Reset options</a>
+                {
+                    (: the same pair as the sidebar's filters: Apply options runs the
+                       search with the options as set, keeping the keyword and
+                       filters. Apply options is only on a results page: on the
+                       landing page no search has run, and the Search button
+                       runs it. :)
+                    ()
+                }
+                <div class="hsg-search-options__actions">
+                    <a class="usa-button usa-button--outline hsg-search-options__reset" href="{srch:reset-options-href($context)}">Reset options</a>
+                    {
+                        if ($results) then
+                            <button class="usa-button hsg-search-options__apply" type="submit" form="{$srch:FORM_ID}">Apply options</button>
+                        else ()
+                    }
+                </div>
             </div>
         </details>
 };

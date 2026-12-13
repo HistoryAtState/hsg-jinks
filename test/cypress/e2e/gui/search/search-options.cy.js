@@ -110,6 +110,23 @@ describe("the search options form", () => {
         cy.location("search").should("include", "start=11").and("include", "stem=yes");
         cy.get("#match-stem").should("be.checked");
     });
+
+    it("has Reset options but no Apply options on the landing page, where Search runs the search", () => {
+        cy.visit("search");
+        cy.get(".hsg-search-options").then(($d) => { $d[0].open = true; });
+        cy.contains(".hsg-search-options a.usa-button--outline", "Reset options");
+        cy.get(".hsg-search-options__apply").should("not.exist");
+    });
+
+    it("applies the options with Apply options, keeping the keyword", () => {
+        cy.visit("search?q=cuba&within=documents");
+        cy.get(".hsg-search-options").then(($d) => { $d[0].open = true; });
+        cy.contains(".hsg-search-options a.usa-button--outline", "Reset options");
+        cy.get("label[for='keyword-strength-3']").click();
+        cy.contains(".hsg-search-options button[type='submit']", "Apply options").click();
+        cy.location("search").should("include", "keyword-strength=3").and("include", "q=cuba").and("include", "within=documents");
+        cy.get("#keyword-strength-3").should("be.checked");
+    });
 });
 
 (Cypress.env("searchOptions") ? describe : describe.skip)("what the match options find", () => {
@@ -168,4 +185,5 @@ describe("the search options form", () => {
         });
         cy.get(".hsg-results-summary").should("not.contain", "word forms");
     });
+
 });
