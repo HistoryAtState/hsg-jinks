@@ -259,7 +259,42 @@ declare function ext:register-nav($list as element(tei:list)) as element(nav)? {
  : does in prose.
  :)
 declare function ext:page-breaks-before($item as element(tei:item)) as element(tei:pb)* {
-    $item/preceding-sibling::tei:pb[following-sibling::tei:item[1] is $item]
+    let $list := $item/parent::tei:list
+    return
+        if (empty($list/tei:pb)) then
+            ()
+        else if (request:exists()) then
+            ext:page-breaks-by-item($list)(generate-id($item))
+        else
+            $item/preceding-sibling::tei:pb[following-sibling::tei:item[1] is $item]
+};
+
+(:~
+ : The page breaks before each item of a list, by generate-id of the item:
+ : those since the item before it. Asking each item's preceding page breaks
+ : which item follows them read every following sibling of every page break,
+ : once an item: 4.9 seconds for frus1952-54v11p2's index, whose list has
+ : 2,639 entries and 36 page breaks. One pass over the list instead, once per
+ : request, kept as a request attribute like ext:register-letters.
+ :)
+declare %private function ext:page-breaks-by-item($list as element(tei:list)) as map(*) {
+    let $attr := "hsg-page-breaks-" || generate-id($list)
+    let $cached := request:get-attribute($attr)
+    return
+        if ($cached instance of map(*)) then
+            $cached
+        else
+            let $byItem := fold-left($list/(tei:item | tei:pb), map { "pending": (), "items": map {} },
+                function($acc as map(*), $child as element()) {
+                    if ($child instance of element(tei:pb)) then
+                        map:put($acc, "pending", ($acc?pending, $child))
+                    else if (exists($acc?pending)) then
+                        map { "pending": (), "items": map:put($acc?items, generate-id($child), $acc?pending) }
+                    else
+                        $acc
+                }
+            )?items
+            return (request:set-attribute($attr, $byItem), $byItem)
 };
 
 (:~
