@@ -81,10 +81,12 @@ declare variable $lm:SEARCH_PACKAGES := (
     $lm:OTHER_PUBLICATIONS, $lm:POCOM, $lm:RDCR, $lm:TRAVELS, $lm:VISITS, $lm:WWDAI
 );
 
-(: the API modules whose routes serve pages; their not-found handlers are excluded :)
+(: the API modules whose routes serve pages or feeds; their not-found handlers
+   are excluded. The /services routes stay out: volume-images lists the asset
+   bucket, which has no date here, and both serve the publishing tools. :)
 declare variable $lm:PAGE_APIS := (
     "aboutapi", "confapi", "countryapi", "dhapi", "devapi", "eduapi", "hsgapi",
-    "milapi", "ogapi", "searchapi", "tagapi"
+    "milapi", "ogapi", "opdsapi", "searchapi", "tagapi"
 );
 
 declare variable $lm:EPOCH := xs:dateTime("1970-01-01T00:00:00Z");
@@ -251,7 +253,16 @@ declare variable $lm:RULES := map {
        are FRUS volumes and Secretaries' biographies :)
     "tagapi:index": ($lm:APP, lm:package($lm:FRUS), lm:collection($lm:OTHER_PUBLICATIONS, "secretary-bios")),
     "tagapi:all": $lm:APP,
-    "tagapi:view": ($lm:APP, lm:package($lm:FRUS), lm:collection($lm:OTHER_PUBLICATIONS, "secretary-bios"))
+    "tagapi:view": ($lm:APP, lm:package($lm:FRUS), lm:collection($lm:OTHER_PUBLICATIONS, "secretary-bios")),
+
+    (: opds-catalog-api.json; the ebook feeds list the volumes with an epub,
+       as the ebooks page does, and browse and search read the tags package's
+       taxonomy :)
+    "opdsapi:catalog": $lm:APP,
+    "opdsapi:all": lm:package($lm:FRUS),
+    "opdsapi:recent": lm:package($lm:FRUS),
+    "opdsapi:browse": (lm:package($lm:TAGS), lm:package($lm:FRUS)),
+    "opdsapi:search": lm:package($lm:TAGS)
 };
 
 declare function lm:use($request as map(*), $response as map(*)) as map(*)+ {
