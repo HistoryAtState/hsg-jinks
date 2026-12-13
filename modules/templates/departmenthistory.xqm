@@ -1732,7 +1732,10 @@ declare function dh:travels-table($trips as element(trip)*, $suppress as xs:stri
 declare function dh:travels-listing-title($role as xs:string, $id as xs:string) as xs:string {
     if (dh:travels-is-person($role, $id)) then
         if ($role = 'president') then
-            normalize-space(dh:travels-president-doc()/presidents/president[id = $id]/name)
+            (: presidents.xml has one entry per term, in term order; a president
+               with two non-consecutive terms (Cleveland, Trump) has two, and
+               the listing covers both, so it takes the latest term's name :)
+            normalize-space(dh:travels-president-doc()/presidents/president[id = $id][last()]/name)
         else
             dh:person-name(dh:person-doc($id))
     else
