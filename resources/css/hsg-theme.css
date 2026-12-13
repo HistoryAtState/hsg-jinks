@@ -1881,23 +1881,27 @@ table.usa-table :is(td, th) {
 
 /* The design's buttons are the palette's navy, not the compiled USWDS blue. */
 .hsg-search-filters .usa-button,
-.hsg-search-form .usa-button {
+.hsg-search-form .usa-button,
+.hsg-search-options .usa-button {
     background-color: var(--uswds-color-primary-darker);
     color: var(--uswds-color-white);
 }
 
 .hsg-search-filters .usa-button:hover,
-.hsg-search-form .usa-button:hover {
+.hsg-search-form .usa-button:hover,
+.hsg-search-options .usa-button:hover {
     background-color: var(--uswds-color-primary-darkest);
 }
 
-.hsg-search-filters .usa-button--outline {
+.hsg-search-filters .usa-button--outline,
+.hsg-search-options .usa-button--outline {
     background-color: var(--uswds-color-white);
     box-shadow: inset 0 0 0 2px var(--uswds-color-primary-darker);
     color: var(--uswds-color-primary-darker);
 }
 
-.hsg-search-filters .usa-button--outline:hover {
+.hsg-search-filters .usa-button--outline:hover,
+.hsg-search-options .usa-button--outline:hover {
     background-color: var(--uswds-color-primary-lightest);
     color: var(--uswds-color-primary-darkest);
 }
@@ -2180,10 +2184,12 @@ table.usa-table :is(td, th) {
     color: var(--uswds-color-code, #b50909);
 }
 
-/* Reset options and Apply options, as the sidebar's Reset and Apply filters */
+/* Reset options and Apply options, as the sidebar's Reset and Apply filters,
+   on the right, so Apply options sits under the Search button */
 .hsg-search-options__actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--uswds-space-2);
     margin-top: var(--uswds-space-3);
 }

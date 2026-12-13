@@ -1859,7 +1859,7 @@ declare function srch:applied-filters($context as map(*)) as element(div)? {
         if (empty($filters)) then ()
         else
             <div class="hsg-applied-filters">
-                <span class="hsg-applied-filters__label" id="hsg-applied-filters-label">Filters:</span>
+                <span class="hsg-applied-filters__label" id="hsg-applied-filters-label">Filters and options:</span>
                 <ul class="hsg-applied-filters__list" aria-labelledby="hsg-applied-filters-label">{
                     for $filter in $filters
                     return
