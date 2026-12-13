@@ -57,18 +57,25 @@ wired in).
   lives in `~/.config/hsg/`. For OpenProject writes:
   `source ~/.config/hsg/secrets.env` first — never inline the token.
 
-## Build with `ant` or `ant clean xar`, never `ant xar` alone
+## Build with `ant xar-local`, never `ant xar` alone
 
-Build the app with plain `ant` (the default target, `all`, runs `clean`
-first) or `ant clean xar`. Never run `ant xar` by itself over an earlier
-build. The `app-routes` target edits the copy of
-`modules/lib/api.xql` in `build/` in place, adding the `path-match` and
-`schema-constraints` imports, and `prepare` doesn't replace that copy when
-the source is unchanged. A second build without `clean` adds the imports
-again, and eXist then rejects `api.xql` with `XQST0033 Prolog contains
-multiple declarations for namespace prefix: path-match`, so **every page**
-returns 500 once that xar is installed. CI is unaffected because it builds
-from a fresh checkout; a local rebuild is where this bites.
+Build the app with `ant xar-local`, or `ant -Dproduction=true xar-local`
+for what the production image ships. It is jinks' target for an app that
+serves TEI Publisher's web components itself (`config.json`'s
+`script.webcomponents` is `"local"`): it runs `clean` and `npm install`,
+then copies pb-components' scripts, translations and images into the
+package. A plain `ant` or `ant clean xar` builds without them, and every
+page then lacks its web components.
+
+Never run `ant xar` by itself over an earlier build. The `app-routes`
+target edits the copy of `modules/lib/api.xql` in `build/` in place,
+adding the `path-match` and `schema-constraints` imports, and `prepare`
+doesn't replace that copy when the source is unchanged. A second build
+without `clean` adds the imports again, and eXist then rejects `api.xql`
+with `XQST0033 Prolog contains multiple declarations for namespace
+prefix: path-match`, so **every page** returns 500 once that xar is
+installed. CI is unaffected because it builds from a fresh checkout; a
+local rebuild is where this bites.
 
 ## The FRUS ODD chain and vendored guidelines artifacts
 
