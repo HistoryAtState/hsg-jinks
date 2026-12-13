@@ -97,4 +97,32 @@ describe("Trailing and repeated slashes", () => {
     it("leaves the landing page at /", () => {
         cy.request({ url: `${root}/`, followRedirect: false }).its("status").should("eq", 200);
     });
+
+    // A static folder is never listed: its trailing slash is redirected like
+    // a page's, and the folder itself has no page.
+    ["/resources/", "/resources/css/", "/transform/", "/odd/", "/modules/"].forEach((folder) => {
+        it(`redirects the folder ${folder} instead of listing it`, () => {
+            const to = folder.replace(/\/$/, "");
+            redirects(folder, `${appPath}${to}`);
+            cy.request({ url: `${root}${to}`, failOnStatusCode: false, followRedirect: false })
+                .its("status").should("eq", 404);
+        });
+    });
+
+    it("redirects repeated slashes in a static file's path", () =>
+        redirects("/resources//css/components.css", `${appPath}/resources/css/components.css`));
+});
+
+// Templates are rendered on the server; their source is not served.
+describe("Template sources", () => {
+    ["templates/layouts/base.html", "templates/error-500.html", "transform/hsg-jinks-web.xql"].forEach((path) => {
+        it(`answers /${path} with 404`, () => {
+            cy.request({ url: path, failOnStatusCode: false, followRedirect: false })
+                .its("status").should("eq", 404);
+        });
+    });
+
+    it("still serves the ODD stylesheets", () => {
+        cy.request("transform/hsg-jinks.css").its("status").should("eq", 200);
+    });
 });
