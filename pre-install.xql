@@ -32,6 +32,9 @@ declare function local:mkcol($collection, $path) {
    they were computed by the previous version, and the first search after the
    install creates the cache again with the current settings. :)
 cache:destroy("hsg-search"),
+(: and the volume titles of the Volumes filter ($srch:VOLUME_CACHE), which may
+   change with the data :)
+cache:destroy("hsg-volume-titles"),
 
 local:mkcol(repo:get-root(), replace($target, "^.*/([^/]+)$", "$1")),
 sm:chgrp(xs:anyURI($target), "tei"),

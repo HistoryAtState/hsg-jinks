@@ -3692,3 +3692,18 @@ figure:has(> .tei-media > .hsg-video) {
 .usa-summary-box a:not(.usa-button) {
     color: var(--uswds-color-primary-darker);
 }
+
+/* The Volumes filter's "N more volumes" (OP#1442): the search page's
+   disclosure, its plus and minus, without the box, in the sidebar's size. */
+.hsg-volumes-more {
+    border: 0;
+    padding: 0;
+    margin-top: var(--uswds-space-1);
+    background: none;
+    font-size: inherit;
+}
+
+.hsg-volumes-more > .hsg-disclosure__summary {
+    font-size: 0.9375rem;
+    padding-block: var(--uswds-space-05);
+}

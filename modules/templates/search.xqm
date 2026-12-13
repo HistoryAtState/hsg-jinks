@@ -62,6 +62,17 @@ declare variable $srch:FORM_ID as xs:string := "hsg-search";
  : search after each install creates it with $srch:CACHE_CONFIG. :)
 declare variable $srch:CACHE as xs:string := "hsg-search";
 
+(:~ Each volume's label and full title for the Volumes filter (OP#1442),
+ : kept until the next install, which drops the cache (pre-install.xql): they
+ : only change when the data does, and looking them up on every view cost
+ : about 1.5 ms a volume, a second for a broad search's 690 volumes. :)
+declare variable $srch:VOLUME_CACHE as xs:string := "hsg-volume-titles";
+declare variable $srch:VOLUME_CACHE_CONFIG as map(*) := map { "maximumSize": 5000 };
+
+(:~ How many volumes the Volumes filter lists before "more volumes" (OP#1442),
+ : besides the ones already ticked. :)
+declare variable $srch:VOLUMES_SHOWN as xs:integer := 5;
+
 (:~ Request attribute with the time the request's first srch:results call took. :)
 declare variable $srch:TOOK_ATTR as xs:string := "hsg-search-took";
 
@@ -2212,16 +2223,29 @@ declare %private function srch:filter-group($title as xs:string, $hint as xs:str
     </fieldset>
 };
 
-(:~ "Volume 31, Part 1" style labels are long; the design shows the title
- : without the series name and with the volume abbreviated. Falls back to the
- : bare id where the volume's own title can't be read. :)
+(:~ A volume's short title (hsg:publication-short-title), as the Volumes
+ : filter and the applied filters show it. Falls back to the bare id where
+ : the volume's own title can't be read. :)
 declare %private function srch:volume-label($volumeId as xs:string) as xs:string {
-    let $title := hsg:publication-title($volumeId)
+    srch:volume-titles($volumeId)?label
+};
+
+(:~ A volume's short and full titles, from $srch:VOLUME_CACHE, looked up and
+ : kept on first use. A volume that isn't loaded is not kept. :)
+declare %private function srch:volume-titles($volumeId as xs:string) as map(*) {
+    let $create := cache:create($srch:VOLUME_CACHE, $srch:VOLUME_CACHE_CONFIG)
+    let $cached := cache:get($srch:VOLUME_CACHE, $volumeId)
     return
-        if (exists($title) and $title ne "") then
-            replace(replace($title, "^Foreign Relations of the United States,\s*", ""), "Volume ", "Vol. ")
+        if (exists($cached)) then
+            $cached
         else
-            $volumeId
+            let $title := hsg:publication-title($volumeId)
+            let $titles := map {
+                "label": (hsg:publication-short-title($volumeId)[. ne ""], $title[. ne ""], $volumeId)[1],
+                "title": ($title[. ne ""], $volumeId)[1]
+            }
+            let $put := if (exists($title)) then cache:put($srch:VOLUME_CACHE, $volumeId, $titles) else ()
+            return $titles
 };
 
 (:~ Reset link for the sidebar: back to the keyword alone, dropping every filter. :)
@@ -2314,18 +2338,37 @@ declare %private function srch:filter-volumes($context as map(*), $within as xs:
         if (empty($r?("results-vol-ids"))) then
             ()
         else
+            (: the ticked volumes, then the first few others; the rest under
+               "more volumes", so a broad search's hundreds don't fill the
+               sidebar (OP#1442) :)
+            let $ids := sort($r?("results-vol-ids"))
+            let $ticked := $ids[. = $r?("volume-id")]
+            let $others := $ids[not(. = $r?("volume-id"))]
+            let $more := subsequence($others, $srch:VOLUMES_SHOWN + 1)
+            return
             srch:filter-group("Volumes", (),
-                for $volId in sort($r?("results-vol-ids"))
-                let $label := srch:volume-label($volId)
-                return
-                    <div class="usa-checkbox">
-                        <input class="usa-checkbox__input" type="checkbox" name="volume-id" id="volume-{$volId}" value="{$volId}" form="{$srch:FORM_ID}">
-                        { if ($volId = $r?("volume-id")) then attribute checked { "checked" } else () }
-                        </input>
-                        <label class="usa-checkbox__label" for="volume-{$volId}" title="{hsg:publication-title($volId)}">
-                            <span class="hsg-filter-group__label-text">{$label}</span>
-                        </label>
-                    </div>,
+                (
+                    ($ticked, subsequence($others, 1, $srch:VOLUMES_SHOWN)) ! srch:volume-checkbox(., . = $ticked),
+                    if (empty($more)) then ()
+                    else
+                        <details class="hsg-disclosure hsg-volumes-more">
+                            <summary class="hsg-disclosure__summary">{count($more) || " more " || (if (count($more) eq 1) then "volume" else "volumes")}</summary>
+                            { $more ! srch:volume-checkbox(., false()) }
+                        </details>
+                ),
                 srch:documents-only($within, "disable")
             )
+};
+
+declare %private function srch:volume-checkbox($volId as xs:string, $checked as xs:boolean) as element(div) {
+    let $titles := srch:volume-titles($volId)
+    return
+        <div class="usa-checkbox">
+            <input class="usa-checkbox__input" type="checkbox" name="volume-id" id="volume-{$volId}" value="{$volId}" form="{$srch:FORM_ID}">
+            { if ($checked) then attribute checked { "checked" } else () }
+            </input>
+            <label class="usa-checkbox__label" for="volume-{$volId}" title="{$titles?title}">
+                <span class="hsg-filter-group__label-text">{$titles?label}</span>
+            </label>
+        </div>
 };
