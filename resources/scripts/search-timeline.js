@@ -36,6 +36,16 @@
         }
     }
 
+    // The number of decades from the first year in the counts to the last.
+    function decades(counts) {
+        const years = Object.keys(counts).map((date) => parseInt(date, 10)).filter((year) => !isNaN(year));
+        if (!years.length) {
+            return 0;
+        }
+        const decade = (year) => Math.floor(year / 10);
+        return decade(Math.max(...years)) - decade(Math.min(...years)) + 1;
+    }
+
     // The counts in pb-timeline's tooltips, for a bar or a selection, with
     // their unit: "301 documents". pb-timeline formats both through its
     // _numberWithCommas (pb-components 3.0.0-next-4.24), and only them.
@@ -348,15 +358,19 @@
                     template.replaceWith(template.content.cloneNode(true));
                     const timeline = details.querySelector("pb-timeline[subscribe]");
                     if (timeline) {
+                        const counts = countsFor(details);
                         // On a phone, fewer and so wider bars: they fit the
                         // screen and take a finger. pb-timeline picks the
-                        // finest scale with at most this many bars.
-                        if (!tablet.matches) {
-                            timeline.setAttribute("max-interval", "24");
-                        }
+                        // finest scale with at most this many bars, and
+                        // draws nothing when even its coarsest, decades,
+                        // needs more: a search with one stray early date,
+                        // such as START's 1697, spans 30 decades. So the
+                        // limit is raised to the decades the counts span.
+                        const most = Math.max(tablet.matches ? 60 : 24, decades(counts));
+                        timeline.setAttribute("max-interval", String(most));
                         labelSpan(timeline);
                         closeRanges(timeline);
-                        load(timeline, countsFor(details));
+                        load(timeline, counts);
                     }
                 }
             };

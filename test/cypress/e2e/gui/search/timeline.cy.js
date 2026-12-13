@@ -180,6 +180,27 @@ describe("search timelines", () => {
         });
     });
 
+    // pb-timeline draws nothing when even decades need more bars than its
+    // limit; on a phone (24 bars) that hid every search spanning over 240
+    // years, such as START's, with one document dated 1697
+    it("raises the bar limit on a phone to the decades the counts span", () => {
+        cy.viewport(390, 844);
+        ["search?q=START&within=documents", "search?q=cuba&within=documents"].forEach((url) => {
+            cy.visit(url);
+            cy.get("details.hsg-timeline").then(($d) => {
+                $d[0].open = true;
+            });
+            cy.get("script.hsg-timeline__data").then(($s) => {
+                const years = Object.keys(JSON.parse($s.text())).map((date) => parseInt(date, 10));
+                const decades = Math.floor(Math.max(...years) / 10) - Math.floor(Math.min(...years) / 10) + 1;
+                cy.get(".hsg-timeline pb-timeline")
+                    .should("have.attr", "max-interval")
+                    .then((most) => expect(Number(most)).to.be.at.least(Math.max(24, decades)));
+            });
+            cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container[data-value]").should("have.length.at.least", 2);
+        });
+    });
+
     it("gives each bar a count of documents only, with no list of them", () => {
         cy.visit("search?q=cuba&within=documents");
         pageCounts().then((bins) => {
