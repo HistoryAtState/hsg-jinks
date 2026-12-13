@@ -75,7 +75,7 @@ in the meantime, the newer commit's run releases instead:
   `v*` tag: `fix:` → patch, `feat:` → minor, `!` or `BREAKING CHANGE:` →
   major; `chore:`, `ci:`, `docs:`, `test:` and the like release nothing;
 - `tools/set-version.cjs` stamps that version into `expath-pkg.xml` in the
-  CI checkout, `ant -Dproduction=true -Drelease=true` builds the xar
+  CI checkout, `ant -Dproduction=true -Drelease=true xar-local` builds the xar
   (`-Drelease=true` fills `repo.xml`'s `commit-id` and `commit-time` from
   git via `repo.xml.tmpl`, as in hsg-shell), and the job pushes
   the `v<version>` tag and a GitHub release carrying
@@ -216,8 +216,8 @@ on port 8080:
 - adds `admin` to the `tei` group (security-manager state; without it a
   later `jinks sync` writes auth errors as file content instead of failing
   loudly)
-- builds the app xar with `ant` (with `PRODUCTION=true` in the environment,
-  `ant -Dproduction=true`, as CI does) and installs it with
+- builds the app xar with `ant xar-local` (with `PRODUCTION=true` in the
+  environment, `ant -Dproduction=true xar-local`, as CI does) and installs it with
   `xst package install --force`, which replaces any installed hsg-jinks,
   including the one the base image ships. `xst` undeploys and removes the
   old registration first; `repo:install-and-deploy-from-db` on top of a
@@ -426,7 +426,7 @@ answers 404, a query parameter 400. Declare these constraints in an app spec
 rather than checking an id by hand before it becomes part of a database
 path.
 
-The image builds the app with `ant -Dproduction=true`. That build also
+The image builds the app with `ant -Dproduction=true xar-local`. That build also
 rewrites the generated `controller.xql` so those requests go through
 `api.xql` as well, where they answer 404. It also empties the CORS origin
 whitelist (`$config:origin-whitelist` in `modules/config.xqm`), so no origin
@@ -435,6 +435,16 @@ gets `Access-Control-Allow-Credentials`; every response carries
 All these rewrites fail the build if the generated file changes shape; see
 the `app-routes`, `production-controller` and `production-cors` targets in
 `build.xml`.
+
+`xar-local` is jinks' own target for an app that serves TEI Publisher's web
+components itself (`config.json`'s `script.webcomponents` is `"local"`): it
+runs `npm install` and copies pb-components' scripts, the third-party scripts
+they load at run time (OpenSeadragon, Leaflet), translations and images into
+the package, so no page loads them from a CDN. A plain `ant` or `ant xar`
+leaves them out, and the pages then lack their web components. The
+production build also leaves out jinks' diagnostic error page,
+`templates/error-page.html`, which no route renders and which loads
+jinn-codemirror from a CDN.
 
 ```sh
 docker build -t hsg-jinks .

@@ -199,7 +199,18 @@
         </fail>
     </target>
 
-    <target name="xar" depends="git.revision,prepare,app-routes,production-controller,production-cors" description="create XAR file of folder ${app.build.dir}">
+    <!-- The production build leaves out jinks' diagnostic error page,
+         templates/error-page.html. It shows the error and the compiled XQuery,
+         and loads jinn-codemirror from a CDN to display it. No route renders it:
+         every route's error handler is hsg-errors:handle, which serves the
+         friendly pages, and the dba entry point that allows vapi:handle-error
+         is dropped by production-controller. pc:compile-all skips a missing
+         template. The file stays in the repo, since jinks manages it. -->
+    <target name="production-error-page" if="is-production" depends="prepare">
+        <delete file="${app.build.dir}/templates/error-page.html"/>
+    </target>
+
+    <target name="xar" depends="git.revision,prepare,app-routes,production-controller,production-cors,production-error-page" description="create XAR file of folder ${app.build.dir}">
         <zip basedir="${app.build.dir}" destfile="${build.dir}/${project.app}-${project.version}.xar"/>
     </target>
 

@@ -18,7 +18,7 @@ WORKDIR /tmp
 # Build app inside container (production build, see README "Production Docker image")
 COPY . hsg-jinks/
 RUN cd hsg-jinks \
-    && ant -Dproduction=true
+    && ant -Dproduction=true xar-local
 
 
 FROM duncdrum/existdb:${EXIST_VERSION} AS build_local
@@ -38,7 +38,7 @@ ARG USR=nonroot
 USER ${USR}
 
 # This assumes that a local xar file is present for building production images,
-# built with `ant -Dproduction=true`
+# built with `ant -Dproduction=true xar-local`
 ONBUILD COPY --chown=${USR} ./build/*.xar /exist/autodeploy/006.xar
 
 FROM build_${BUILD}

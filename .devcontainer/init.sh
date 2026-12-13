@@ -33,9 +33,9 @@ xst package install registry roaster 2.1.4
 # PRODUCTION=true (CI) builds what the production image ships; see README
 # "Production Docker image".
 if [ "$PRODUCTION" = "true" ]; then
-    ant -Dproduction=true
+    ant -Dproduction=true xar-local
 else
-    ant
+    ant xar-local
 fi
 
 # Replaces any installed hsg-jinks, including the one the base image ships.
