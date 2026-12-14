@@ -408,11 +408,20 @@ declare %private function lm:file-date($root as xs:string, $path as xs:string) a
             ()
 };
 
-(: the latest commit date of the files in a collection of a package :)
+(:~
+ : The latest commit date of the files in a collection of a package: its
+ : folder entry (.folder.xml), which ci-actions' rollup option keeps with
+ : the date of the latest commit that changed or deleted a file below it,
+ : or else the latest of all the entries below it, which for a large FRUS
+ : volume means reading over 2,000 documents.
+ :)
 declare %private function lm:collection-date($root as xs:string, $path as xs:string) as xs:dateTime? {
     let $entries := $root || "/.last-modified/" || $path
+    let $folder := $entries || "/.folder.xml"
     return
-        if (xmldb:collection-available($entries)) then
+        if (doc-available($folder)) then
+            doc($folder)/last-modified[. castable as xs:dateTime] ! xs:dateTime(.)
+        else if (xmldb:collection-available($entries)) then
             max(collection($entries)/last-modified[. castable as xs:dateTime] ! xs:dateTime(.))
         else
             ()
