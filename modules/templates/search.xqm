@@ -976,8 +976,8 @@ declare function srch:timeline($context as map(*)) as element()? {
                 ()
         else
             (: The timeline is a disclosure styled like the rollups above it
-               (hsg-disclosure), keyboard-operable as it comes: it opens from
-               tablet width up and stays closed on phones. Its pb-timeline
+               (hsg-disclosure), keyboard-operable as it comes, and open at every
+               width, phones included. Its pb-timeline
                sits in a template, inserted and loaded only once the
                disclosure is first opened (search-timeline.js): a
                pb-timeline never loaded throws on every mouseup in the page. :)
@@ -999,7 +999,7 @@ declare function srch:timeline($context as map(*)) as element()? {
                picked (hsg-theme.css): before, they only repeat the
                timeline's own span :)
             <section class="hsg-timelines" aria-label="{$title}">
-                <details class="hsg-disclosure hsg-timeline hsg-timeline--results{ if (exists($r?dates)) then ' hsg-timeline--picked' else '' }" data-open-from="tablet">
+                <details class="hsg-disclosure hsg-timeline hsg-timeline--results{ if (exists($r?dates)) then ' hsg-timeline--picked' else '' }" open="open">
                     <summary class="hsg-disclosure__summary">{$title}</summary>
                     <template class="hsg-timeline__template">
                         <script type="application/json" class="hsg-timeline__data">{serialize($counts, map { "method": "json" })}</script>

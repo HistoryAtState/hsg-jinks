@@ -174,9 +174,9 @@
         });
     }
 
-    // The timeline is a disclosure (srch:timeline). It opens from the USWDS
-    // tablet breakpoint up and stays closed on phones. It loads its data
-    // once it is first open, so a closed one costs no request.
+    // The timeline is a disclosure (srch:timeline), open as it comes, at
+    // every width. It loads its data once it is first open, so a closed one,
+    // as in hybrid mode, costs nothing.
     const tablet = window.matchMedia("(min-width: 40em)");
 
     // pb-timeline labels its yearly scales only at round years: the 1-year
@@ -387,9 +387,6 @@
                 }
             };
             details.addEventListener("toggle", loadOnce);
-            if (details.dataset.openFrom === "tablet" && tablet.matches) {
-                details.open = true;
-            }
             loadOnce();
         });
     }

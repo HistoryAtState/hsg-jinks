@@ -187,9 +187,6 @@ describe("search timelines", () => {
         cy.viewport(390, 844);
         ["search?q=START&within=documents", "search?q=cuba&within=documents"].forEach((url) => {
             cy.visit(url);
-            cy.get("details.hsg-timeline").then(($d) => {
-                $d[0].open = true;
-            });
             cy.get("script.hsg-timeline__data").then(($s) => {
                 const years = Object.keys(JSON.parse($s.text())).map((date) => parseInt(date, 10));
                 const decades = Math.floor(Math.max(...years) / 10) - Math.floor(Math.min(...years) / 10) + 1;
@@ -241,12 +238,9 @@ describe("search timelines", () => {
         });
     });
 
-    it("is closed on phones, and loads once opened", () => {
+    it("is open on phones, as on desktop, with its bars loaded", () => {
         cy.viewport(375, 740);
         cy.visit("search?q=cuba&within=documents");
-        cy.get("details.hsg-timeline--results").should("not.have.attr", "open");
-        cy.get("details.hsg-timeline--results pb-timeline").should("not.exist");
-        cy.get("details.hsg-timeline--results summary").click();
         cy.get("details.hsg-timeline--results").should("have.attr", "open");
         cy.get("details.hsg-timeline--results pb-timeline")
             .shadow()
@@ -254,10 +248,9 @@ describe("search timelines", () => {
             .should("have.length.at.least", 2);
     });
 
-    it("fits a phone's width once opened, with at most 24 bars", () => {
+    it("fits a phone's width, with at most 24 bars", () => {
         cy.viewport(390, 844);
         cy.visit("search?q=cuba&within=documents");
-        cy.get("details.hsg-timeline--results summary").click();
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length.at.least", 2).and("have.length.at.most", 24);
         cy.document().its("documentElement.scrollWidth").should("be.at.most", 390);
     });
@@ -266,11 +259,6 @@ describe("search timelines", () => {
         [390, 1280].forEach((width) => {
             cy.viewport(width, 900);
             cy.visit("search?q=cuba&within=documents");
-            cy.get("details.hsg-timeline--results").then(($d) => {
-                if (!$d[0].open) {
-                    cy.get("details.hsg-timeline--results > summary").click();
-                }
-            });
             cy.get(".hsg-timeline pb-timeline").shadow().find("p.bin-title").filter((i, p) => p.textContent.trim() !== "").should("have.length.at.least", 1).first().should("be.visible");
             cy.get(".hsg-timeline pb-timeline").shadow().find(".bins-title").should("have.length.at.least", 1).first().should("be.visible");
         });
@@ -284,7 +272,6 @@ describe("search timelines", () => {
         withCounts(counts);
         cy.viewport(390, 844);
         cy.visit("search?q=cuba&within=documents");
-        cy.get("details.hsg-timeline--results > summary").click();
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length", 7);
         cy.get(".hsg-timeline pb-timeline").shadow().find("p.bin-title").filter((i, p) => p.textContent.trim() !== "").should("have.length", 1).and("be.visible").invoke("text").invoke("trim").should("equal", "1955");
         cy.get(".hsg-timeline pb-timeline").shadow().find(".bins-title").should("be.visible").invoke("text").invoke("trim").should("equal", "1955–1989");
@@ -297,9 +284,6 @@ describe("search timelines", () => {
             withCounts({ "1986-04-29": 2 });
             cy.viewport(width, height);
             cy.visit("search?q=cuba&within=documents&sort-by=date-asc");
-            if (width < 640) {
-                cy.get("details.hsg-timeline--results > summary").click();
-            }
             cy.get(".hsg-timeline pb-timeline").should(($tl) => expect($tl[0].getBoundingClientRect().height).to.be.greaterThan(40));
             cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container").should("have.length", 7).then(($bins) => {
                 expect([...$bins].map((bin) => Number(bin.dataset.value))).to.deep.equal([0, 0, 0, 2, 0, 0, 0]);
@@ -336,7 +320,7 @@ describe("search timelines", () => {
             .should("equal", "Click a bar, or drag across several, to narrow the results to those dates.");
     });
 
-    it("is open from tablet width up", () => {
+    it("is open at tablet width", () => {
         cy.viewport(640, 900);
         cy.visit("search?q=cuba&within=documents");
         cy.get("details.hsg-timeline--results").should("have.attr", "open");
@@ -417,7 +401,6 @@ describe("search timelines", () => {
     it("picks a bar with a tap on a phone", () => {
         cy.viewport(390, 844);
         cy.visit("search?q=cuba&within=documents");
-        cy.get("details.hsg-timeline--results summary").click();
         cy.get(".hsg-timeline pb-timeline")
             .shadow()
             .find(".bin-container")
@@ -438,7 +421,6 @@ describe("search timelines", () => {
     it("picks several bars with a sideways drag on a phone", () => {
         cy.viewport(390, 844);
         cy.visit("search?q=cuba&within=documents");
-        cy.get("details.hsg-timeline--results summary").click();
         cy.get(".hsg-timeline pb-timeline")
             .shadow()
             .find(".bin-container")
