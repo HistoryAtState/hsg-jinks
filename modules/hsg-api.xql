@@ -295,30 +295,30 @@ declare function hsgapi:view-interior($request as map(*)) {
     let $publicationId := $request?parameters?publicationId
     let $divisionId := $request?parameters?divisionId
     let $_ := util:log("INFO", "publicationId: " || $publicationId || " divisionId: " || $divisionId)
-    return
-    (: Legacy page-image deep links (OP#1335): hsg-shell served every printed
-       page at /historicaldocuments/{volume}/pg_{n} and the "[Page N]" links
-       in documents point there. The v2 data writes page-break ids without
-       the underscore (pg316, pgXIX), so the public pg_* form is not
-       resolvable via id() below and gets its own dispatch. :)
-    if (matches($divisionId, "^pg_")) then
-        hsgapi:view-facsimile($request, $publicationId, $divisionId)
-    else
     let $volume := $config:data-default || "/" || $publicationId
     (: collection() raises FODC0002 for an unknown volume on eXist 7 :)
-    let $doc := (if (xmldb:collection-available($volume)) then collection($volume) else ())/id($divisionId)
+    let $found := (if (xmldb:collection-available($volume)) then collection($volume) else ())/id($divisionId)
+    let $doc := $found
         [not(self::tei:divGen)]
         [not(self::tei:pb)]
         (: The volume root marks where the printed TOC goes with
            <divGen xml:id="toc"/>, so id("toc") resolves both that
            placeholder and the real front-matter division (OP#1306);
-           only the division has a page. Page-break ids (pg316) resolve
-           the same way and used to serve accidental near-empty division
-           pages (OP#1315); the public page-image URL is the underscore
-           form (pg_316, the facsimile dispatch above), and the bare id
-           404s exactly as it does on the reference site. :)
+           only the division has a page. A page break's id resolves the
+           same way, and is its page image's URL (the facsimile page
+           below); it used to serve an accidental near-empty division page
+           (OP#1315). :)
     return
-        if (not(hsgapi:is-exact-division($doc, $divisionId))) then
+        (: A printed page's image is at its page break's id, as frus-tei
+           writes it (pg316, pgXIX, pg-seq-0543-map-1, OP#1335). hsg-shell
+           served pg_316, from the legacy data's ids, which were never
+           canonical: that form, like any other unknown id, 404s. A page
+           break can appear more than once with its id, as when an
+           attachment's file is also copied into its parent's (frus1861
+           pg413), so every match must carry exactly the requested id. :)
+        if (exists($found[self::tei:pb]) and (every $pb in $found satisfies $pb[self::tei:pb]/@xml:id = $divisionId)) then
+            hsgapi:view-facsimile($request, $publicationId, $divisionId)
+        else if (not(hsgapi:is-exact-division($doc, $divisionId))) then
             (: id() tokenizes its argument on whitespace, so "d1 d3" resolves to two
                elements and "d1 " to one -- the first crashed root($doc) with a raw
                XPTY0004 and the second served d1's page under a second URL. Anything
@@ -385,15 +385,15 @@ declare %private function hsgapi:volume-published($publicationId as xs:string) a
 };
 
 (:~
- : The pg_* facsimile page (OP#1335): resolve the public underscore form
- : (pg_316, pg_XIX) to the v2 data's page-break id (pg316, pgXIX), 404 when
- : the volume has no such page or no scan for it, and render the facsimile
+ : The facsimile page of a printed page (OP#1335), at its page break's id
+ : (pg316, pgXIX): 404 when the volume has no such page or no scan for
+ : it, and otherwise render the facsimile
  : template with a facsimile map carrying what the viewer needs:
  : the IIIF image identifier, the static PNG fallback and the neighbouring
  : pages from the volume's surface sequence ({vol}_includes.xml).
  :)
 declare %private function hsgapi:view-facsimile($request as map(*), $publicationId as xs:string, $divisionId as xs:string) {
-    let $pbId := translate($divisionId, "_", "")
+    let $pbId := $divisionId
     let $volume := $config:data-default || "/" || $publicationId
     let $pb := ((if (xmldb:collection-available($volume)) then collection($volume) else ())/id($pbId))[self::tei:pb][1]
     let $image := if (exists($pb)) then global:iiif-facs-id((), $pb) else ()
@@ -407,8 +407,8 @@ declare %private function hsgapi:view-facsimile($request as map(*), $publication
                     (doc($includes)//tei:surface[@start = "#" || $pbId])[1]
                 else
                     ()
-            let $prev := hsgapi:facsimile-neighbour($surface/preceding-sibling::tei:surface[@start][1])
-            let $next := hsgapi:facsimile-neighbour($surface/following-sibling::tei:surface[@start][1])
+            let $prev := hsgapi:facsimile-neighbour($volume, $surface/preceding-sibling::tei:surface[@start][1])
+            let $next := hsgapi:facsimile-neighbour($volume, $surface/following-sibling::tei:surface[@start][1])
             return
                 vapi:html(
                     map:put($request, "parameters", map:merge((
@@ -482,18 +482,19 @@ declare %private function hsgapi:docs-on-page($volume-collection as xs:string, $
 };
 
 (:~
- : Public pg_-form id and page label of a neighbouring facsimile surface,
- : derived from its @start pointer (#pg315 becomes pg_315 / "315"). Empty
- : for the few surfaces whose target does not follow the pg{n} convention,
- : which then simply get no pager entry.
+ : Page id and printed page number of a neighbouring facsimile surface: the
+ : page break its @start points to (#pg315 is pg315, "315"; #pg-seq-0543-map-1
+ : is "[Map 1]"). Empty when the pointer resolves to no page break in the
+ : volume, which then simply gets no pager entry.
  :)
-declare %private function hsgapi:facsimile-neighbour($surface as element()?) as map(*)? {
+declare %private function hsgapi:facsimile-neighbour($volume as xs:string, $surface as element()?) as map(*)? {
     let $target := substring-after($surface/@start, "#")
+    let $pb := if ($target ne "") then (collection($volume)/id($target)[self::tei:pb])[1] else ()
     return
-        if (starts-with($target, "pg")) then
+        if (exists($pb)) then
             map {
-                "id": "pg_" || substring-after($target, "pg"),
-                "n": substring-after($target, "pg")
+                "id": $target,
+                "n": string($pb/@n)
             }
         else
             ()

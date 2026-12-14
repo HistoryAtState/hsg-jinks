@@ -493,7 +493,7 @@ describe("search pages work as on the reference site (OP#1432)", () => {
         cy.visit("search?q=salt&within=documents&volume-id=frus1989-92v31");
         cy.get(".hsg-results .usa-collection__item").should("have.length.at.least", 1);
         cy.get(".hsg-results").contains("Facsimile").should("not.exist");
-        cy.get(".hsg-results a[href*='/pg_']").should("not.exist");
+        cy.get(".hsg-results a[href*='/historicaldocuments/'][href*='/pg']").should("not.exist");
     });
 });
 

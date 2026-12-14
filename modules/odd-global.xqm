@@ -134,10 +134,9 @@ declare function config:volume-id($parameters as map(*)?, $node as node()?) as x
  : - "#d5", "#pg747", "#pgVII": a division or page of the same volume
  : - "frus1977-80v26#d271": a division of another volume
  : - "frus1958-60v10p2": another volume's landing page
- : - "frus:frus1906p1/pg_280": a page of another volume
+ : - "frus:frus1906p1/pg280": a page of another volume
  :
- : Page-break ids carry no underscore ("pg747"); the public page URL does
- : ("pg_747", see hsgapi:view-interior), so page targets are mapped to it.
+ : A page's URL is its page break's id ("pg747", see hsgapi:view-interior).
  :
  : Any other id that is not a division of its own ("#d368-f2", a footnote
  : marker; "#in12", an index entry) is a fragment of the division holding it:
@@ -163,17 +162,15 @@ declare function config:frus-ref-uri($parameters as map(*)?, $node as element())
 };
 
 (:~
- : The path below a volume for an id in it: a page id as the public page
- : ("pg747" -> "pg_747"), a division id as itself, and any other id as a
+ : The path below a volume for an id in it: a page id ("pg747",
+ : "pg-seq-0543-map-1") or a division id as itself, and any other id as a
  : fragment of the division holding it ("d368-f2" -> "d368#d368-f2"). Ids
  : shaped like a document or chapter ("d5", "ch3") are divisions and skip
  : the lookup: they are most same-volume targets, and an index page can carry
  : thousands. An id not found in the volume is kept as it is.
  :)
 declare %private function config:frus-id-path($volume as xs:string, $id as xs:string) as xs:string {
-    if (matches($id, "^pg([0-9]+|[IVXLCDMivxlcdm]+)$")) then
-        replace($id, "^pg", "pg_")
-    else if (matches($id, "^(d|ch)[0-9]+$")) then
+    if (matches($id, "^pg") or matches($id, "^(d|ch)[0-9]+$")) then
         $id
     else
         let $division := config:division-holding($volume, $id)
@@ -223,7 +220,7 @@ declare %private function config:attachment-owner($tei as element(tei:TEI)?, $de
  : Base URI of the IIIF Image API service serving the FRUS page scans
  : (OP#1335). The same Cantaloupe instance the reference app's OpenSeadragon
  : viewer is hardcoded to (hsg-shell resources/scripts/app.js); kept here so
- : the ODD pb model, the pb-facsimile viewers and the pg_* facsimile page all
+ : the ODD pb model, the pb-facsimile viewers and the facsimile page all
  : share one definition. Must end in "/": pb-facsimile concatenates
  : base-uri + facs verbatim.
  :)

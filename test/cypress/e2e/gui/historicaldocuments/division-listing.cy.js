@@ -88,7 +88,7 @@ describe("division listing page", () => {
         it("shows no facsimile link on the document cards (OP#1537)", () => {
             cy.request(CHAPTER).its("status").should("eq", 200);
             cy.get(".hsg-frus__doc-entry").should("exist");
-            cy.get(".hsg-frus__doc-entry a[href*='/pg_']").should("not.exist");
+            cy.get(".hsg-frus__doc-entry a[href*='/pg']").should("not.exist");
             cy.get(".hsg-frus__doc-entry").should("not.contain.text", "Facsimile Page");
         });
     });

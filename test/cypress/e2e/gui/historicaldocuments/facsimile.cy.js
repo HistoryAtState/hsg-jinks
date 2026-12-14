@@ -2,12 +2,13 @@
 //
 // hsg-shell served every printed page at
 // /historicaldocuments/{volume}/pg_{n} in an OpenSeadragon IIIF viewer, and
-// the "[Page N]" links in documents point there; hsg-jinks 404ed the route
+// the "[Page N]" links in documents pointed there; hsg-jinks 404ed the route
 // and its pb-facs-link webcomponents had no viewer to talk to. The fix
 // renders the links with IIIF Image API identifiers against the production
 // image server (ci.history.state.gov), adds a pb-facsimile panel to the
-// interior pages and serves the legacy pg_* route from a standalone
-// facsimile page.
+// interior pages and serves each page from a standalone facsimile page, at
+// its page break's id (pg316, pgXIX, pg-seq-0543-map-1). The legacy pg_{n}
+// form came from ids that were never canonical, and 404s.
 //
 // The viewer-loads assertions depend on the external image server: the
 // pb-facsimile component sets its "loaded" attribute once the page scans
@@ -20,8 +21,8 @@ const VOLUME_TITLE_START = "Foreign Relations of the United States, 1981–1988,
 const IIIF_BASE = "https://ci.history.state.gov/iiif/2/";
 
 // The tests only read the page, so they share one visit.
-describe("pg_* facsimile page", { testIsolation: false }, () => {
-    before(() => cy.visit(`historicaldocuments/${VOLUME}/pg_316`));
+describe("facsimile page", { testIsolation: false }, () => {
+    before(() => cy.visit(`historicaldocuments/${VOLUME}/pg316`));
 
     it("shows the volume title as navigation heading", () => {
         cy.get("main h2.hsg-navigation-title")
@@ -71,10 +72,10 @@ describe("pg_* facsimile page", { testIsolation: false }, () => {
     it("pages to the neighboring scans", () => {
         cy.get(".hsg-frus__pager-prev")
             .should("have.attr", "href")
-            .and("match", new RegExp(`/historicaldocuments/${VOLUME}/pg_315$`));
+            .and("match", new RegExp(`/historicaldocuments/${VOLUME}/pg315$`));
         cy.get(".hsg-frus__pager-next")
             .should("have.attr", "href")
-            .and("match", new RegExp(`/historicaldocuments/${VOLUME}/pg_317$`));
+            .and("match", new RegExp(`/historicaldocuments/${VOLUME}/pg317$`));
     });
 
     it("keeps the noscript fallback to the static page image", () => {
@@ -99,7 +100,7 @@ describe("pg_* facsimile page", { testIsolation: false }, () => {
 describe("documents on this page across page boundaries", () => {
     it("lists both documents when a page spans a document break", () => {
         // page 317 holds the end of d80 and the start of d81
-        cy.visit(`historicaldocuments/${VOLUME}/pg_317`);
+        cy.visit(`historicaldocuments/${VOLUME}/pg317`);
         cy.get(".hsg-frus__docs-on-page li a").should("have.length", 2);
         cy.get(".hsg-frus__docs-on-page li a").eq(0).should("contain.text", "Document 80");
         cy.get(".hsg-frus__docs-on-page li a").eq(1).should("contain.text", "Document 81");
@@ -108,7 +109,7 @@ describe("documents on this page across page boundaries", () => {
     it("attributes pages inside an attachment to the parent document", () => {
         // page 35's scan lives in attachment d10-a1, which has no page of
         // its own; the reference lists Document 10
-        cy.visit(`historicaldocuments/${VOLUME}/pg_35`);
+        cy.visit(`historicaldocuments/${VOLUME}/pg35`);
         cy.get(".hsg-frus__docs-on-page li a").should("have.length", 1)
             .first()
             .should("contain.text", "Document 10")
@@ -120,21 +121,21 @@ describe("documents on this page across page boundaries", () => {
         // deliberate deviation from the reference, which rendered an empty
         // panel shell here; hsg-jinks hides empty panels (register-panel
         // convention)
-        cy.visit(`historicaldocuments/${VOLUME}/pg_XIX`);
+        cy.visit(`historicaldocuments/${VOLUME}/pgXIX`);
         cy.get(".hsg-frus__docs-on-page").should("not.exist");
     });
 });
 
-describe("pg_* route resolution", () => {
+describe("page route resolution", () => {
     it("resolves roman-numeral front matter pages", () => {
-        cy.visit(`historicaldocuments/${VOLUME}/pg_XIX`);
+        cy.visit(`historicaldocuments/${VOLUME}/pgXIX`);
         cy.get("main pb-facs-link.hsg-frus__facsimile-trigger")
             .should("have.attr", "facs", `frus%2F${VOLUME}%2Ftiff%2F0020.tif`);
     });
 
     it("404s for a page the volume does not have", () => {
         cy.request({
-            url: `historicaldocuments/${VOLUME}/pg_9999`,
+            url: `historicaldocuments/${VOLUME}/pg9999`,
             failOnStatusCode: false,
         }).its("status").should("eq", 404);
     });
@@ -142,7 +143,7 @@ describe("pg_* route resolution", () => {
     it("404s for a volume without page images", () => {
         // frus1977-80v27 is deployed but carries no page breaks or scans
         cy.request({
-            url: "historicaldocuments/frus1977-80v27/pg_1",
+            url: "historicaldocuments/frus1977-80v27/pg1",
             failOnStatusCode: false,
         }).its("status").should("eq", 404);
     });
@@ -151,33 +152,65 @@ describe("pg_* route resolution", () => {
 describe("document page facsimile links", () => {
     beforeEach(() => cy.visit(`historicaldocuments/${VOLUME}/d80`));
 
-    it("renders page-break markers as links to the facsimile pages", () => {
-        // d80 starts mid page 315 and runs through 316/317; the continuation
-        // pb at the top carries no xml:id but its @n still yields the link
+    it("renders page-break markers as links to the facsimile pages, at their ids", () => {
+        // d80 starts mid page 315 and runs through 316/317. The copy of page
+        // 315's break at the top of its file has no id of its own: it links
+        // to the original's, which its sameAs names (frus:frus1981-88v05/pg315)
         cy.get("main a.hsg-facs-link").should("have.length", 3);
         cy.get("main a.hsg-facs-link").first()
             .should("contain.text", "[Page 315]")
-            .and("have.attr", "href", "pg_315");
+            .and("have.attr", "href", "pg315");
     });
 
     it("navigates a page marker to the facsimile page", () => {
         cy.get("main a.hsg-facs-link").first().click();
-        cy.location("pathname").should("match", new RegExp(`historicaldocuments/${VOLUME}/pg_315$`));
+        cy.location("pathname").should("match", new RegExp(`historicaldocuments/${VOLUME}/pg315$`));
         cy.get("main pb-facsimile").should("exist");
         cy.get(".hsg-frus__docs-on-page li a").should("contain.text", "Document 80");
     });
 });
 
-describe("bare page-break ids (OP#1315)", () => {
-    it("pg{n} without the underscore 404s instead of serving an accidental page", () => {
-        // the v2 data's internal page-break ids (pg316) used to resolve via
-        // id() into near-empty division pages; the public URL is pg_316
-        cy.request({ url: `historicaldocuments/${VOLUME}/pg316`, failOnStatusCode: false })
+describe("page ids (OP#1315)", () => {
+    it("a page break's id serves its facsimile page, not an accidental division page", () => {
+        cy.visit(`historicaldocuments/${VOLUME}/pg316`);
+        cy.get("main pb-facsimile").should("exist");
+        cy.get("main pb-facs-link.hsg-frus__facsimile-trigger").should("exist");
+    });
+
+    it("the legacy underscore form 404s", () => {
+        cy.request({ url: `historicaldocuments/${VOLUME}/pg_316`, failOnStatusCode: false })
             .its("status")
             .should("eq", 404);
     });
+});
 
-    it("the underscore form keeps working", () => {
-        cy.request(`historicaldocuments/${VOLUME}/pg_316`).its("status").should("eq", 200);
+describe("pages without a printed number", () => {
+    // frus1861 page 419 is unnumbered in print: n="[419]", xml:id="pg419".
+    // Its break opens chapter 20; document d300's file starts with a copy.
+    it("links an unnumbered page by its id, never by its bracketed number", () => {
+        // d300 begins on page [419]: its file opens with a copy of the break
+        cy.visit("historicaldocuments/frus1861/d300");
+        cy.get("main a.hsg-facs-link").first()
+            .should("contain.text", "[Page [419]]")
+            .and("have.attr", "href", "pg419");
+        cy.get("main a.hsg-facs-link").each(($a) => expect($a.attr("href")).to.match(/^pg[^_\[\]]*$/));
+        cy.request("historicaldocuments/frus1861/pg419").its("status").should("eq", 200);
+    });
+
+    it("serves a map page at its pg-seq id, and links it and its neighbours by id", () => {
+        // frus1890 d286: n="[Map 1]" xml:id="pg-seq-0543-map-1", then n="[]" xml:id="pg-seq-0544"
+        cy.visit("historicaldocuments/frus1890/d286");
+        cy.get("main a.hsg-facs-link[href='pg-seq-0543-map-1']").should("exist");
+        cy.get("main a.hsg-facs-link[href='pg-seq-0544']").should("exist");
+        cy.get("main a.hsg-facs-link[href*='[']").should("not.exist");
+        cy.visit("historicaldocuments/frus1890/pg-seq-0543-map-1");
+        cy.get("main pb-facsimile").should("exist");
+        cy.get("main a[href$='/historicaldocuments/frus1890/pg438']").should("exist");
+        cy.get("main a[href$='/historicaldocuments/frus1890/pg-seq-0544']").should("exist");
+    });
+
+    it("404s for a page number used as a URL", () => {
+        cy.request({ url: "historicaldocuments/frus1861/pg_%5B419%5D", failOnStatusCode: false })
+            .its("status").should("eq", 404);
     });
 });

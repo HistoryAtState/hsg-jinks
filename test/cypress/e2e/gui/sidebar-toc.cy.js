@@ -241,7 +241,7 @@ describe("volume table of contents headline", () => {
         "historicaldocuments/frus1981-88v05/ch1",
         "historicaldocuments/frus1981-88v05/d1",
         "historicaldocuments/frus1981-88v05/preface",
-        "historicaldocuments/frus1981-88v05/pg_1",
+        "historicaldocuments/frus1981-88v05/pg1",
     ].forEach((path) => {
         it(`/${path} heads the table of contents "Contents"`, () => {
             cy.visit(path);
