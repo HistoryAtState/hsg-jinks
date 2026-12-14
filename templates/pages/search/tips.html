@@ -101,9 +101,7 @@
                 <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents&amp;mode=hybrid">nuclear accident in ukraine</a></p>
             </div>
         </div>
-        <p id="strength">Search results include <a href="#scoring">strength indicators</a> of the keyword or meaning match. You can adjust the minimum strength for results. By default,
-                    every keyword match is listed, and in Keywords and meaning mode, only meaning matches with 4 or 5 dots. Choose 5 for only the strongest matches. Choose 3+, 2+, or All to see a broader set of results.</p>
-        
+
         <h3 id="matching">Matching</h3>
         <p>The three Matching options control how strictly or loosely your keyword search is
                     performed. Word forms finds more results. Exact case and exact punctuation find
@@ -418,31 +416,15 @@
         </div>
 
         <h3 id="scoring">Relevance and strength</h3>
-        <p>By default, in <a href="#keywords">Keywords</a> mode, results are sorted in relevance order, most relevant results first,
-        and each result has a <strong>Keywords</strong> label: its dots show how well it matches your words.</p>
-        <p>In <a href="#keywords-and-meaning">Keywords and meaning</a> mode, each result has one or two
-        labels. <strong>Keywords</strong> means the result contains the words you typed,
-        matched with the options you chose. <strong>Meaning</strong> means the result is on
-        the same subject, even if it doesn’t contain the precise words you entered. A result can have both.</p>
-        <p>The dots indicate how strong the match is, from one dot to five.</p>
-        <ul>
-            <li><strong>Keywords:</strong> five dots mark the best keyword match in this search,
-            and every other result is measured against it. The same document can get a
-            different number of dots in another search. The <a href="#strength">Keyword
-            strength</a> setting lists only results with as many dots or more.</li>
-            <li><strong>Meaning:</strong> the dots show how close the result is in meaning to
-            your search. Five dots is a very close match.</li>
-        </ul>
+        <p>By default, search results are sorted in relevance order, with the most relevant results first. In <a href="#keywords">Keywords</a> mode,
+        each result has a <strong>Keywords</strong> strength indicator: five dots that show how well the document matches your search terms. 
+        In <a href="#keywords-and-meaning">Keywords and meaning</a> mode, an additional strength indicator, labeled <strong>Meaning</strong>, 
+        conveys how well the document matches the meaning of your search terms. 
+        These strength indicators persist even if you change the sort order to one of the chronological options, showing you how well the result matches your query.</p>
         <div class="hsg-search-example">
             <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords and meaning</p>
             <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents&amp;mode=hybrid">nuclear accident in ukraine</a></p>
         </div>
-
-        <p id="hybrid-order">In Keywords and meaning mode, results sorted by relevance combine
-        the two rankings. Results found both ways, or ranked high in either search, appear
-        near the top. Below them, keyword matches and meaning matches alternate. The summary
-        above the results notes this: “Ranked by combining keyword and meaning
-        matches.”</p>
 
         <h2 id="about-hybrid">About Keywords and Meaning Mode</h2>
         <p>Keywords and meaning mode (“hybrid semantic search”) is an experimental feature.  

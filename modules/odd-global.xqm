@@ -124,6 +124,42 @@ declare function config:volume-id($parameters as map(*)?, $node as node()?) as x
     )
 };
 
+(:~ The FRUS History monograph (frus-history data package). :)
+declare variable $config:frus-history-monograph := "/db/apps/frus-history/monograph/frus-history.xml";
+
+(:~
+ : The page an id of the FRUS History monograph is shown on, as a path below
+ : /historicaldocuments/frus-history: a division as itself, the book's own id
+ : as "", any other id (index anchor, footnote, index entry) as a fragment of
+ : the division holding it ("chapter-11#b_1025"), as hsg-shell redirected
+ : them. "range(a,b)" stands for a. Empty for an id the book does not have.
+ :)
+declare function config:frus-history-path($id as xs:string) as xs:string? {
+    let $target :=
+        if (starts-with($id, "range(")) then substring-before(substring-after($id, "range("), ",") else $id
+    let $element := head(doc($config:frus-history-monograph)/id($target))
+    return
+        typeswitch ($element)
+            case element(tei:div) return $target
+            case element(tei:TEI) return ""
+            case element() return $element/ancestor::tei:div[@xml:id][1]/@xml:id ! (. || "#" || $target)
+            default return ()
+};
+
+(:~
+ : App URL of a cross-reference inside the FRUS History monograph ("#b_1025",
+ : "#range(b_7-start,b_7-end)", "#chapter-4"), or the empty sequence for any
+ : other ref. Each division is a page of its own, so a bare fragment only
+ : works for a target in the same division.
+ :)
+declare function config:frus-history-ref-uri($parameters as map(*)?, $node as element()) as xs:string? {
+    if (starts-with($node/@target, "#") and config:source-uri($parameters, $node) = $config:frus-history-monograph) then
+        config:frus-history-path(substring($node/@target, 2))
+            ! string-join(($parameters?context-path || "/historicaldocuments/frus-history", .[. != ""]), "/")
+    else
+        ()
+};
+
 (:~
  : App URL of a FRUS cross-reference (a ref's @target), or the empty sequence
  : when the ref is not one: outside the FRUS collection, or a target that is
@@ -134,10 +170,9 @@ declare function config:volume-id($parameters as map(*)?, $node as node()?) as x
  : - "#d5", "#pg747", "#pgVII": a division or page of the same volume
  : - "frus1977-80v26#d271": a division of another volume
  : - "frus1958-60v10p2": another volume's landing page
- : - "frus:frus1906p1/pg_280": a page of another volume
+ : - "frus:frus1906p1/pg280": a page of another volume
  :
- : Page-break ids carry no underscore ("pg747"); the public page URL does
- : ("pg_747", see hsgapi:view-interior), so page targets are mapped to it.
+ : A page's URL is its page break's id ("pg747", see hsgapi:view-interior).
  :
  : Any other id that is not a division of its own ("#d368-f2", a footnote
  : marker; "#in12", an index entry) is a fragment of the division holding it:
@@ -163,17 +198,15 @@ declare function config:frus-ref-uri($parameters as map(*)?, $node as element())
 };
 
 (:~
- : The path below a volume for an id in it: a page id as the public page
- : ("pg747" -> "pg_747"), a division id as itself, and any other id as a
+ : The path below a volume for an id in it: a page id ("pg747",
+ : "pg-seq-0543-map-1") or a division id as itself, and any other id as a
  : fragment of the division holding it ("d368-f2" -> "d368#d368-f2"). Ids
  : shaped like a document or chapter ("d5", "ch3") are divisions and skip
  : the lookup: they are most same-volume targets, and an index page can carry
  : thousands. An id not found in the volume is kept as it is.
  :)
 declare %private function config:frus-id-path($volume as xs:string, $id as xs:string) as xs:string {
-    if (matches($id, "^pg([0-9]+|[IVXLCDMivxlcdm]+)$")) then
-        replace($id, "^pg", "pg_")
-    else if (matches($id, "^(d|ch)[0-9]+$")) then
+    if (matches($id, "^pg") or matches($id, "^(d|ch)[0-9]+$")) then
         $id
     else
         let $division := config:division-holding($volume, $id)
@@ -223,7 +256,7 @@ declare %private function config:attachment-owner($tei as element(tei:TEI)?, $de
  : Base URI of the IIIF Image API service serving the FRUS page scans
  : (OP#1335). The same Cantaloupe instance the reference app's OpenSeadragon
  : viewer is hardcoded to (hsg-shell resources/scripts/app.js); kept here so
- : the ODD pb model, the pb-facsimile viewers and the pg_* facsimile page all
+ : the ODD pb model, the pb-facsimile viewers and the facsimile page all
  : share one definition. Must end in "/": pb-facsimile concatenates
  : base-uri + facs verbatim.
  :)

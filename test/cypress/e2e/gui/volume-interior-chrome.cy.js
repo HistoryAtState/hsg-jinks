@@ -28,10 +28,11 @@ describe("section page (sec6)", () => {
         });
 
         it("renders page breaks as 'Page N' facsimile links, not bare numbers", () => {
-            // plain links to the pg_* facsimile pages since OP#1335
+            // plain links to the facsimile pages, at the page break ids
+            // (this booklet's are booklet-pg_66 and so on), since OP#1335
             cy.get("main a.hsg-facs-link").first()
                 .should("contain.text", "Page 66")
-                .and("have.attr", "href", "pg_66");
+                .and("have.attr", "href", "booklet-pg_66");
         });
 
         it("gives Persons and Abbreviations & Terms a sidebar panel each", () => {
@@ -157,12 +158,12 @@ describe("FRUS cross-reference resolution (PR #32 review)", () => {
         cy.get('main a[href$="/historicaldocuments/frus1958-60v10p2/d303"]').should("exist");
     });
 
-    it("maps page refs to the public pg_N page URL", () => {
-        // "#pg31": page-break ids carry no underscore, the page URL does.
+    it("maps page refs to the page's URL, its id", () => {
+        // "#pg31": a page's facsimile URL is its page break's id
         cy.visit("historicaldocuments/frus1861/toc");
-        cy.get('main a[href$="/historicaldocuments/frus1861/pg_31"]').should("exist");
-        cy.get('main a[href$="/historicaldocuments/frus1861/pg31"]').should("not.exist");
-        cy.request("historicaldocuments/frus1861/pg_31").its("status").should("eq", 200);
+        cy.get('main a[href$="/historicaldocuments/frus1861/pg31"]').should("exist");
+        cy.get('main a[href$="/historicaldocuments/frus1861/pg_31"]').should("not.exist");
+        cy.request("historicaldocuments/frus1861/pg31").its("status").should("eq", 200);
     });
 
     it("links a footnote of another document as a fragment of that document (OP#1551)", () => {

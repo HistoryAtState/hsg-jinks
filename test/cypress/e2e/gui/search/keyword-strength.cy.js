@@ -1,8 +1,8 @@
 // Every keyword match has a Keywords chip whose five dots compare its score with
-// the best keyword score of the same search (srch:keyword-dots), and Search
-// Options' "Keyword strength" (All, 2+, 3+, 4+, 5) lists only the keyword
-// matches with that many dots or more, in either method and in any sort
-// order. All is the default and leaves the address alone.
+// the best keyword score of the same search (srch:keyword-dots), and a
+// keyword-strength in the address (1 to 5; Search Options has no control for
+// it for now) lists only the keyword matches with that many dots or more, in
+// either method and in any sort order. 1, All, is the default.
 
 const dots = ($chip) => $chip.find(".hsg-found-by__dots i.on").length;
 const kissinger = "search?q=Kissinger&within=documents";
@@ -65,23 +65,20 @@ describe("keyword strength", () => {
         });
     });
 
-    it("offers the setting in either method, and leaves the default out of the address", () => {
-        cy.visit("search?q=cuba");
-        cy.get(".hsg-search-options").then(($d) => { $d[0].open = true; });
-        cy.get(".hsg-search-option--keyword-strength").should("not.be.disabled");
-        cy.get(".hsg-search-option--keyword-strength .hsg-strength__button")
-            .then(($b) => expect([...$b].map((x) => x.textContent)).to.deep.eq(["All", "2+", "3+", "4+", "5"]));
-        cy.get("#keyword-strength-1").should("be.checked");
-        cy.get("[data-hsg-keyword-strength-state]").should("have.text", "All keyword matches (default)");
-        cy.get("label[for='keyword-strength-3']").click();
-        cy.get("#keyword-strength-3").should("be.checked");
+    it("has no control, but keeps a strength from the address as the search changes", () => {
+        cy.visit("search?q=cuba&within=documents&keyword-strength=3");
+        cy.get(".hsg-search-options").should("have.attr", "open");
+        cy.get(".hsg-search-options input[type='radio'][name='keyword-strength']").should("not.exist");
         cy.get("[data-hsg-search-state]").should("have.text", "Keywords · Keyword strength 3+");
-        cy.get(".hsg-keyword-strength__dots i.on").should("have.length", 3);
-        cy.get("[data-hsg-keyword-strength-state]").should("have.text", "3 of 5 or more");
         cy.get("#mode-hybrid").check({ force: true });
-        cy.get(".hsg-search-option--keyword-strength").should("not.be.disabled");
         cy.get("[data-hsg-search-state]").should("have.text", "Keywords and meaning · Keyword strength 3+");
-        cy.get("label[for='keyword-strength-1']").click();
+        cy.contains(".hsg-search-options button[type='submit']", "Apply options").click();
+        cy.location("search").should("include", "keyword-strength=3").and("include", "mode=hybrid").and("include", "q=cuba");
+    });
+
+    it("leaves the default out of the address", () => {
+        cy.visit("search?q=cuba");
+        cy.get("input[name='keyword-strength']").should("not.exist");
         cy.get("form#hsg-search").submit();
         cy.location("search").should("not.include", "keyword-strength=");
     });

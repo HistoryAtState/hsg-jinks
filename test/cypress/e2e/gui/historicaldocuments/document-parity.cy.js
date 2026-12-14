@@ -9,7 +9,7 @@
 //
 // frus1981-88v05 is part of the frozen baseline data, so exact assertions on
 // its counts and strings are fine. Out of scope, tracked elsewhere: citation
-// <head> metadata (OP#629, SEO) and page-image (pg_*) views (OP#1315).
+// <head> metadata (OP#629, SEO) and page-image (pg316) views (OP#1315).
 
 const volume = "historicaldocuments/frus1981-88v05";
 

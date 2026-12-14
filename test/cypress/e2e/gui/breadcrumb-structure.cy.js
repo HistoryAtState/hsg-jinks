@@ -16,7 +16,7 @@ const PAGES = [
     { path: "historicaldocuments/frus1981-88v05/ch1" },
     { path: "historicaldocuments/frus1981-88v05/d57", current: "Document 57" },
     { path: "historicaldocuments/frus1981-88v05/preface", current: "Preface" },
-    { path: "historicaldocuments/frus1981-88v05/pg_1", current: "Page 1" },
+    { path: "historicaldocuments/frus1981-88v05/pg1", current: "Page 1" },
     { path: "historicaldocuments/frus-history/chapter-4" },
     { path: "historicaldocuments/frus-history/events", current: "Events" },
     { path: "historicaldocuments/pre-1861/serial-set/browse", current: "Browse" },

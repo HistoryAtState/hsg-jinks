@@ -495,11 +495,11 @@
                     {
                         "name": "sectionId",
                         "in": "path",
-                        "description": "ID of the monograph division",
+                        "description": "ID of a monograph division, or of anything inside one (index anchor, footnote, a range(start,end) of anchors), which redirects to its division",
                         "required": true,
                         "schema": {
                             "type": "string",
-                            "pattern": "^[\\p{L}\\p{N}_][\\p{L}\\p{N}._-]*$"
+                            "pattern": "^([\\p{L}\\p{N}_][\\p{L}\\p{N}._-]*|range\\([\\p{L}\\p{N}_][\\p{L}\\p{N}._-]*,[\\p{L}\\p{N}_][\\p{L}\\p{N}._-]*\\))$"
                         },
                         "allowReserved": true
                     }

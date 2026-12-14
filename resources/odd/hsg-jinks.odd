@@ -246,7 +246,10 @@
             <param name="refId" value="let $target := '#' || @xml:id return global:division-id($parameters, .) || '-f' || root(.)//standOff//note[@corresp = $target]/@n/string() || 'ref'"/>
             <param name="label" value="let $target := '#' || @xml:id return root(.)//standOff//note[@corresp = $target]/@n/string()"/>
             <pb:template xml:space="preserve"><sup xmlns="" class="footnote-ref"><a id="[[refId]]" href="#[[noteId]]">[[label]]</a></sup></pb:template>
-        </model><model predicate="$parameters?mode=('toc', 'breadcrumb')" behaviour="omit"/><model predicate="@corresp" behaviour="note">
+        </model><model predicate="$parameters?mode=('toc', 'breadcrumb')" behaviour="omit"/><model predicate="@xml:id and matches(@corresp, '^#.+-(start|end)$')" behaviour="anchor">
+            <desc>One end of a page range the index refers to (OP#1674): the FRUS History monograph marks a range with two anchors pointing at each other, b_7-start and b_7-end. They are link targets in the text, not markers of a stand-off note, which the next model would make of them.</desc>
+            <param name="id" value="@xml:id"/>
+        </model><model predicate="@corresp" behaviour="note">
             <desc>Process notes with corresp attribute (assuming the note is stand off,
                             somewhere in the same document)</desc>
             <param name="content" value="let $target := @corresp return root($parameters?root)/id($target)/node()"/>
@@ -528,8 +531,8 @@
                     nowhere); "frus1977-80v26#d271" (175, mostly footnotes) points into another
                     volume; "frus1958-60v10p2" (80) at another volume's landing page. Each becomes
                     an app URL under /historicaldocuments/, built by global:frus-ref-uri (which
-                    also maps page targets, "#pg747" and "frus:frus1906p1/pg_280", to the
-                    public pg_N page URL). Its volume id comes from the collection path (see the
+                    also maps page targets, "#pg747" and "frus:frus1906p1/pg280", to the
+                    page's facsimile URL, its id). Its volume id comes from the collection path (see the
                     graphic elementSpec on why not the teiHeader) and is empty outside the FRUS
                     collection, which is what scopes the FRUS model to it. The predicate tests
                     the target first, so other refs never reach the helper.
@@ -567,6 +570,13 @@
                 </model>
                 <model predicate="matches(@target, '^(#|frus)') and exists(global:frus-ref-uri($parameters, .))" behaviour="link">
                     <param name="uri" value="global:frus-ref-uri($parameters, .)"/>
+                </model>
+                <model predicate="starts-with(@target, '#') and exists(global:frus-history-ref-uri($parameters, .))" behaviour="link">
+                    <desc>Cross-references of the FRUS History monograph (OP#1674), most of
+                        them the index's page references: the target is an anchor, footnote
+                        or division anywhere in the book, and each division is a page of its
+                        own, so the link names the target's page.</desc>
+                    <param name="uri" value="global:frus-history-ref-uri($parameters, .)"/>
                 </model>
                 <model predicate="starts-with(@target, '$app/')" behaviour="link">
                     <desc>The other-publications FAQ (and any other document
@@ -672,12 +682,12 @@
                     pb-facsimile-viewer and static-site variants are dropped: this app renders pb
                     only through page:transform document/division views, which pass none of those
                     parameters. The marker is a plain link to the page's facsimile view at
-                    pg_{n} (OP#1335, hsg-shell pmf:pb-link parity): a relative href, resolved
-                    against the document's own /historicaldocuments/{volume}/{division} URL --
-                    the same technique hsg-shell used, and pbs render on no other page. The
-                    legacy URL uses @n, not the v2 data's underscore-less @xml:id (and the
-                    id-less continuation pb at a fragment start has only @n anyway);
-                    hsgapi:view-facsimile translates back. Not a pb-facs-link webcomponent: that
+                    the page break's @xml:id (OP#1335, hsg-shell pmf:pb-link parity): a
+                    relative href, resolved against the document's own
+                    /historicaldocuments/{volume}/{division} URL, the same technique hsg-shell
+                    used, and pbs render on no other page. Never @n: a page number not printed
+                    on the page is bracketed ("[419]", "[Map 1]", "[]"), which made broken
+                    links. Not a pb-facs-link webcomponent: that
                     renders href="javascript:;" and can only message a pb-facsimile on the same
                     page, and the users' expectation (and the reference behaviour) is navigation
                     to the standalone facsimile page. The predicate asks for a resolvable scan
@@ -689,9 +699,14 @@
                         About the Digital Edition), which is not part of the printed volume's
                         run of pages (OP#1625).</desc>
                 </model>
-                <model predicate="@n and exists(global:iiif-facs-id($parameters, .))" behaviour="link" cssClass="facs pb hsg-facs-link">
+                <model predicate="@n and (@xml:id or contains(@sameAs, '/')) and exists(global:iiif-facs-id($parameters, .))" behaviour="link" cssClass="facs pb hsg-facs-link">
+                    <desc>A document or chapter file that starts mid-page opens with a copy of
+                        the page's break, with no id of its own and a sameAs pointer to the
+                        original (sameAs="frus:frus1861/pg419"). It links to the original's id,
+                        so the document shows the page it begins on, which hsg-shell often
+                        didn't.</desc>
                     <param name="content" value="'[Page ' || @n || ']'"/>
-                    <param name="uri" value="'pg_' || @n"/>
+                    <param name="uri" value="if (@xml:id) then string(@xml:id) else replace(@sameAs, '^.*/', '')"/>
                 </model>
                 <model predicate="not(normalize-space(@facs))" behaviour="omit">
                     <desc>A page break that names no image is not shown. frus-apex records the

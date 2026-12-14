@@ -493,7 +493,7 @@ describe("search pages work as on the reference site (OP#1432)", () => {
         cy.visit("search?q=salt&within=documents&volume-id=frus1989-92v31");
         cy.get(".hsg-results .usa-collection__item").should("have.length.at.least", 1);
         cy.get(".hsg-results").contains("Facsimile").should("not.exist");
-        cy.get(".hsg-results a[href*='/pg_']").should("not.exist");
+        cy.get(".hsg-results a[href*='/historicaldocuments/'][href*='/pg']").should("not.exist");
     });
 });
 
@@ -845,7 +845,7 @@ describe("hybrid search mode (semantic MVP)", () => {
         cy.get("main a[href*='punct=yes']").closest(".hsg-search-example__case").should("contain.text", "Exact punctuation on");
     });
 
-    it("tips page explains the scoring chips, their dots and the hybrid order", () => {
+    it("tips page explains the strength indicators on results", () => {
         cy.visit("search/tips");
         cy.get("aside nav.usa-in-page-nav__nav").within(() => {
             cy.contains("a", "Results").should("have.attr", "href", "#results");
@@ -853,13 +853,14 @@ describe("hybrid search mode (semantic MVP)", () => {
             cy.contains("a", "Why This Result?").should("not.exist");
         });
         const text = (selector, until) => cy.get(selector).nextUntil(until).invoke("text").then((t) => t.replace(/\s+/g, " "));
-        text("main #scoring", "h3").should("contain", "Keywords means")
-            .and("contain", "Meaning means").and("contain", "both")
-            .and("contain", "from one dot to five").and("contain", "best keyword match in this search");
-        cy.get("main #scoring").nextUntil("h3").find("a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
+        text("main #scoring", "h2, h3").should("contain", "relevance order")
+            .and("contain", "Keywords strength indicator").and("contain", "labeled Meaning")
+            .and("contain", "chronological");
+        cy.get("main #scoring").nextUntil("h2, h3").find("a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
         cy.get("main #why-this-result").should("not.exist");
-        cy.get("main #hybrid-order").invoke("text").then((t) => t.replace(/\s+/g, " "))
-            .should("contain", "Ranked by combining keyword and meaning matches.");
+        // no strength setting to document for now
+        cy.get("main #strength").should("not.exist");
+        cy.get("main").should("not.contain.text", "Keyword strength");
     });
 
     it("tips page explains the rollups and the timeline, above the scoring", () => {
