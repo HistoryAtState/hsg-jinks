@@ -6,7 +6,7 @@ describe("Last-Modified and 304 Not Modified", () => {
     // one page per subsection, and one per kind of source in $lm:RULES
     // (modules/last-modified.xqm): a package, a file, a collection, the
     // POCOM people records, the hsgapi:view split into volume and
-    // administration, and a feed
+    // administration, a feed and the OPDS ebook catalog
     const PAGES = [
         "/historicaldocuments/nixon-ford",
         "/historicaldocuments/frus-history/research/emancipation",
@@ -15,6 +15,9 @@ describe("Last-Modified and 304 Not Modified", () => {
         "/education/modules/documents-intro",
         "/milestones/1961-1968",
         "/open/frus-latest.xml",
+        "/api/v1/catalog",
+        "/api/v1/catalog/all",
+        "/api/v1/catalog/browse?tag=russia",
         "/tags/russia",
         "/",
         "/historicaldocuments",
