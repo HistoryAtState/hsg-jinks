@@ -1528,18 +1528,32 @@ declare function hsg:doclist-document($target as element(tei:TEI), $publication 
     let $id := normalize-space(($target//tei:bibl[@type='frus-division-id'])[1])
     (: A line break in the head ("No. 381<lb/>The Ambassador...") reads as
        a space in the one-line listing title, not as nothing (OP#1633). :)
+    let $firstHead := ($target//tei:text/tei:body//tei:head)[1]
+    (: Two paths, joined: as one step, //(text()[...] | tei:lb), eXist
+       returns the nodes of a stored head out of document order. :)
     let $head := normalize-space(string-join(
-        ($target//tei:text/tei:body//tei:head)[1]//(text()[not(ancestor::tei:note)] | tei:lb) ! (if (. instance of element()) then " " else string(.))
+        ($firstHead//text()[not(ancestor::tei:note)] | $firstHead//tei:lb) ! (if (. instance of element()) then " " else string(.))
     ))
-    (: The head already begins with the number ("72. Telegram..."); fall back
-       to a synthesised label only for a pending document with no real head. :)
-    let $title := if ($head != '') then $head else ('Document ' || $number)
+    let $pending := ends-with($type, '-pending')
+    (: A head that does not begin with its number ("72. Telegram...",
+       "No. 381 The Ambassador...") gets it in square brackets, as on the
+       reference site; a pending document with no head gets a label. :)
+    let $bare := replace($head, '^No\.\s*', '')
+    let $numbered := empty($number) or (starts-with($bare, $number)
+        and not(matches(substring($bare, string-length($number) + 1), '^[0-9A-Za-z]')))
+    let $title :=
+        if ($head = '') then 'Document ' || $number
+        else if ($numbered or $pending) then $head
+        else '[' || $number || '] ' || $head
     let $dateline := ($target//tei:text/tei:body//tei:opener/tei:dateline)[1]
     let $place := normalize-space(($dateline//tei:placeName)[1])
     let $date := normalize-space(($dateline//tei:date)[1])
     let $summary := normalize-space(($target//tei:standOff//tei:note[@type='summary'])[1])
-    let $source := normalize-space(($target//tei:standOff//tei:note[@type='source'])[1])
-    let $pending := ends-with($type, '-pending')
+    (: The source note is in standOff, or inline in the body after the head. :)
+    let $source := normalize-space((
+        $target//tei:standOff//tei:note[@type='source'],
+        $target//tei:text/tei:body//tei:note[@type='source'][@rend='inline']
+    )[1])
     let $placeholder :=
         if (not($pending)) then ()
         else $target//tei:text/tei:body//tei:note[@rend = 'inline'][not(ancestor::tei:note)]
