@@ -4,6 +4,7 @@ module namespace hsgapi="http://teipublisher.com/api/hsg";
 
 import module namespace vapi="http://teipublisher.com/api/view" at "lib/api/view.xql";
 import module namespace config="http://www.tei-c.org/tei-simple/config" at "config.xqm";
+import module namespace roaster="http://e-editiones.org/roaster";
 import module namespace errors="http://e-editiones.org/roaster/errors";
 import module namespace hsg-errors="https://history.state.gov/ns/site/hsg/errors" at "hsg-errors.xqm";
 import module namespace hsg="https://history.state.gov/ns/templates/hsg" at "templates/hsg.xqm";
@@ -234,12 +235,15 @@ declare function hsgapi:frus-history-appendix-a($request as map(*)) {
     hsgapi:render($request, "pages/historicaldocuments/frus-history/appendix-a")
 };
 
+(:~
+ : A division of the monograph renders; any other id of the book redirects
+ : to the division page showing it (global:frus-history-path).
+ :)
 declare function hsgapi:frus-history-section($request as map(*)) {
     let $sectionId := $request?parameters?sectionId
-    let $division := doc($hsgapi:frus-history-root || "/monograph/frus-history.xml")/id($sectionId)
+    let $path := global:frus-history-path($sectionId)
     return
-        if (count($division) eq 1 and $division instance of element(tei:div)
-                and $division/@xml:id = $sectionId) then
+        if ($path = $sectionId) then
             vapi:html(
                 map:put($request, "parameters", map:merge((
                     $request?parameters,
@@ -247,6 +251,10 @@ declare function hsgapi:frus-history-section($request as map(*)) {
                 ))),
                 map { "section-id": $sectionId }
             )
+        else if (exists($path)) then
+            roaster:response(301, "text/plain", (), map {
+                "Location": string-join(($config:context-path || "/historicaldocuments/frus-history", $path[. != ""]), "/")
+            })
         else
             error($errors:NOT_FOUND, "no monograph division " || $sectionId || " in frus-history")
 };
