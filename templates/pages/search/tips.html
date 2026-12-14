@@ -38,25 +38,24 @@
             <li>Narrow the <a href="#scope">scope</a> to specific sections of the website.</li>
             <li>Use <a href="#query-syntax">query syntax</a> to perform phrase, boolean, wildcard, and proximity queries.</li>
         </ol>
-        <p id="smart-keywords">Even without any options, keyword search pays attention to
+        <p>Even without any options, keyword search pays attention to
                     punctuation and accents, so you can type terms the way they appear in the
                     documents:</p>
         <ul class="usa-list">
-            <li><strong>Punctuation inside a term counts. </strong><em>F-16</em> finds
-                    <em>F-16</em> (or <em>f-16</em>), not every document that happens to contain an
-                    <em>f</em> and a <em>16</em>. The same goes for office symbols such as
-                    <em>S/S</em> and document identifiers such as <em>5412/2</em>.</li>
-            <li><strong>Accents are optional. </strong><em>Bogota</em> also finds
-                    <em>Bogot&#225;</em>, and <em>Bogot&#225;</em> also finds <em>Bogota</em>.</li>
-            <li><strong>Straight and curly apostrophes are the same. </strong><em>President's Assistant</em> works whether you type a straight (') or a
-                    curly (&#8217;) apostrophe.</li>
-            <li><strong>Possessives and joined words are found. </strong><em>Banquo</em> also
-                    finds <em>Banquo&#8217;s</em>, and <em>Estaing</em> also finds
-                    <em>d&#8217;Estaing</em>.</li>
+            <li><strong>Punctuation inside a term counts.</strong> A search for <em>F-16</em> finds
+                    <em>F-16</em> or <em>f-16</em>. The same goes for office symbols such as
+                    <em>S/P</em> and document identifiers such as <em>5412/2</em>.</li>
+            <li><strong>Accents are optional.</strong> A search for <em>Bogota</em> also finds
+                <em>Bogotá</em>, and vice versa.</li>
+            <li><strong>Straight and curly apostrophes are the same.</strong> A search for <em>President's Assistant</em> works whether you type a straight (') or a
+                    curly (’) apostrophe.</li>
+            <li><strong>Possessives and joined words are found.</strong> A search for <em>Banquo</em> also
+                finds <em>Banquo’s</em>, and <em>Estaing</em> also finds
+                <em>d’Estaing</em>.</li>
         </ul>
-        <p>Hyphens and en dashes (- and &#8211;), straight and curly quotation marks, and
-                    accented and plain letters are all treated as the same. An em dash (&#8212;)
-                    separates words, like a space. To make a search stricter, see
+        <p>Certain punctuation characters are considered identical for the purposes of searching: hyphens and en dashes (- and –), straight and curly quotation marks, and
+                    accented and plain letters. An em dash (—)
+                    is treated as a word separator, like a space. To make a search stricter, see
                     <a href="#exact-case">Exact case</a> and <a href="#exact-punctuation">Exact
                     punctuation</a> below.</p>
         <div class="hsg-search-example">
@@ -90,7 +89,7 @@
                     words. With Keywords and meaning mode, the website also surfaces documents that
                     may not contain all four of these words but nonetheless bear some semantic similarity—on the subject of
                     this incident or related subjects. In plain Keywords mode, a document that mentions
-                    Chernobyl but not Ukraine is not among the results for this search. Each search result in this mode includes <a href="#scoring">scoring indicators</a> of how strong the keyword or meaning scores played into the item’s position in the list of results. To learn more about this feature and how to provide your
+                    Chernobyl but not Ukraine is not among the results for this search. To learn more about this feature and how to provide your
                     feedback, see <a href="#about-hybrid">About Keywords and Meaning</a>.</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
@@ -102,18 +101,8 @@
                 <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents&amp;mode=hybrid">nuclear accident in ukraine</a></p>
             </div>
         </div>
-        <p id="meaning-strength">In Keywords and meaning mode, the <strong>Meaning strength</strong>
-                    setting below it sets how close in meaning a result must be to be listed, on the
-                    same scale as the dots on the <a href="#scoring">Meaning label</a>. By default,
-                    only results with 4 or 5 dots are listed. Choose 3+, 2+, or All to see weaker
-                    matches too, or 5 for only the closest. Results that contain your words are
-                    listed at the keyword strength.</p>
-        <p id="keyword-strength">In either mode, the <strong>Keyword strength</strong> setting
-                    sets how strong a keyword match must be to be listed, on the same scale as the
-                    dots on the <a href="#scoring">Keywords label</a>. By default, every keyword match
-                    is listed. Choose 2+, 3+, 4+, or 5 to list only the stronger matches. This is
-                    most useful with results sorted by date: they then show only the results that
-                    match your words best, in date order.</p>
+        <p id="strength">Search results include <a href="#scoring">strength indicators</a> of the keyword or meaning match. You can adjust the minimum strength for results. By default,
+                    every keyword match is listed, and in Keywords and meaning mode, only meaning matches with 4 or 5 dots. Choose 5 for only the strongest matches. Choose 3+, 2+, or All to see a broader set of results.</p>
         
         <h3 id="matching">Matching</h3>
         <p>The three Matching options control how strictly or loosely your keyword search is
@@ -132,30 +121,28 @@
                 <p><a href="[[ $context-path ]]/search?q=hijack&amp;within=documents&amp;stem=yes">hijack</a></p>
             </div>
         </div>
-        <p>Word forms, which broadens a search, can't be combined with Exact case or Exact
+        <p>Word forms, which broadens a search, can’t be combined with Exact case or Exact
                     punctuation, which narrow it.</p>
         <p id="exact-case"><strong>Exact case</strong> matches capital and lowercase letters,
                     exactly as you entered them. For example, in researching the Strategic Arms
-                    Reduction Talks, you may wish to search for <em>START</em> and skip documents
-                    that only contain <em>start</em>. The same helps with <em>AID</em> (the Agency
-                    for International Development, not <em>aid</em>) and <em>SALT</em>, and a
-                    search for <em>Goa</em> can skip <em>GOA</em> (Government of &#8230;).
+                    Limitation Talks, you may wish to search for <em>SALT</em> and skip documents
+                    that only contain <em>salt</em>. The same helps with <em>AID</em>, <em>START</em>, and <em>Goa</em>.
                     Compare:</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
                 <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
-                <p><a href="[[ $context-path ]]/search?q=START&amp;within=documents">START</a></p>
+                <p><a href="[[ $context-path ]]/search?q=SALT&amp;within=documents">SALT</a></p>
             </div>
             <div class="hsg-search-example__case">
                 <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords &#183; Exact case on</p>
-                <p><a href="[[ $context-path ]]/search?q=START&amp;within=documents&amp;case=yes">START</a></p>
+                <p><a href="[[ $context-path ]]/search?q=SALT&amp;within=documents&amp;case=yes">SALT</a></p>
             </div>
         </div>
         <p id="exact-punctuation"><strong>Exact punctuation</strong> matches a term only as you
                     typed it, punctuation and all. Without it, a search for <em>Soviet</em> also
                     finds <em>Sino-Soviet</em>; with it on, only <em>Soviet</em> on its own.
                     Similarly, <em>Moscow's</em> normally finds every <em>Moscow</em>; with this
-                    option on, it finds only the possessive, <em>Moscow&#8217;s</em>. And with it
+                    option on, it finds only the possessive, <em>Moscow’s</em>. And with it
                     off, <em>SOV</em> also finds office symbols such as <em>EUR/SOV</em>; with it
                     on, only <em>SOV</em> on its own. Compare:</p>
         <div class="hsg-search-example">
@@ -185,7 +172,7 @@
         <ul class="usa-list">
             <li>Historical Documents &#8212; Includes <em>Foreign Relations of the United States</em> documents</li>            <li>Department History &#8212; Includes Principal Officers and Chiefs of Mission, Travels
             of the President and Secretary, Visits of Foreign Leaders, etc.</li>
-            <li>Countries &#8212; Includes Guide to the United States' History of Recognition,
+            <li>Countries &#8212; Includes Guide to the United States’ History of Recognition,
             Diplomatic, and Consular Relations, by Country, since 1776</li>
             <li>Conferences &#8212; Includes Transcripts of conferences held by the Office of the Historian</li>
             <li>History of the <em>Foreign Relations</em> Series</li>
@@ -402,12 +389,12 @@
 
         <h3 id="rollups">Matching Volume, Chapter, and Section Titles</h3>
         <p>When you perform a keyword search and the results include resources from the <em>Foreign Relations</em> series,
-        two additional lists may appear above the results. Click a list's heading to open
+        two additional lists may appear above the results. Click a list’s heading to open
         it.</p>
         <ul>
             <li><strong>Volumes</strong> lists the
             <em>Foreign Relations</em> volumes whose titles contain your keywords, such as
-            <em>China, 1973&#8211;1976</em> for a search for china. It doesn't appear when
+            <em>China, 1973&#8211;1976</em> for a search for china. It doesn’t appear when
             you have already selected volumes via <a href="#volumes-filter">Filtering by Volume</a>.</li>
             <li><strong>Chapters and sections</strong> lists the chapters and
             sections whose headings or introductions match your search, grouped by volume,
@@ -430,22 +417,21 @@
             <p><a href="[[ $context-path ]]/search?q=detente&amp;within=documents">detente</a></p>
         </div>
 
-        <h3 id="scoring">Scoring</h3>
-        <p>In <a href="#keywords">Keywords</a> mode, results are sorted in relevance order, most relevant results first,
+        <h3 id="scoring">Relevance and strength</h3>
+        <p>By default, in <a href="#keywords">Keywords</a> mode, results are sorted in relevance order, most relevant results first,
         and each result has a <strong>Keywords</strong> label: its dots show how well it matches your words.</p>
         <p>In <a href="#keywords-and-meaning">Keywords and meaning</a> mode, each result has one or two
         labels. <strong>Keywords</strong> means the result contains the words you typed,
         matched with the options you chose. <strong>Meaning</strong> means the result is on
-        the same subject, even if it doesn't use your words. A result can have both.</p>
-        <p>The dots on each label show how strong the match is, from one dot to five.</p>
+        the same subject, even if it doesn’t contain the precise words you entered. A result can have both.</p>
+        <p>The dots indicate how strong the match is, from one dot to five.</p>
         <ul>
             <li><strong>Keywords:</strong> five dots mark the best keyword match in this search,
             and every other result is measured against it. The same document can get a
-            different number of dots in another search. The <a href="#keyword-strength">Keyword
+            different number of dots in another search. The <a href="#strength">Keyword
             strength</a> setting lists only results with as many dots or more.</li>
             <li><strong>Meaning:</strong> the dots show how close the result is in meaning to
-            your search, on the same scale in every search. Five dots is a very close
-            match.</li>
+            your search. Five dots is a very close match.</li>
         </ul>
         <div class="hsg-search-example">
             <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords and meaning</p>
@@ -459,16 +445,16 @@
         matches.”</p>
 
         <h2 id="about-hybrid">About Keywords and Meaning Mode</h2>
-        <p>Keywords and meaning mode (“hybrid semantic search”) is an experimental feature. We are still assessing how well it
-        works and how we can improve it. The feature is certain to change as we gather feedback.</p>
+        <p>Keywords and meaning mode (“hybrid semantic search”) is an experimental feature.  
+        Our implementation is certain to change as we gather feedback.</p>
         <ul>
-            <li><strong>The model.</strong> Meaning search compares your search with the site's
+            <li><strong>The model.</strong> Meaning search compares your search with the site’s
             passages using <a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2">all-MiniLM-L6-v2</a>,
             an openly available language model. It runs on our servers.</li>
             <li><strong>What it reads.</strong> For each document, the model currently reads only the
             beginning of its text: the first 128 tokens, roughly the first 100 words. A document
             whose subject only comes up further down may not be found by meaning, though a
-            keyword match still finds it. We plan to extend this as we assess the feature's
+            keyword match still finds it. We plan to extend this as we assess the feature’s
             effectiveness and the resources needed to do so.</li>
             <li><strong>Your feedback.</strong> We would like to hear how it works for you:
             searches that helped you find new sources, and searches that didn’t work as expected. Please reach us
