@@ -151,60 +151,23 @@
         ].filter(Boolean).map((label, i) => (i === 0 ? label : label.toLowerCase()));
         const hybrid = document.querySelector('input[type="radio"][name="mode"][value="hybrid"]')?.checked;
         const strength = currentStrength();
-        const strengthLabel = strength === 1 ? "All" : strength === 5 ? "5" : `${strength}+`;
         const keywordStrength = currentKeywordStrength();
         state.textContent = (hybrid ? "Keywords and meaning" : "Keywords")
-            + (hybrid && strength !== STRENGTH_DEFAULT ? ` (strength ${strengthLabel})` : "")
+            + (hybrid && strength !== STRENGTH_DEFAULT ? ` (strength ${strengthShort(strength)})` : "")
             + (keywordStrength !== KEYWORD_STRENGTH_DEFAULT ? ` \u00b7 Keyword strength ${strengthShort(keywordStrength)}` : "")
             + (on.length ? ` \u00b7 ${on.join(", ")} on` : "");
     };
 
-    // Meaning strength (srch:search-options), how strong a meaning match
-    // must be to be listed, applies to Keywords and meaning only, so its
-    // buttons are enabled with it; the dots and words under them follow the
-    // checked one, as srch:strength-sentence words them.
+    // The strengths (srch:search-options) have no controls for now: a
+    // keyword-strength or meaning-strength in the address comes back as a
+    // hidden input, so the summary names it and the search keeps it.
     const STRENGTH_DEFAULT = 4;
-    const currentStrength = () =>
-        Number(document.querySelector('input[type="radio"][name="meaning-strength"]:checked')?.value || STRENGTH_DEFAULT);
-    const toggleStrength = () => {
-        const group = document.querySelector(".hsg-search-option--strength");
-        if (group) {
-            group.disabled = !document.querySelector('input[type="radio"][name="mode"][value="hybrid"]')?.checked;
-        }
-    };
-    const strengthState = () => {
-        const s = currentStrength();
-        document.querySelectorAll(".hsg-strength__dots i").forEach((dot, i) => {
-            dot.className = i < s ? "on" : "off";
-        });
-        const words = document.querySelector("[data-hsg-strength-state]");
-        if (words) {
-            words.textContent = s === 1 ? "All matches, however weak"
-                : s === 5 ? "5 of 5 only"
-                : `${s} of 5 or more${s === STRENGTH_DEFAULT ? " (default)" : ""}`;
-        }
-    };
-
-    // Keyword strength (srch:search-options), how strong a keyword match
-    // must be to be listed, against the search's best keyword match; it
-    // applies in either method. Its dots and words follow the checked
-    // button, as srch:keyword-strength-sentence words them.
     const KEYWORD_STRENGTH_DEFAULT = 1;
     const strengthShort = (s) => (s === 1 ? "All" : s === 5 ? "5" : `${s}+`);
+    const currentStrength = () =>
+        Number(document.querySelector('input[name="meaning-strength"]')?.value || STRENGTH_DEFAULT);
     const currentKeywordStrength = () =>
-        Number(document.querySelector('input[type="radio"][name="keyword-strength"]:checked')?.value || KEYWORD_STRENGTH_DEFAULT);
-    const keywordStrengthState = () => {
-        const s = currentKeywordStrength();
-        document.querySelectorAll(".hsg-keyword-strength__dots i").forEach((dot, i) => {
-            dot.className = i < s ? "on" : "off";
-        });
-        const words = document.querySelector("[data-hsg-keyword-strength-state]");
-        if (words) {
-            words.textContent = s === 1 ? "All keyword matches (default)"
-                : s === 5 ? "5 of 5 only"
-                : `${s} of 5 or more`;
-        }
-    };
+        Number(document.querySelector('input[name="keyword-strength"]')?.value || KEYWORD_STRENGTH_DEFAULT);
 
     document.addEventListener("change", ({ target }) => {
         if (target.matches('input[type="checkbox"][name="within"], input[data-hsg-entire-site]')) {
@@ -213,16 +176,7 @@
         } else if (target.matches('input[type="checkbox"][name="case"], input[type="checkbox"][name="punct"]')) {
             toggleWordForms();
         }
-        if (target.matches('input[name="mode"]')) {
-            toggleStrength();
-        }
-        if (target.matches('input[type="radio"][name="meaning-strength"]')) {
-            strengthState();
-        }
-        if (target.matches('input[type="radio"][name="keyword-strength"]')) {
-            keywordStrengthState();
-        }
-        if (target.matches('input[name="mode"], input[type="radio"][name="meaning-strength"], input[type="radio"][name="keyword-strength"], input[type="checkbox"][name="stem"], input[type="checkbox"][name="case"], input[type="checkbox"][name="punct"]')) {
+        if (target.matches('input[name="mode"], input[type="checkbox"][name="stem"], input[type="checkbox"][name="case"], input[type="checkbox"][name="punct"]')) {
             optionsState();
         }
     });
@@ -241,7 +195,6 @@
             formData.delete("keyword-strength");
         }
     });
-    toggleStrength();
     toggleWordForms();
     // capture phase: runs before the submit is serialized, for whichever form
     // the filter belongs to (the sidebar joins its form by @form)

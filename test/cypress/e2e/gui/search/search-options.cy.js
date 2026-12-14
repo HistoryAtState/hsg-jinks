@@ -30,16 +30,13 @@ describe("the search options form", () => {
         cy.get(".hsg-search-options__label").should("have.text", "Search options");
         cy.get(".hsg-search-options__state").should("have.text", "Keywords");
         cy.get(".hsg-search-options legend").then(($l) => [...$l].map((l) => l.textContent.trim()))
-            .should("deep.equal", ["Search method", "Keywords", "Meaning", "Matching"]);
-        // the two strength rows, Keywords first, named for screen readers
-        cy.get(".hsg-strength-row").then(($f) => [...$f].map((f) => f.getAttribute("aria-label")))
-            .should("deep.equal", ["Keyword strength", "Meaning strength"]);
+            .should("deep.equal", ["Search method", "Matching"]);
+        // no strength controls for now (keyword-strength.cy.js, meaning-strength.cy.js)
+        cy.get(".hsg-search-options__panel").should("not.contain.text", "Strength");
         cy.get(".hsg-search-options input[type='radio']")
             .then(($r) => [...$r].map((r) => `${r.name}=${r.value}`))
             .should("deep.equal", [
                 "mode=keyword", "mode=hybrid",
-                "keyword-strength=1", "keyword-strength=2", "keyword-strength=3", "keyword-strength=4", "keyword-strength=5",
-                "meaning-strength=1", "meaning-strength=2", "meaning-strength=3", "meaning-strength=4", "meaning-strength=5",
             ]);
         cy.get(".hsg-search-options input[type='checkbox']")
             .then(($boxes) => [...$boxes].map((box) => box.name))
@@ -122,10 +119,10 @@ describe("the search options form", () => {
         cy.visit("search?q=cuba&within=documents");
         cy.get(".hsg-search-options").then(($d) => { $d[0].open = true; });
         cy.contains(".hsg-search-options a.usa-button--outline", "Reset options");
-        cy.get("label[for='keyword-strength-3']").click();
+        cy.get("label[for='match-case']").click();
         cy.contains(".hsg-search-options button[type='submit']", "Apply options").click();
-        cy.location("search").should("include", "keyword-strength=3").and("include", "q=cuba").and("include", "within=documents");
-        cy.get("#keyword-strength-3").should("be.checked");
+        cy.location("search").should("include", "case=yes").and("include", "q=cuba").and("include", "within=documents");
+        cy.get("#match-case").should("be.checked");
     });
 });
 
