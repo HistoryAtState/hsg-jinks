@@ -39,15 +39,6 @@ describe("search timelines", () => {
         cy.get("@timelineApi.all").should("have.length", 0);
     });
 
-    it("draws the results by date above a Historical Documents search", () => {
-        cy.visit("search?q=cuba&within=documents");
-        cy.get(".hsg-timeline pb-timeline").should("have.length", 1);
-        cy.get(".hsg-timeline pb-timeline")
-            .shadow()
-            .find(".bin-container[data-value]")
-            .should("have.length.at.least", 2);
-    });
-
     it("draws one timeline in hybrid mode, of the keyword and meaning hits the page lists", () => {
         const total = (url) =>
             cy.visit(url).then(() =>
@@ -156,14 +147,6 @@ describe("search timelines", () => {
         cy.get(".hsg-rollups").should("not.exist");
     });
 
-    it("is a labeled region whose disclosure takes the keyboard", () => {
-        cy.visit("search?q=cuba&within=documents");
-        cy.get("section.hsg-timelines").should("have.attr", "aria-label", "Timeline of documents matching “cuba”");
-        cy.get("details.hsg-timeline--results > summary")
-            .should("have.text", "Timeline of documents matching “cuba”")
-            .should(($summary) => expect($summary[0].tabIndex).to.equal(0));
-    });
-
     it("names a search without a keyword's documents as found", () => {
         cy.visit("search?within=documents&start-date=1985-01&end-date=1985-12");
         cy.get("details.hsg-timeline--results > summary").should("have.text", "Timeline of the documents found");
@@ -196,29 +179,6 @@ describe("search timelines", () => {
             });
             cy.get(".hsg-timeline pb-timeline").shadow().find(".bin-container[data-value]").should("have.length.at.least", 2);
         });
-    });
-
-    it("gives each bar a count of documents only, with no list of them", () => {
-        cy.visit("search?q=cuba&within=documents");
-        pageCounts().then((bins) => {
-            cy.wrap(null).then(() => {
-                const values = Object.values(bins);
-                expect(values.length).to.be.greaterThan(1);
-                values.forEach((count) => expect(count).to.be.a("number"));
-            });
-        });
-    });
-
-    it("names the unit beside a bar's count in its tooltip", () => {
-        cy.visit("search?q=cuba&within=documents");
-        cy.get(".hsg-timeline pb-timeline")
-            .shadow()
-            .find(".bin-container")
-            .filter((i, bin) => Number(bin.dataset.value) > 1)
-            .first()
-            .trigger("mouseenter")
-            .trigger("mousemove", "center");
-        cy.get(".hsg-timeline pb-timeline").shadow().find(".tooltip-text").invoke("text").should("match", /: [\d,]+ documents$/);
     });
 
     it("looks like the rollups above it: the same box and summary", () => {
@@ -312,12 +272,6 @@ describe("search timelines", () => {
         cy.visit("search?q=cuba&within=documents");
         cy.get(".hsg-timeline-empty").should("be.visible").and("have.text", "No timeline: none of these results has a date.");
         cy.get(".hsg-timeline pb-timeline").should("not.be.visible");
-    });
-
-    it("no longer says undated documents aren't shown", () => {
-        cy.visit("search?q=cuba&within=documents");
-        cy.get(".hsg-timeline__hint").invoke("text").then((t) => t.replace(/\s+/g, " ").trim())
-            .should("equal", "Click a bar, or drag across several, to narrow the results to those dates.");
     });
 
     it("is open at tablet width", () => {
@@ -457,11 +411,6 @@ describe("search timelines", () => {
         });
     });
 
-    it("names a picked range by its first and last dates", () => {
-        cy.visit("search?q=cuba&within=documents&timeline=1959/1960");
-        cy.get(".hsg-applied-filter").contains("Timeline: 1959 – 1960");
-    });
-
     it("finds every year, month or day of a picked interval", () => {
         // 0 when the search finds nothing, as it may on CI's 12 volumes
         const count = (url) =>
@@ -479,12 +428,6 @@ describe("search timelines", () => {
                 count("search?q=cuba&within=documents&timeline=1962-10/1962-11").should("equal", a + b);
             });
         });
-    });
-
-    it("keeps the picked interval on the next page", () => {
-        cy.visit("search?q=cuba&within=documents&timeline=1959/1960");
-        cy.get(".usa-pagination a[href*='start=11']").first().should("have.attr", "href")
-            .and("include", "timeline=1959/1960").and("not.match", /;|%3B/i);
     });
 
     it("ignores a timeline parameter that is not a date or an interval of two of a kind", () => {
@@ -514,3 +457,63 @@ describe("search timelines", () => {
     });
 });
 
+// Tests that only read the page share one visit of it (testIsolation: false):
+// every visit is a search. A test that picks bars, stubs the counts or needs
+// another screen size visits the page for itself, above.
+describe("the timeline of a Historical Documents search", { testIsolation: false }, () => {
+    before(() => cy.visit("search?q=cuba&within=documents"));
+
+    it("draws the results by date above a Historical Documents search", () => {
+        cy.get(".hsg-timeline pb-timeline").should("have.length", 1);
+        cy.get(".hsg-timeline pb-timeline")
+            .shadow()
+            .find(".bin-container[data-value]")
+            .should("have.length.at.least", 2);
+    });
+
+    it("is a labeled region whose disclosure takes the keyboard", () => {
+        cy.get("section.hsg-timelines").should("have.attr", "aria-label", "Timeline of documents matching “cuba”");
+        cy.get("details.hsg-timeline--results > summary")
+            .should("have.text", "Timeline of documents matching “cuba”")
+            .should(($summary) => expect($summary[0].tabIndex).to.equal(0));
+    });
+
+    it("gives each bar a count of documents only, with no list of them", () => {
+        pageCounts().then((bins) => {
+            cy.wrap(null).then(() => {
+                const values = Object.values(bins);
+                expect(values.length).to.be.greaterThan(1);
+                values.forEach((count) => expect(count).to.be.a("number"));
+            });
+        });
+    });
+
+    it("no longer says undated documents aren't shown", () => {
+        cy.get(".hsg-timeline__hint").invoke("text").then((t) => t.replace(/\s+/g, " ").trim())
+            .should("equal", "Click a bar, or drag across several, to narrow the results to those dates.");
+    });
+
+    it("names the unit beside a bar's count in its tooltip", () => {
+        cy.get(".hsg-timeline pb-timeline")
+            .shadow()
+            .find(".bin-container")
+            .filter((i, bin) => Number(bin.dataset.value) > 1)
+            .first()
+            .trigger("mouseenter")
+            .trigger("mousemove", "center");
+        cy.get(".hsg-timeline pb-timeline").shadow().find(".tooltip-text").invoke("text").should("match", /: [\d,]+ documents$/);
+    });
+});
+
+describe("a search narrowed to a picked range", { testIsolation: false }, () => {
+    before(() => cy.visit("search?q=cuba&within=documents&timeline=1959/1960"));
+
+    it("names a picked range by its first and last dates", () => {
+        cy.get(".hsg-applied-filter").contains("Timeline: 1959 – 1960");
+    });
+
+    it("keeps the picked interval on the next page", () => {
+        cy.get(".usa-pagination a[href*='start=11']").first().should("have.attr", "href")
+            .and("include", "timeline=1959/1960").and("not.match", /;|%3B/i);
+    });
+});
