@@ -824,15 +824,16 @@ describe("hybrid search mode (semantic MVP)", () => {
         // each option has an example that turns it on, next to one without
         cy.get("main .hsg-search-example__case a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
         cy.get("main a[href*='q=nuclear+accident+in+ukraine']:not([href*='mode='])").should("have.length", 1);
-        ["stem=yes", "case=yes", "punct=yes"].forEach((param) => {
-            cy.get(`main a[href*='${param}']`).should("have.length", 1);
+        // Exact punctuation has two examples: a possessive and an office symbol
+        [["stem=yes", 1], ["case=yes", 1], ["punct=yes", 2]].forEach(([param, count]) => {
+            cy.get(`main a[href*='${param}']`).should("have.length", count);
         });
         cy.contains("main", "Use the new hybrid mode").should("not.exist");
     });
 
     it("tips page says which options each search options example sets, above its link", () => {
         cy.visit("search/tips");
-        cy.get("main .hsg-search-example__case").should("have.length", 8).each(($case) => {
+        cy.get("main .hsg-search-example__case").should("have.length", 12).each(($case) => {
             cy.wrap($case).find(".hsg-search-example__options")
                 .should("contain.text", "Historical Documents")
                 .and("contain.text", "Search options: Keywords");
@@ -848,7 +849,7 @@ describe("hybrid search mode (semantic MVP)", () => {
         cy.visit("search/tips");
         cy.get("aside nav.usa-in-page-nav__nav").within(() => {
             cy.contains("a", "Results").should("have.attr", "href", "#results");
-            cy.contains("a", "Scoring").should("have.attr", "href", "#scoring");
+            cy.contains("a", "Relevance and strength").should("have.attr", "href", "#scoring");
             cy.contains("a", "Why This Result?").should("not.exist");
         });
         const text = (selector, until) => cy.get(selector).nextUntil(until).invoke("text").then((t) => t.replace(/\s+/g, " "));

@@ -121,4 +121,10 @@ Inside an HTML comment `<!-- … -->` a literal `--` breaks the template
   mismatched-tag `XPST0003`. Name loop variables without hyphens
   (`$group`).
 
+- **A space that is the only thing between two elements is dropped**
+  (`<strong>Note.</strong> <em>term</em>` renders as `Note.term`), as
+  XQuery's default boundary-space policy strips whitespace-only text
+  between tags in the compiled template. Keep the space inside an element
+  (`<strong>Note. </strong><em>term</em>`) or next to other text.
+
 Add new limits here when you hit them, with the workaround you used.

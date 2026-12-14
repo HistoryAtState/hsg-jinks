@@ -36,8 +36,38 @@
             <li>Visualize <em>Foreign Relations</em> documents on a <a href="#timeline">timeline</a> and interactively explore date ranges, sorting results flexibly by relevance or chronological order.</li>
             <li>Filter <em>Foreign Relations</em> documents by <a href="#dates-filter">date</a> or to specific <a href="#volumes-filter">volumes</a> in the series.</li>
             <li>Narrow the <a href="#scope">scope</a> to specific sections of the website.</li>
-            <li>Use <a href="#keywords">query syntax</a> to perform phrase, boolean, wildcard, and proximity queries.</li>
+            <li>Use <a href="#query-syntax">query syntax</a> to perform phrase, boolean, wildcard, and proximity queries.</li>
         </ol>
+        <p>Even without any options, keyword search pays attention to
+                    punctuation and accents, so you can type terms the way they appear in the
+                    documents:</p>
+        <ul class="usa-list">
+            <li><strong>Punctuation inside a term counts.</strong> A search for <em>F-16</em> finds
+                    <em>F-16</em> or <em>f-16</em>. The same goes for office symbols such as
+                    <em>S/P</em> and document identifiers such as <em>5412/2</em>.</li>
+            <li><strong>Accents are optional.</strong> A search for <em>Bogota</em> also finds
+                <em>Bogotá</em>, and vice versa.</li>
+            <li><strong>Straight and curly apostrophes are the same.</strong> A search for <em>President's Assistant</em> works whether you type a straight (') or a
+                    curly (’) apostrophe.</li>
+            <li><strong>Possessives and joined words are found.</strong> A search for <em>Banquo</em> also
+                finds <em>Banquo’s</em>, and <em>Estaing</em> also finds
+                <em>d’Estaing</em>.</li>
+        </ul>
+        <p>Certain punctuation characters are considered identical for the purposes of searching: hyphens and en dashes (- and –), straight and curly quotation marks, and
+                    accented and plain letters. An em dash (—)
+                    is treated as a word separator, like a space. To make a search stricter, see
+                    <a href="#exact-case">Exact case</a> and <a href="#exact-punctuation">Exact
+                    punctuation</a> below.</p>
+        <div class="hsg-search-example">
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords</p>
+                <p><a href="[[ $context-path ]]/search?q=F-16&amp;within=documents">F-16</a></p>
+            </div>
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords</p>
+                <p><a href="[[ $context-path ]]/search?q=Bogota&amp;within=documents">Bogota</a></p>
+            </div>
+        </div>
     
         <h2 id="search-options">Search options</h2>
         <p>The <strong>Search options</strong> pane lets you control how strictly the search engine
@@ -58,30 +88,21 @@
                         <em>nuclear accident in Ukraine</em> finds documents that contain all four
                     words. With Keywords and meaning mode, the website also surfaces documents that
                     may not contain all four of these words but nonetheless bear some semantic similarity—on the subject of
-                    this incident or related subjects. Each search result in this mode includes <a href="#scoring">scoring indicators</a> of how strong the keyword or meaning scores played into the item’s position in the list of results. To learn more about this feature and how to provide your
+                    this incident or related subjects. In plain Keywords mode, a document that mentions
+                    Chernobyl but not Ukraine is not among the results for this search. To learn more about this feature and how to provide your
                     feedback, see <a href="#about-hybrid">About Keywords and Meaning</a>.</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
-                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords</p>
                 <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents">nuclear accident in ukraine</a></p>
             </div>
             <div class="hsg-search-example__case">
-                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords and meaning</p>
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords and meaning</p>
                 <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents&amp;mode=hybrid">nuclear accident in ukraine</a></p>
             </div>
         </div>
-        <p id="meaning-strength">In Keywords and meaning mode, the <strong>Meaning strength</strong>
-                    setting below it sets how close in meaning a result must be to be listed, on the
-                    same scale as the dots on the <a href="#scoring">Meaning label</a>. By default,
-                    only results with 4 or 5 dots are listed. Choose 3+, 2+, or All to see weaker
-                    matches too, or 5 for only the closest. Results that contain your words are
-                    listed at the keyword strength.</p>
-        <p id="keyword-strength">In either mode, the <strong>Keyword strength</strong> setting
-                    sets how strong a keyword match must be to be listed, on the same scale as the
-                    dots on the <a href="#scoring">Keywords label</a>. By default, every keyword match
-                    is listed. Choose 2+, 3+, 4+, or 5 to list only the stronger matches. This is
-                    most useful with results sorted by date: they then show only the results that
-                    match your words best, in date order.</p>
+        <p id="strength">Search results include <a href="#scoring">strength indicators</a> of the keyword or meaning match. You can adjust the minimum strength for results. By default,
+                    every keyword match is listed, and in Keywords and meaning mode, only meaning matches with 4 or 5 dots. Choose 5 for only the strongest matches. Choose 3+, 2+, or All to see a broader set of results.</p>
         
         <h3 id="matching">Matching</h3>
         <p>The three Matching options control how strictly or loosely your keyword search is
@@ -92,42 +113,54 @@
                         <em>hijacking</em>, <em>hijacked</em> and <em>hijackers</em>. Compare:</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
-                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords</p>
                 <p><a href="[[ $context-path ]]/search?q=hijack&amp;within=documents">hijack</a></p>
             </div>
             <div class="hsg-search-example__case">
-                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords &#183; Word forms on</p>
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords · Word forms on</p>
                 <p><a href="[[ $context-path ]]/search?q=hijack&amp;within=documents&amp;stem=yes">hijack</a></p>
-                        <p>The Word forms mode, which broadens search, cannot be combined with the
-                            other two modes, which narrow it.</p>
             </div>
         </div>
+        <p>Word forms, which broadens a search, can’t be combined with Exact case or Exact
+                    punctuation, which narrow it.</p>
         <p id="exact-case"><strong>Exact case</strong> matches capital and lowercase letters,
-                    exactly as you entered them. For example, in researching the Agency for
-                    International Development, you may wish to search for <em>AID</em> and skip
-                    documents that only contain <em>aid</em>. Compare:</p>
+                    exactly as you entered them. For example, in researching the Strategic Arms
+                    Limitation Talks, you may wish to search for <em>SALT</em> and skip documents
+                    that only contain <em>salt</em>. The same helps with <em>AID</em>, <em>START</em>, and <em>Goa</em>.
+                    Compare:</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
-                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
-                <p><a href="[[ $context-path ]]/search?q=AID&amp;within=documents">AID</a></p>
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords</p>
+                <p><a href="[[ $context-path ]]/search?q=SALT&amp;within=documents">SALT</a></p>
             </div>
             <div class="hsg-search-example__case">
-                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords &#183; Exact case on</p>
-                <p><a href="[[ $context-path ]]/search?q=AID&amp;within=documents&amp;case=yes">AID</a></p>
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords · Exact case on</p>
+                <p><a href="[[ $context-path ]]/search?q=SALT&amp;within=documents&amp;case=yes">SALT</a></p>
             </div>
         </div>
-        <p id="exact-punctuation"><strong>Exact punctuation</strong> matches punctuation in the
-                    terms you entered. With it on, <em>Moscow's</em> finds only
-                        <em>Moscow&#8217;s</em>. With it off, the same search finds every
-                        <em>Moscow</em>. Compare:</p>
+        <p id="exact-punctuation"><strong>Exact punctuation</strong> matches a term only as you
+                    typed it, punctuation and all. Without it, a search for <em>Soviet</em> also
+                    finds <em>Sino-Soviet</em>; with it on, only <em>Soviet</em> on its own.
+                    Similarly, <em>Moscow's</em> normally finds every <em>Moscow</em>; with this
+                    option on, it finds only the possessive, <em>Moscow’s</em>. And with it
+                    off, <em>SOV</em> also finds office symbols such as <em>EUR/SOV</em>; with it
+                    on, only <em>SOV</em> on its own. Compare:</p>
         <div class="hsg-search-example">
             <div class="hsg-search-example__case">
-                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords</p>
                 <p><a href="[[ $context-path ]]/search?q=Moscow%27s&amp;within=documents">Moscow's</a></p>
             </div>
             <div class="hsg-search-example__case">
-                <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords &#183; Exact punctuation on</p>
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords · Exact punctuation on</p>
                 <p><a href="[[ $context-path ]]/search?q=Moscow%27s&amp;within=documents&amp;punct=yes">Moscow's</a></p>
+            </div>
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords</p>
+                <p><a href="[[ $context-path ]]/search?q=SOV&amp;within=documents">SOV</a></p>
+            </div>
+            <div class="hsg-search-example__case">
+                <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords · Exact punctuation on</p>
+                <p><a href="[[ $context-path ]]/search?q=SOV&amp;within=documents&amp;punct=yes">SOV</a></p>
             </div>
         </div>
 
@@ -137,19 +170,19 @@
         search to specific sections of the website, resulting in a faster, more
         specific query. The default set of checkboxes contains the major content sections of the website:</p>
         <ul class="usa-list">
-            <li>Historical Documents &#8212; Includes <em>Foreign Relations of the United States</em> documents</li>            <li>Department History &#8212; Includes Principal Officers and Chiefs of Mission, Travels
+            <li>Historical Documents — Includes <em>Foreign Relations of the United States</em> documents</li>            <li>Department History — Includes Principal Officers and Chiefs of Mission, Travels
             of the President and Secretary, Visits of Foreign Leaders, etc.</li>
-            <li>Countries &#8212; Includes Guide to the United States' History of Recognition,
+            <li>Countries — Includes Guide to the United States’ History of Recognition,
             Diplomatic, and Consular Relations, by Country, since 1776</li>
-            <li>Conferences &#8212; Includes Transcripts of conferences held by the Office of the Historian</li>
+            <li>Conferences — Includes Transcripts of conferences held by the Office of the Historian</li>
             <li>History of the <em>Foreign Relations</em> Series</li>
-            <li>About &#8212; Includes FAQ, Advisory Committee Minutes</li>
-            <li>Retired Resources &#8212; Includes Milestones, Education</li>
+            <li>About — Includes FAQ, Advisory Committee Minutes</li>
+            <li>Retired Resources — Includes Milestones, Education</li>
         </ul>
         <p>To search for articles about U.S. diplomatic history that relate to peace,
         you could select these two sections and enter the keyword "peace":</p>
         <div class="hsg-search-example">
-            <p class="hsg-search-example__options">&#9745; Department History<br/>&#9745; Retired Resources (Milestones)</p>
+            <p class="hsg-search-example__options">☑ Department History<br/>☑ Retired Resources (Milestones)</p>
             <p><a href="[[ $context-path ]]/search?q=peace&amp;within=department&amp;within=retired&amp;sort-by=relevance">peace</a></p>
         </div>
         <p>If no scope checkboxes are selected, the entire site will be searched. To
@@ -343,8 +376,8 @@
         checking one or more <em>Foreign Relations</em> volumes of interest. For
         example, a search for all historical documents created or sent between noon
         on August 9, 1974 and 6:30 am on August 10, 1974 and limited to the
-        <em>1969&#8211;1976, Volume X, Vietnam, January 1973&#8211;July 1975</em> and
-        <em>1969&#8211;1976, Volume XXXV, National Security Policy, 1973&#8211;1976</em>
+        <em>1969–1976, Volume X, Vietnam, January 1973–July 1975</em> and
+        <em>1969–1976, Volume XXXV, National Security Policy, 1973–1976</em>
         volumes should be entered as:</p>
         <div class="hsg-search-example">
             <p><a href="[[ $context-path ]]/search?q=&amp;volume-id=frus1969-76v10&amp;volume-id=frus1969-76v35&amp;within=documents&amp;start-date=1974-08-09&amp;end-date=1974-08-10&amp;start-time=12:00&amp;end-time=18:30&amp;sort-by=date-asc">live example</a></p>
@@ -356,12 +389,12 @@
 
         <h3 id="rollups">Matching Volume, Chapter, and Section Titles</h3>
         <p>When you perform a keyword search and the results include resources from the <em>Foreign Relations</em> series,
-        two additional lists may appear above the results. Click a list's heading to open
+        two additional lists may appear above the results. Click a list’s heading to open
         it.</p>
         <ul>
             <li><strong>Volumes</strong> lists the
             <em>Foreign Relations</em> volumes whose titles contain your keywords, such as
-            <em>China, 1973&#8211;1976</em> for a search for china. It doesn't appear when
+            <em>China, 1973–1976</em> for a search for china. It doesn’t appear when
             you have already selected volumes via <a href="#volumes-filter">Filtering by Volume</a>.</li>
             <li><strong>Chapters and sections</strong> lists the chapters and
             sections whose headings or introductions match your search, grouped by volume,
@@ -370,7 +403,7 @@
             sections closest in meaning to your search join the list.</li>
         </ul>
         <div class="hsg-search-example">
-            <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
+            <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords</p>
             <p><a href="[[ $context-path ]]/search?q=gorbachev&amp;within=documents">gorbachev</a></p>
         </div>
 
@@ -380,29 +413,28 @@
         <p>If you search other sections as well, the results page offers a link to activate the timeline by limiting the
         same search to Historical Documents.</p>
         <div class="hsg-search-example">
-            <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords</p>
+            <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords</p>
             <p><a href="[[ $context-path ]]/search?q=detente&amp;within=documents">detente</a></p>
         </div>
 
-        <h3 id="scoring">Scoring</h3>
-        <p>In <a href="#keywords">Keywords</a> mode, results are sorted in relevance order, most relevant results first,
+        <h3 id="scoring">Relevance and strength</h3>
+        <p>By default, in <a href="#keywords">Keywords</a> mode, results are sorted in relevance order, most relevant results first,
         and each result has a <strong>Keywords</strong> label: its dots show how well it matches your words.</p>
         <p>In <a href="#keywords-and-meaning">Keywords and meaning</a> mode, each result has one or two
         labels. <strong>Keywords</strong> means the result contains the words you typed,
         matched with the options you chose. <strong>Meaning</strong> means the result is on
-        the same subject, even if it doesn't use your words. A result can have both.</p>
-        <p>The dots on each label show how strong the match is, from one dot to five.</p>
+        the same subject, even if it doesn’t contain the precise words you entered. A result can have both.</p>
+        <p>The dots indicate how strong the match is, from one dot to five.</p>
         <ul>
             <li><strong>Keywords:</strong> five dots mark the best keyword match in this search,
             and every other result is measured against it. The same document can get a
-            different number of dots in another search. The <a href="#keyword-strength">Keyword
+            different number of dots in another search. The <a href="#strength">Keyword
             strength</a> setting lists only results with as many dots or more.</li>
             <li><strong>Meaning:</strong> the dots show how close the result is in meaning to
-            your search, on the same scale in every search. Five dots is a very close
-            match.</li>
+            your search. Five dots is a very close match.</li>
         </ul>
         <div class="hsg-search-example">
-            <p class="hsg-search-example__options">&#9745; Historical Documents &#183; Search options: Keywords and meaning</p>
+            <p class="hsg-search-example__options">☑ Historical Documents · Search options: Keywords and meaning</p>
             <p><a href="[[ $context-path ]]/search?q=nuclear+accident+in+ukraine&amp;within=documents&amp;mode=hybrid">nuclear accident in ukraine</a></p>
         </div>
 
@@ -413,16 +445,16 @@
         matches.”</p>
 
         <h2 id="about-hybrid">About Keywords and Meaning Mode</h2>
-        <p>Keywords and meaning mode (“hybrid semantic search”) is an experimental feature. We are still assessing how well it
-        works and how we can improve it. The feature is certain to change as we gather feedback.</p>
+        <p>Keywords and meaning mode (“hybrid semantic search”) is an experimental feature.  
+        Our implementation is certain to change as we gather feedback.</p>
         <ul>
-            <li><strong>The model.</strong> Meaning search compares your search with the site's
+            <li><strong>The model.</strong> Meaning search compares your search with the site’s
             passages using <a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2">all-MiniLM-L6-v2</a>,
             an openly available language model. It runs on our servers.</li>
             <li><strong>What it reads.</strong> For each document, the model currently reads only the
             beginning of its text: the first 128 tokens, roughly the first 100 words. A document
             whose subject only comes up further down may not be found by meaning, though a
-            keyword match still finds it. We plan to extend this as we assess the feature's
+            keyword match still finds it. We plan to extend this as we assess the feature’s
             effectiveness and the resources needed to do so.</li>
             <li><strong>Your feedback.</strong> We would like to hear how it works for you:
             searches that helped you find new sources, and searches that didn’t work as expected. Please reach us
@@ -480,7 +512,7 @@
                 <ul class="usa-sidenav__sublist">
                     <li class="usa-sidenav__item"><a href="#rollups">Matching Volume, Chapter, and Section Titles</a></li>
                     <li class="usa-sidenav__item"><a href="#timeline">Interactive Timeline</a></li>
-                    <li class="usa-sidenav__item"><a href="#scoring">Scoring</a></li>
+                    <li class="usa-sidenav__item"><a href="#scoring">Relevance and strength</a></li>
                 </ul>
             </li>
             <li class="usa-in-page-nav__item"><a href="#about-hybrid">About Keywords and Meaning Mode</a></li>
