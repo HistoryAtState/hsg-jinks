@@ -1636,14 +1636,14 @@ table.usa-table :is(td, th) {
     display: block;
 }
 
-/* The "[Page N]" markers are plain links to the pg_* facsimile pages
+/* The "[Page N]" markers are plain links to the facsimile pages
    (OP#1335); keep them in the muted margin-marker grey rather than the
    usa-prose link color. */
 .usa-prose a.hsg-facs-link {
     color: var(--uswds-color-base-dark);
 }
 
-/* Deep-zoom facsimile viewer on the standalone pg_* facsimile page
+/* Deep-zoom facsimile viewer on the standalone facsimile page
    (OP#1335): pb-facsimile is a flex column whose inner viewer div only
    takes space when given a height, so size it via its own custom property.
    Reference parity is a large viewer filling the content column

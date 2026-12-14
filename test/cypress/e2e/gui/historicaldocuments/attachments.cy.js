@@ -32,7 +32,7 @@ describe("attachment URLs", () => {
 describe("documents on this page, nested attachments", () => {
     it("attributes a page inside a nested attachment to its document", () => {
         // page 413's only page break sits in d297-a1-a1
-        cy.visit("historicaldocuments/frus1861/pg_413");
+        cy.visit("historicaldocuments/frus1861/pg413");
         cy.get(".hsg-frus__docs-on-page li a").should("have.length", 1)
             .first()
             .should("contain.text", "Document 297")

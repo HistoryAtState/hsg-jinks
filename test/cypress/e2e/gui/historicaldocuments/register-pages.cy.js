@@ -12,7 +12,7 @@ describe("persons register page links (OP#1636)", () => {
             [...$a].forEach((a) => expect(a.closest("li").firstElementChild, a.textContent).to.eq(a));
         });
         cy.contains("main a.hsg-facs-link", "[Page XXVI]")
-            .should("have.attr", "href", "pg_XXVI")
+            .should("have.attr", "href", "pgXXVI")
             .and("have.css", "float", "right")
             .and("have.css", "text-indent", "0px");
     });

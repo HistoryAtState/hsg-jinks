@@ -248,7 +248,7 @@ declare function hsg:volume-title($doc as node()?) as xs:string? {
 
 (:~
  : The same volume title resolved from the publication id alone, for pages
- : that render without a context document (the pg_* facsimile page, OP#1335,
+ : that render without a context document (the facsimile page, OP#1335,
  : whose only handle on the volume is the id threaded through
  : $context?facsimile).
  :)
@@ -311,7 +311,7 @@ declare function hsg:navigation-title($context as map(*)) as element(h2)? {
  :
  : Rendered into the layout's `before` block, so it appears on the volume
  : landing and on the comp, chapter and document pages (and, via
- : hsg:facsimile-toc, the pg_* page): one TOC for the whole volume. Keep this
+ : hsg:facsimile-toc, the facsimile page): one TOC for the whole volume. Keep this
  : the only traversal.
  :)
 declare function hsg:volume-toc($context as map(*)) {
@@ -337,7 +337,7 @@ declare function hsg:volume-toc($context as map(*)) {
 };
 
 (:~
- : The same table of contents on the pg_* facsimile page (#1445), which has no
+ : The same table of contents on the facsimile page (#1445), which has no
  : context document, only the publication id in $context?facsimile. No entry
  : is marked current: the reference's TOC never matches a page id either.
  :)
@@ -1710,7 +1710,7 @@ declare function hsg:prev-next($context as map(*)) {
 };
 
 (:~
- : The deep-zoom facsimile viewer of the pg_* facsimile page (OP#1335): a
+ : The deep-zoom facsimile viewer of the facsimile page (OP#1335): a
  : pb-facsimile subscribed to the "transcription" channel its emit-on-load
  : pb-facs-link trigger emits on; the image server base is the shared
  : $global:iiif-image-api. Control set mirrors the reference viewer's
@@ -1728,18 +1728,17 @@ declare %private function hsg:facsimile-viewer() as element() {
 };
 
 (:~
- : Main content of the pg_* facsimile page (OP#1335): the legacy
- : /historicaldocuments/{volume}/pg_{n} deep links hsg-shell served (each
- : "[Page N]" link in a document resolves there, and the URLs are cited
- : externally). Driven by the $context?facsimile map assembled in
+ : Main content of the facsimile page (OP#1335), at
+ : /historicaldocuments/{volume}/{page break id}, where each "[Page N]"
+ : link in a document resolves (hsg-shell served it at pg_{n}). Driven by the $context?facsimile map assembled in
  : hsgapi:view-facsimile: a visually hidden pb-facs-link with emit-on-load
  : pushes the single page scan into the viewer when the page loads, the
  : noscript fallback shows the static medium PNG like the reference page
  : did, and the pager steps through the volume's facsimile sequence
- : (reference parity: pg_315 &#8592; pg_316 &#8594; pg_317).
+ : (pg315 &#8592; pg316 &#8594; pg317).
  :)
 (:~
- : Navigation title for the pg_* facsimile page: the same quiet volume-title
+ : Navigation title for the facsimile page: the same quiet volume-title
  : h2 hsg:navigation-title puts on interior division pages, resolved from
  : the publication id in $context?facsimile because this page has no context
  : document (see hsgapi:view-facsimile).
@@ -1753,7 +1752,7 @@ declare function hsg:facsimile-title($context as map(*)) as element(h2)? {
 };
 
 (:~
- : Trail of the pg_* facsimile page (reference parity: Historical
+ : Trail of the facsimile page (reference parity: Historical
  : Documents > volume title > Page N), resolved from $context?facsimile
  : because this page has no context document.
  :)
@@ -1769,7 +1768,7 @@ declare function hsg:facsimile-trail($context as map(*)) as map(*)* {
 };
 
 (:~
- : "Show Documents on this Page" panel in the pg_* facsimile page's aside
+ : "Show Documents on this Page" panel in the facsimile page's aside
  : (hsg-shell side:docs-on-page parity, OP#1335): links to every document
  : whose printed text appears on the page, computed in
  : hsgapi:docs-on-page and threaded through $context?facsimile?docs.
