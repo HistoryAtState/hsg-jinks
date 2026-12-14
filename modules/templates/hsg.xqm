@@ -266,6 +266,30 @@ declare function hsg:publication-title($publication as xs:string?) as xs:string?
 };
 
 (:~
+ : A volume's short title, built as hsg-shell's Volumes filter built it, from
+ : the seriesStmt's sub-series, volume number and volume title, in that order,
+ : joined with commas, with "Volume" and "Part" abbreviated ("1952–1954, Vol. IV, The
+ : American Republics"). The complete title puts the volume number in
+ : different places for different volumes; the parts don't. Empty when the
+ : volume isn't loaded or has none of these titles.
+ :)
+declare function hsg:publication-short-title($publication as xs:string?) as xs:string? {
+    let $path := $config:data-default || "/" || $publication || "/" || $publication || ".xml"
+    return
+    if (empty($publication) or $publication = '' or not(doc-available($path))) then ()
+    else
+        let $parts :=
+            hsg:resolve-include(doc($path)//tei:teiHeader, 'seriesStmt')
+            /tei:title[@type = ("sub-series", "volume-number", "volume")][normalize-space(.) ne ""]
+        return
+            if (empty($parts)) then ()
+            else
+                string-join($parts ! normalize-space(.), ", ")
+                => replace("Volume ", "Vol. ")
+                => replace("Part ", "Pt. ")
+};
+
+(:~
  : The volume-title heading rendered above the content of every interior
  : division page (chapter, document, section). Reference parity with
  : hsg-shell's pages:navigation-title, which puts this h2 on all
