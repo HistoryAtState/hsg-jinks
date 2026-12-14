@@ -10,9 +10,12 @@ const dots = ($chip) => $chip.find(".hsg-found-by__dots i.on").length;
 const chernobyl = "search?q=nuclear+accident+in+Ukraine&within=documents&volume-id=frus1981-88v05&mode=hybrid";
 const count = () => cy.get("body").then(($body) => $body.find(".usa-collection__item").length);
 
-describe("meaning strength", () => {
+// A hybrid search is not cached, so every visit here runs one. These two
+// share the visit of the default page; the second leaves it and comes last.
+describe("meaning strength, from the default", { testIsolation: false }, () => {
+    before(() => cy.visit(chernobyl));
+
     it("lists only meaning matches of 4 of 5 or more by default, and says so", () => {
-        cy.visit(chernobyl);
         cy.get(".usa-collection__item").should("have.length.at.least", 1).each(($item) => {
             const $meaning = $item.find(".hsg-found-by__chip--meaning");
             if ($meaning.length && !$item.find(".hsg-found-by__chip--keywords").length) {
@@ -24,19 +27,19 @@ describe("meaning strength", () => {
     });
 
     it("lists more as the strength is lowered", () => {
-        cy.visit(chernobyl);
         count().then((strong) => {
             cy.visit(`${chernobyl}&meaning-strength=3`);
             count().then((fair) => {
                 expect(fair).to.be.at.least(strong);
                 cy.visit(`${chernobyl}&meaning-strength=1&per-page=50`);
                 count().should("be.at.least", fair);
+                cy.get(".hsg-results-summary").should("not.contain.text", "are left out");
             });
         });
-        cy.visit(`${chernobyl}&meaning-strength=1`);
-        cy.get(".hsg-results-summary").should("not.contain.text", "are left out");
     });
+});
 
+describe("meaning strength", () => {
     it("finds nothing for a nonsense word at the default strength", () => {
         cy.visit("search?q=qwxzvbt&within=documents&volume-id=frus1981-88v05&mode=hybrid");
         cy.get(".usa-collection__item").should("not.exist");
