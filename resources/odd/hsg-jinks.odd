@@ -246,7 +246,10 @@
             <param name="refId" value="let $target := '#' || @xml:id return global:division-id($parameters, .) || '-f' || root(.)//standOff//note[@corresp = $target]/@n/string() || 'ref'"/>
             <param name="label" value="let $target := '#' || @xml:id return root(.)//standOff//note[@corresp = $target]/@n/string()"/>
             <pb:template xml:space="preserve"><sup xmlns="" class="footnote-ref"><a id="[[refId]]" href="#[[noteId]]">[[label]]</a></sup></pb:template>
-        </model><model predicate="$parameters?mode=('toc', 'breadcrumb')" behaviour="omit"/><model predicate="@corresp" behaviour="note">
+        </model><model predicate="$parameters?mode=('toc', 'breadcrumb')" behaviour="omit"/><model predicate="@xml:id and matches(@corresp, '^#.+-(start|end)$')" behaviour="anchor">
+            <desc>One end of a page range the index refers to (OP#1674): the FRUS History monograph marks a range with two anchors pointing at each other, b_7-start and b_7-end. They are link targets in the text, not markers of a stand-off note, which the next model would make of them.</desc>
+            <param name="id" value="@xml:id"/>
+        </model><model predicate="@corresp" behaviour="note">
             <desc>Process notes with corresp attribute (assuming the note is stand off,
                             somewhere in the same document)</desc>
             <param name="content" value="let $target := @corresp return root($parameters?root)/id($target)/node()"/>
@@ -567,6 +570,13 @@
                 </model>
                 <model predicate="matches(@target, '^(#|frus)') and exists(global:frus-ref-uri($parameters, .))" behaviour="link">
                     <param name="uri" value="global:frus-ref-uri($parameters, .)"/>
+                </model>
+                <model predicate="starts-with(@target, '#') and exists(global:frus-history-ref-uri($parameters, .))" behaviour="link">
+                    <desc>Cross-references of the FRUS History monograph (OP#1674), most of
+                        them the index's page references: the target is an anchor, footnote
+                        or division anywhere in the book, and each division is a page of its
+                        own, so the link names the target's page.</desc>
+                    <param name="uri" value="global:frus-history-ref-uri($parameters, .)"/>
                 </model>
                 <model predicate="starts-with(@target, '$app/')" behaviour="link">
                     <desc>The other-publications FAQ (and any other document

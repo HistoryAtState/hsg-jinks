@@ -201,3 +201,52 @@ describe("the Appendix A chart page", () => {
         cy.get("aside.before .usa-sidenav a.usa-current").should("contain.text", "Appendix A");
     });
 });
+
+// An id of the monograph that is no division (OP#1674) redirects to the
+// division page showing it, as on hsg-shell; the index's page references
+// link there directly.
+describe("ids inside a monograph division", () => {
+    [
+        ["an index anchor", "b_1025", "/chapter-11#b_1025"],
+        ["a range of index anchors", "range(b_1240-start,b_1240-end)", "/chapter-1#b_1240-start"],
+        ["a footnote", "chapter-1fn4", "/chapter-1#chapter-1fn4"],
+        ["an index entry", "in21", "/index#in21"],
+        ["the book's own id", "frus-history", ""],
+    ].forEach(([what, id, target]) => {
+        it(`redirects ${what} to its page`, () => {
+            cy.request({ url: `${SECTION}/${id}`, followRedirect: false }).then((response) => {
+                expect(response.status).to.eq(301);
+                expect(response.headers.location).to.match(new RegExp(`/${SECTION}${target}$`));
+            });
+        });
+    });
+
+    it("returns 404 for ids the book does not have", () => {
+        ["no-such-id", "range(no-such-id,no-such-end)"].forEach((id) => {
+            cy.request({ url: `${SECTION}/${id}`, failOnStatusCode: false }).its("status").should("eq", 404);
+        });
+    });
+
+    it("links the index's page references to the place in the chapter", () => {
+        cy.visit(`${SECTION}/index`);
+        cy.get("main .hsg-frus__prose a.tei-ref", { timeout: 15000 }).should("have.length.at.least", 1000)
+            .then(($a) => {
+                expect([...$a].filter((a) => a.getAttribute("href").startsWith("#"))).to.have.length(0);
+            });
+        cy.get(`main a.tei-ref[href$='/${SECTION}/chapter-11#b_1025']`).should("have.text", "280");
+        cy.get(`main a.tei-ref[href$='/${SECTION}/chapter-1#b_1240-start']`).should("exist");
+    });
+
+    it("renders the anchors in the text, a range's ends included, not as footnotes", () => {
+        cy.visit(`${SECTION}/chapter-11`);
+        cy.get("main .hsg-frus__prose p #b_1025", { timeout: 15000 }).should("exist");
+        // this range ends in the next chapter
+        cy.visit(`${SECTION}/chapter-2`);
+        cy.get("main .hsg-frus__prose p #b_1240-end", { timeout: 15000 }).should("exist");
+        cy.visit(`${SECTION}/chapter-1`);
+        cy.get("main .hsg-frus__prose p #b_1240-start", { timeout: 15000 }).should("exist");
+        cy.get("main dl.footnote").should("have.length.at.least", 20).each(($note) => {
+            expect($note.find(".fn-content").text().trim().length).to.be.greaterThan(1);
+        });
+    });
+});

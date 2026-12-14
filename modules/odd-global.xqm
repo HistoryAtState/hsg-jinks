@@ -124,6 +124,42 @@ declare function config:volume-id($parameters as map(*)?, $node as node()?) as x
     )
 };
 
+(:~ The FRUS History monograph (frus-history data package). :)
+declare variable $config:frus-history-monograph := "/db/apps/frus-history/monograph/frus-history.xml";
+
+(:~
+ : The page an id of the FRUS History monograph is shown on, as a path below
+ : /historicaldocuments/frus-history: a division as itself, the book's own id
+ : as "", any other id (index anchor, footnote, index entry) as a fragment of
+ : the division holding it ("chapter-11#b_1025"), as hsg-shell redirected
+ : them. "range(a,b)" stands for a. Empty for an id the book does not have.
+ :)
+declare function config:frus-history-path($id as xs:string) as xs:string? {
+    let $target :=
+        if (starts-with($id, "range(")) then substring-before(substring-after($id, "range("), ",") else $id
+    let $element := head(doc($config:frus-history-monograph)/id($target))
+    return
+        typeswitch ($element)
+            case element(tei:div) return $target
+            case element(tei:TEI) return ""
+            case element() return $element/ancestor::tei:div[@xml:id][1]/@xml:id ! (. || "#" || $target)
+            default return ()
+};
+
+(:~
+ : App URL of a cross-reference inside the FRUS History monograph ("#b_1025",
+ : "#range(b_7-start,b_7-end)", "#chapter-4"), or the empty sequence for any
+ : other ref. Each division is a page of its own, so a bare fragment only
+ : works for a target in the same division.
+ :)
+declare function config:frus-history-ref-uri($parameters as map(*)?, $node as element()) as xs:string? {
+    if (starts-with($node/@target, "#") and config:source-uri($parameters, $node) = $config:frus-history-monograph) then
+        config:frus-history-path(substring($node/@target, 2))
+            ! string-join(($parameters?context-path || "/historicaldocuments/frus-history", .[. != ""]), "/")
+    else
+        ()
+};
+
 (:~
  : App URL of a FRUS cross-reference (a ref's @target), or the empty sequence
  : when the ref is not one: outside the FRUS collection, or a target that is
