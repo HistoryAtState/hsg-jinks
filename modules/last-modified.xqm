@@ -94,7 +94,7 @@ declare variable $lm:EPOCH := xs:dateTime("1970-01-01T00:00:00Z");
 (: The editorial date: the earliest Last-Modified of every page, as hsg-shell's
  : $config:EDITORIAL_DATE_TIME. Moving it forward makes caches refetch every
  : page requested after it, e.g. once a site-wide change is published. :)
-declare variable $lm:EDITORIAL_DATE_TIME := xs:dateTime("2026-12-01T12:00:00Z");
+declare variable $lm:EDITORIAL_DATE_TIME := xs:dateTime("2026-12-14T22:30:00Z");
 
 (: the key roaster reads a response map's headers from; roaster.xqm does not re-export it :)
 declare variable $lm:RESPONSE_HEADERS := xs:QName("router:RESPONSE_HEADERS");
