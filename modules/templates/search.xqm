@@ -1771,30 +1771,12 @@ declare %private function srch:strength-label($strength as xs:integer) as xs:str
     srch:strength-short($strength)
 };
 
-(:~ A meaning strength as its button names it: All, 2+, 3+, 4+, 5. :)
+(:~ A strength in short: All, 2+, 3+, 4+, 5. :)
 declare %private function srch:strength-short($strength as xs:integer) as xs:string {
     switch ($strength)
     case 1 return "All"
     case 5 return "5"
     default return $strength || "+"
-};
-
-(:~ What a meaning strength lists, under its buttons: "4 of 5 or more
- : (default)". search-filters.js words it the same way as they change. :)
-declare %private function srch:strength-sentence($strength as xs:integer) as xs:string {
-    switch ($strength)
-    case 1 return "All matches, however weak"
-    case 5 return "5 of 5 only"
-    default return $strength || " of 5 or more" || (if ($strength eq $srch:STRENGTH_DEFAULT) then " (default)" else "")
-};
-
-(:~ What a keyword strength lists, under its buttons: "3 of 5 or more".
- : search-filters.js words it the same way as they change. :)
-declare %private function srch:keyword-strength-sentence($strength as xs:integer) as xs:string {
-    switch ($strength)
-    case 1 return "All keyword matches (default)"
-    case 5 return "5 of 5 only"
-    default return $strength || " of 5 or more"
 };
 
 (:~ The search page's address for a search (srch:applied-filters). :)
@@ -2081,54 +2063,18 @@ declare function srch:search-options($context as map(*)) as element(details) {
                                 </div>
                         }
                         {
-                            (: how strong a meaning match must be to be listed,
-                               for Keywords and meaning only (search-filters.js
-                               enables it with that method) :)
-                            ()
+                            (: the strengths have no controls for now, but a
+                               keyword-strength or meaning-strength in the
+                               address still filters, and is kept as the
+                               search is changed, so they can be tried out
+                               before they are offered :)
+                            if ($keywordStrength ne $srch:KEYWORD_STRENGTH_DEFAULT) then
+                                <input type="hidden" name="keyword-strength" value="{$keywordStrength}" form="hsg-search"/>
+                            else (),
+                            if ($strength ne $srch:STRENGTH_DEFAULT) then
+                                <input type="hidden" name="meaning-strength" value="{$strength}" form="hsg-search"/>
+                            else ()
                         }
-                        <div class="hsg-strength-group">
-                        <p class="hsg-strength-group__title" id="strength-title">Strength</p>
-                        <fieldset class="usa-fieldset hsg-search-option hsg-strength-row hsg-search-option--keyword-strength" aria-label="Keyword strength" aria-describedby="strength-hint">
-                            <legend class="hsg-strength__legend">Keywords</legend>
-                            <div class="hsg-strength__buttons">{
-                                for $n in 1 to 5
-                                let $id := "keyword-strength-" || $n
-                                return (
-                                    <input class="hsg-strength__input" type="radio" id="{$id}" name="keyword-strength" value="{$n}" form="hsg-search">
-                                    { if ($n eq $keywordStrength) then attribute checked { "checked" } else () }
-                                    </input>,
-                                    <label class="hsg-strength__button" for="{$id}">{srch:strength-short($n)}</label>
-                                )
-                            }</div>
-                            <p class="hsg-strength__state">
-                                <span class="hsg-found-by__dots hsg-keyword-strength__dots" aria-hidden="true">{
-                                    for $i in 1 to 5 return <i class="{if ($i le $keywordStrength) then 'on' else 'off'}"/>
-                                }</span>
-                                <span data-hsg-keyword-strength-state="">{srch:keyword-strength-sentence($keywordStrength)}</span>
-                            </p>
-                        </fieldset>
-                        <fieldset class="usa-fieldset hsg-search-option hsg-strength-row hsg-search-option--strength" aria-label="Meaning strength" aria-describedby="strength-hint">
-                        { if ($hybrid) then () else attribute disabled { "disabled" } }
-                            <legend class="hsg-strength__legend">Meaning</legend>
-                            <div class="hsg-strength__buttons">{
-                                for $n in 1 to 5
-                                let $id := "strength-" || $n
-                                return (
-                                    <input class="hsg-strength__input" type="radio" id="{$id}" name="meaning-strength" value="{$n}" form="hsg-search">
-                                    { if ($n eq $strength) then attribute checked { "checked" } else () }
-                                    </input>,
-                                    <label class="hsg-strength__button" for="{$id}">{srch:strength-short($n)}</label>
-                                )
-                            }</div>
-                            <p class="hsg-strength__state">
-                                <span class="hsg-found-by__dots hsg-strength__dots" aria-hidden="true">{
-                                    for $i in 1 to 5 return <i class="{if ($i le $strength) then 'on' else 'off'}"/>
-                                }</span>
-                                <span data-hsg-strength-state="">{srch:strength-sentence($strength)}</span>
-                            </p>
-                        </fieldset>
-                        <span class="usa-hint hsg-strength-group__hint" id="strength-hint">Left finds more; right keeps only the stronger matches.</span>
-                        </div>
                     </fieldset>
                     <fieldset class="usa-fieldset hsg-search-options__group">
                         <legend class="hsg-search-options__legend">Matching</legend>
