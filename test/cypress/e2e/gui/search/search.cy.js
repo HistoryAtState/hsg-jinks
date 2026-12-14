@@ -706,7 +706,7 @@ describe("hybrid search mode (semantic MVP)", () => {
         cy.visit(`search?q=${q}&within=documents`);
         cy.get(".usa-collection__item").should("not.exist");
         // every meaning match listed: a nonsense word's are all weak
-        cy.visit(`search?q=${q}&within=documents&mode=hybrid&strength=1`);
+        cy.visit(`search?q=${q}&within=documents&mode=hybrid&meaning-strength=1`);
         cy.get(".usa-collection__heading a")
             .should("have.length.at.least", 1)
             .first()
@@ -714,28 +714,28 @@ describe("hybrid search mode (semantic MVP)", () => {
             .and("match", /\/historicaldocuments\/frus/);
     });
 
-    // A hybrid card says which searches found it, in chips ("Words",
+    // A hybrid card says which searches found it, in chips ("Keywords",
     // "Meaning") with a five-dot strength each. On a meaning-only hit
     // ft:score is the cosine similarity, which used to be shown as
     // "Keyword Relevance" among real keyword scores.
     const dots = ($chip) => $chip.find(".hsg-found-by__dots i.on").length;
 
     it("a meaning-only hit has a Meaning chip with its strength, and no scores", () => {
-        cy.visit("search?q=qwxzvbt&within=documents&mode=hybrid&strength=1");
+        cy.visit("search?q=qwxzvbt&within=documents&mode=hybrid&meaning-strength=1");
         cy.get(".usa-collection__item").should("have.length.at.least", 1).each(($item) => {
             const $chip = $item.find(".hsg-found-by__chip--meaning");
             expect($chip.contents().first().text()).to.eq("Meaning");
             expect($chip.find(".hsg-found-by__dots i")).to.have.length(5);
             expect(dots($chip)).to.be.within(1, 5);
             expect($chip.find(".usa-sr-only").text()).to.eq(`: ${dots($chip)} of 5`);
-            expect($item.find(".hsg-found-by__chip--words")).to.have.length(0);
+            expect($item.find(".hsg-found-by__chip--keywords")).to.have.length(0);
         });
         cy.contains("dt", /Relevance|Similarity/).should("not.exist");
     });
 
     it("hybrid results mark how each was found and say how they are ranked", () => {
         cy.visit("search?q=Kissinger&within=documents&mode=hybrid");
-        cy.get(".hsg-found-by__chip--words").should("exist");
+        cy.get(".hsg-found-by__chip--keywords").should("exist");
         cy.get(".hsg-found-by__chip--meaning").should("exist");
         cy.get(".hsg-results-summary").should("contain.text", "Ranked by combining keyword and meaning matches.");
         // chips, not a bulleted list: no marker, side by side at desktop width
@@ -752,12 +752,12 @@ describe("hybrid search mode (semantic MVP)", () => {
         });
     });
 
-    it("gives the best keyword match in a hybrid search five Words dots", () => {
-        // the Words dots measure a hit against this search's best keyword
+    it("gives the best keyword match in a hybrid search five Keywords dots", () => {
+        // the Keywords dots measure a hit against this search's best keyword
         // score, so the strongest keyword hit has all five; at least one
         // keyword hit lands on the first page of a fused list
         cy.visit("search?q=nuclear+accident+in+ukraine&within=documents&mode=hybrid");
-        cy.get(".hsg-found-by__chip--words").then(($chips) => {
+        cy.get(".hsg-found-by__chip--keywords").then(($chips) => {
             expect(Math.max(...[...$chips].map((c) => dots(Cypress.$(c))))).to.eq(5);
         });
     });
@@ -771,11 +771,13 @@ describe("hybrid search mode (semantic MVP)", () => {
         });
     });
 
-    it("keyword results have no chips and no scores", () => {
+    it("keyword results have a Keywords chip each, no Meaning chips and no scores", () => {
         ["relevance", "date-desc"].forEach((sort) => {
             cy.visit(`search?q=Kissinger&within=documents&sort-by=${sort}`);
-            cy.get(".usa-collection__item").should("have.length.at.least", 1);
-            cy.get(".hsg-found-by").should("not.exist");
+            cy.get(".usa-collection__item").should("have.length.at.least", 1).each(($item) => {
+                expect($item.find(".hsg-found-by__chip--keywords"), "a Keywords chip").to.have.length(1);
+            });
+            cy.get(".hsg-found-by__chip--meaning").should("not.exist");
             cy.get(".hsg-results-summary").should("not.contain.text", "Ranked by combining");
             cy.contains("dt", /Relevance|Similarity/).should("not.exist");
             cy.contains("summary", "Why this result?").should("not.exist");
@@ -850,7 +852,7 @@ describe("hybrid search mode (semantic MVP)", () => {
             cy.contains("a", "Why This Result?").should("not.exist");
         });
         const text = (selector, until) => cy.get(selector).nextUntil(until).invoke("text").then((t) => t.replace(/\s+/g, " "));
-        text("main #scoring", "h3").should("contain", "Words means")
+        text("main #scoring", "h3").should("contain", "Keywords means")
             .and("contain", "Meaning means").and("contain", "both")
             .and("contain", "from one dot to five").and("contain", "best keyword match in this search");
         cy.get("main #scoring").nextUntil("h3").find("a[href*='q=nuclear+accident+in+ukraine'][href*='mode=hybrid']").should("have.length", 1);
