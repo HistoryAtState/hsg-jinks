@@ -177,10 +177,23 @@ describe("page ids (OP#1315)", () => {
         cy.get("main pb-facs-link.hsg-frus__facsimile-trigger").should("exist");
     });
 
-    it("the legacy underscore form 404s", () => {
-        cy.request({ url: `historicaldocuments/${VOLUME}/pg_316`, failOnStatusCode: false })
-            .its("status")
-            .should("eq", 404);
+    it("the legacy underscore form redirects permanently to the page's id", () => {
+        // hsg-shell's pg_316, which the Citing the Foreign Relations Series
+        // page told readers to cite
+        cy.request({ url: `historicaldocuments/${VOLUME}/pg_316?x=1`, followRedirect: false }).then((r) => {
+            expect(r.status).to.eq(301);
+            expect(r.headers.location).to.match(new RegExp(`/historicaldocuments/${VOLUME}/pg316\\?x=1$`));
+        });
+        cy.request({ url: `historicaldocuments/${VOLUME}/pg_XIX`, followRedirect: false })
+            .its("headers.location").should("match", /\/pgXIX$/);
+    });
+
+    it("the legacy underscore form 404s for a page the volume doesn't have", () => {
+        cy.request({ url: `historicaldocuments/${VOLUME}/pg_9999`, failOnStatusCode: false })
+            .its("status").should("eq", 404);
+        // never served: hsg-shell had pg-seq pages at their ids, as now
+        cy.request({ url: "historicaldocuments/frus1890/pg_-seq-0544", failOnStatusCode: false })
+            .its("status").should("eq", 404);
     });
 });
 

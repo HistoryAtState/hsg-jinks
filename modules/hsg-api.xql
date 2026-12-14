@@ -310,14 +310,21 @@ declare function hsgapi:view-interior($request as map(*)) {
            (OP#1315). :)
     return
         (: A printed page's image is at its page break's id, as frus-tei
-           writes it (pg316, pgXIX, pg-seq-0543-map-1, OP#1335). hsg-shell
-           served pg_316, from the legacy data's ids, which were never
-           canonical: that form, like any other unknown id, 404s. A page
+           writes it (pg316, pgXIX, pg-seq-0543-map-1, OP#1335). A page
            break can appear more than once with its id, as when an
            attachment's file is also copied into its parent's (frus1861
            pg413), so every match must carry exactly the requested id. :)
-        if (exists($found[self::tei:pb]) and (every $pb in $found satisfies $pb[self::tei:pb]/@xml:id = $divisionId)) then
+        if (hsgapi:is-page($found, $divisionId)) then
             hsgapi:view-facsimile($request, $publicationId, $divisionId)
+        (: hsg-shell served pg_316, from the legacy data's ids, which were
+           never canonical but were cited (the Citing the Foreign Relations
+           Series page told readers to): a 301 to the page's id, when the
+           volume has that page; any other pg_ form 404s below. :)
+        else if (matches($divisionId, "^pg_[0-9A-Za-z]+$")
+                and hsgapi:is-page((if (xmldb:collection-available($volume)) then collection($volume) else ())/id(replace($divisionId, "^pg_", "pg")), replace($divisionId, "^pg_", "pg"))) then
+            hsgapi:redirect-permanent(
+                $config:context-path || "/historicaldocuments/" || $publicationId || "/" || replace($divisionId, "^pg_", "pg")
+                || (request:get-query-string()[. ne ""] ! ("?" || .)))
         else if (not(hsgapi:is-exact-division($doc, $divisionId))) then
             (: id() tokenizes its argument on whitespace, so "d1 d3" resolves to two
                elements and "d1 " to one -- the first crashed root($doc) with a raw
@@ -382,6 +389,27 @@ declare %private function hsgapi:volume-published($publicationId as xs:string) a
     return
         doc-available($volume)
         and doc($volume)//tei:revisionDesc/@status = ("published", "partially-published")
+};
+
+(:~
+ : Whether id() found a page break, and only page breaks with exactly
+ : that id (see hsgapi:view-interior).
+ :)
+declare %private function hsgapi:is-page($found as node()*, $id as xs:string) as xs:boolean {
+    exists($found[self::tei:pb]) and (every $pb in $found satisfies $pb[self::tei:pb]/@xml:id = $id)
+};
+
+(:~
+ : A 301 with a Location header, built from the raw router:RESPONSE_*
+ : QNames as dhapi:redirect builds its 302.
+ :)
+declare %private function hsgapi:redirect-permanent($url as xs:string) as map(*) {
+    map {
+        xs:QName("router:RESPONSE_CODE"): 301,
+        xs:QName("router:RESPONSE_HEADERS"): map { "Location": $url },
+        xs:QName("router:RESPONSE_TYPE"): "text/html",
+        xs:QName("router:RESPONSE_BODY"): ""
+    }
 };
 
 (:~
