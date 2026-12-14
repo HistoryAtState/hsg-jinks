@@ -3,8 +3,19 @@
 describe("Last-Modified and 304 Not Modified", () => {
     const root = Cypress.config("baseUrl").replace(/\/$/, "");
 
-    // one page per subsection
+    // one page per subsection, and one per kind of source in $lm:RULES
+    // (modules/last-modified.xqm): a package, a file, a collection, the
+    // POCOM people records, the hsgapi:view split into volume and
+    // administration, and a feed
     const PAGES = [
+        "/historicaldocuments/nixon-ford",
+        "/historicaldocuments/frus-history/research/emancipation",
+        "/conferences/2006-china-cold-war",
+        "/departmenthistory/people/by-name",
+        "/education/modules/documents-intro",
+        "/milestones/1961-1968",
+        "/open/frus-latest.xml",
+        "/tags/russia",
         "/",
         "/historicaldocuments",
         "/historicaldocuments/about-frus",
@@ -75,6 +86,38 @@ describe("Last-Modified and 304 Not Modified", () => {
         get("/asdfg", { "If-Modified-Since": new Date().toUTCString() }).then((response) => {
             expect(response.status).to.eq(404);
             expect(response.headers).not.to.have.property("last-modified");
+        });
+    });
+
+    // A page route without a rule falls back to the latest date of every
+    // package, so a new page would not go stale, but would lose its own date.
+    it("has a rule for every page route", () => {
+        cy.readFile("modules/last-modified.xqm").then((source) => {
+            const pageApis = source
+                .match(/\$lm:PAGE_APIS := \(([^)]*)\)/)[1]
+                .match(/"[^"]+"/g)
+                .map((name) => name.replace(/"/g, ""));
+            const ruled = new Set(
+                [...source.match(/declare variable \$lm:RULES := map \{[\s\S]*?\n\};/)[0]
+                    .matchAll(/^\s*"([a-z]+:[a-z0-9-]+)":/gm)].map((m) => m[1])
+            );
+            cy.task("findFiles", { pattern: "modules/*-api.json" }).then((files) => {
+                const missing = [];
+                files.forEach((file) => {
+                    cy.readFile(file).then((spec) => {
+                        Object.values(spec.paths || {})
+                            .flatMap((item) => Object.values(item))
+                            .map((op) => op.operationId)
+                            .filter((id) => id && pageApis.includes(id.split(":")[0]) && !/:not-found$/.test(id))
+                            .filter((id) => !ruled.has(id))
+                            .forEach((id) => missing.push(`${file} ${id}`));
+                    });
+                });
+                cy.then(() => {
+                    expect(ruled.size, "rules found").to.be.greaterThan(0);
+                    expect(missing).to.deep.eq([]);
+                });
+            });
         });
     });
 
