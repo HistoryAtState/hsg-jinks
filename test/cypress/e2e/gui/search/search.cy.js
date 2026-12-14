@@ -849,7 +849,7 @@ describe("hybrid search mode (semantic MVP)", () => {
         cy.visit("search/tips");
         cy.get("aside nav.usa-in-page-nav__nav").within(() => {
             cy.contains("a", "Results").should("have.attr", "href", "#results");
-            cy.contains("a", "Scoring").should("have.attr", "href", "#scoring");
+            cy.contains("a", "Relevance and strength").should("have.attr", "href", "#scoring");
             cy.contains("a", "Why This Result?").should("not.exist");
         });
         const text = (selector, until) => cy.get(selector).nextUntil(until).invoke("text").then((t) => t.replace(/\s+/g, " "));
