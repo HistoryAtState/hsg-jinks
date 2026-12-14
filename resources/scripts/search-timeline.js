@@ -65,7 +65,13 @@
     // never picks. So a tap, or a sideways drag across several bars, is
     // turned into pb-timeline's own mouse events here, and the made-up ones
     // are cancelled. A vertical swipe still scrolls the page (touch-action:
-    // pan-y on pb-timeline, hsg-theme.css).
+    // pan-y on pb-timeline, hsg-theme.css). The listeners are on the
+    // pb-timeline element, which the touches reach from its shadow DOM:
+    // iOS may not send touches to listeners on a shadow root. iOS cancels a sideways drag for
+    // a gesture of its own unless the page claims it: so from its first
+    // move a mostly sideways touch is claimed (preventDefault, which needs
+    // a listener that isn't passive), and a cancelled drag still picks the
+    // bars it crossed.
     function touch(timeline) {
         const root = timeline.shadowRoot;
         if (!root) {
@@ -81,7 +87,7 @@
         const mouse = (target, type, x, y) =>
             target.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, cancelable: true, clientX: x, clientY: y, view: window }));
 
-        root.addEventListener("touchstart", (event) => {
+        timeline.addEventListener("touchstart", (event) => {
             const t = event.touches[0];
             const bin = event.touches.length === 1
                 && event.composedPath().find((element) => element.classList && element.classList.contains("bin-container"));
@@ -89,13 +95,16 @@
             dragging = false;
         }, { passive: true });
 
-        root.addEventListener("touchmove", (event) => {
+        timeline.addEventListener("touchmove", (event) => {
             if (!start) {
                 return;
             }
             const t = event.touches[0];
             const dx = Math.abs(t.clientX - start.x);
             const dy = Math.abs(t.clientY - start.y);
+            if (event.cancelable && (dragging || dx >= dy)) {
+                event.preventDefault();
+            }
             if (!dragging) {
                 if (dx < TAP || dx < dy) {
                     // a vertical swipe scrolls, and picks nothing
@@ -111,9 +120,9 @@
             if (bin) {
                 mouse(bin, "mousemove", t.clientX, t.clientY);
             }
-        }, { passive: true });
+        }, { passive: false });
 
-        root.addEventListener("touchend", (event) => {
+        timeline.addEventListener("touchend", (event) => {
             if (!start) {
                 return;
             }
@@ -127,7 +136,10 @@
             dragging = false;
         });
 
-        root.addEventListener("touchcancel", () => {
+        timeline.addEventListener("touchcancel", () => {
+            if (start && dragging) {
+                mouse(document, "mouseup", start.x, start.y);
+            }
             start = null;
             dragging = false;
         });
