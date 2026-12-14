@@ -584,7 +584,7 @@ declare %private function srch:read-params($context as map(*)) as map(*) {
     let $punct := srch:yes($context, "punct")
     (: the fewest dots a meaning match needs to be listed, 1 to 5
        (srch:meaning-dots); $srch:STRENGTH_DEFAULT when absent or unreadable :)
-    let $strengthParam := normalize-space(page:parameter($context, "strength", ""))
+    let $strengthParam := normalize-space(page:parameter($context, "meaning-strength", ""))
     let $strength := if (matches($strengthParam, "^[1-5]$")) then xs:integer($strengthParam) else $srch:STRENGTH_DEFAULT
     (: the fewest Keywords dots a keyword match needs to be listed, 1 to 5
        (srch:keyword-dots), in either method :)
@@ -1951,7 +1951,7 @@ declare %private function srch:pagination-query-string($r as map(*), $start as x
         if (exists($r?dates)) then "timeline=" || srch:timeline-param($r?dates) else (),
         "sort-by=" || $r?("sort-by"),
         if ($r?mode eq "hybrid") then "mode=hybrid" else (),
-        if ($r?mode eq "hybrid" and exists($r?strength) and $r?strength ne $srch:STRENGTH_DEFAULT) then "strength=" || $r?strength else (),
+        if ($r?mode eq "hybrid" and exists($r?strength) and $r?strength ne $srch:STRENGTH_DEFAULT) then "meaning-strength=" || $r?strength else (),
         if (exists($r?("keyword-strength")) and $r?("keyword-strength") ne $srch:KEYWORD_STRENGTH_DEFAULT) then "keyword-strength=" || $r?("keyword-strength") else (),
         ("stem", "case", "punct")[$r?match?(.)] ! (. || "=yes")
     ), "&amp;")
@@ -2034,7 +2034,7 @@ declare function srch:pagination($context as map(*)) as element(nav)? {
 declare function srch:search-options($context as map(*)) as element(details) {
     let $hybrid := normalize-space(page:parameter($context, "mode", "keyword")) eq "hybrid"
     let $ticked := ("stem", "case", "punct")[normalize-space(page:parameter($context, ., "")) eq "yes"]
-    let $strengthParam := normalize-space(page:parameter($context, "strength", ""))
+    let $strengthParam := normalize-space(page:parameter($context, "meaning-strength", ""))
     let $strength := if (matches($strengthParam, "^[1-5]$")) then xs:integer($strengthParam) else $srch:STRENGTH_DEFAULT
     let $keywordStrength := srch:keyword-strength-param($context)
     let $results := normalize-space(page:parameter($context, "q", "")) ne ""
@@ -2103,7 +2103,7 @@ declare function srch:search-options($context as map(*)) as element(details) {
                                 for $n in 1 to 5
                                 let $id := "strength-" || $n
                                 return (
-                                    <input class="hsg-strength__input" type="radio" id="{$id}" name="strength" value="{$n}" form="hsg-search">
+                                    <input class="hsg-strength__input" type="radio" id="{$id}" name="meaning-strength" value="{$n}" form="hsg-search">
                                     { if ($n eq $strength) then attribute checked { "checked" } else () }
                                     </input>,
                                     <label class="hsg-strength__button" for="{$id}">{srch:strength-short($n)}</label>
@@ -2189,7 +2189,7 @@ declare %private function srch:options-state($hybrid as xs:boolean, $ticked as x
  : and parameters, minus mode, the match options and the page offset. :)
 declare %private function srch:reset-options-href($context as map(*)) as xs:string {
     let $query := string-join(
-        for $name in request:get-parameter-names()[not(. = ("mode", "strength", "keyword-strength", "stem", "case", "punct", "start"))]
+        for $name in request:get-parameter-names()[not(. = ("mode", "meaning-strength", "keyword-strength", "stem", "case", "punct", "start"))]
         for $value in request:get-parameter($name, ())[normalize-space(.) ne ""]
         return encode-for-uri($name) || "=" || encode-for-uri($value),
         "&amp;"

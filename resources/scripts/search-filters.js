@@ -165,7 +165,7 @@
     // checked one, as srch:strength-sentence words them.
     const STRENGTH_DEFAULT = 4;
     const currentStrength = () =>
-        Number(document.querySelector('input[type="radio"][name="strength"]:checked')?.value || STRENGTH_DEFAULT);
+        Number(document.querySelector('input[type="radio"][name="meaning-strength"]:checked')?.value || STRENGTH_DEFAULT);
     const toggleStrength = () => {
         const group = document.querySelector(".hsg-search-option--strength");
         if (group) {
@@ -216,13 +216,13 @@
         if (target.matches('input[name="mode"]')) {
             toggleStrength();
         }
-        if (target.matches('input[type="radio"][name="strength"]')) {
+        if (target.matches('input[type="radio"][name="meaning-strength"]')) {
             strengthState();
         }
         if (target.matches('input[type="radio"][name="keyword-strength"]')) {
             keywordStrengthState();
         }
-        if (target.matches('input[name="mode"], input[type="radio"][name="strength"], input[type="radio"][name="keyword-strength"], input[type="checkbox"][name="stem"], input[type="checkbox"][name="case"], input[type="checkbox"][name="punct"]')) {
+        if (target.matches('input[name="mode"], input[type="radio"][name="meaning-strength"], input[type="radio"][name="keyword-strength"], input[type="checkbox"][name="stem"], input[type="checkbox"][name="case"], input[type="checkbox"][name="punct"]')) {
             optionsState();
         }
     });
@@ -234,8 +234,8 @@
         if (formData.get("mode") === "keyword") {
             formData.delete("mode");
         }
-        if (formData.get("mode") !== "hybrid" || Number(formData.get("strength")) === STRENGTH_DEFAULT) {
-            formData.delete("strength");
+        if (formData.get("mode") !== "hybrid" || Number(formData.get("meaning-strength")) === STRENGTH_DEFAULT) {
+            formData.delete("meaning-strength");
         }
         if (Number(formData.get("keyword-strength")) === KEYWORD_STRENGTH_DEFAULT) {
             formData.delete("keyword-strength");

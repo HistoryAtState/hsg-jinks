@@ -39,7 +39,7 @@ describe("the search options form", () => {
             .should("deep.equal", [
                 "mode=keyword", "mode=hybrid",
                 "keyword-strength=1", "keyword-strength=2", "keyword-strength=3", "keyword-strength=4", "keyword-strength=5",
-                "strength=1", "strength=2", "strength=3", "strength=4", "strength=5",
+                "meaning-strength=1", "meaning-strength=2", "meaning-strength=3", "meaning-strength=4", "meaning-strength=5",
             ]);
         cy.get(".hsg-search-options input[type='checkbox']")
             .then(($boxes) => [...$boxes].map((box) => box.name))
