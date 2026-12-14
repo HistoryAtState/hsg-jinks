@@ -4,6 +4,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" />
         <link rel="shortcut icon" type="image/x-icon" href="[[ $context-path ]]/resources/images/favicon.ico" />
+        [% include "templates/analytics.html" %]
 
         [% for $path in $styles?* %]
         [% if matches($path, "(?:^https?://|^/).*$") %]
@@ -34,6 +35,7 @@
         <script type="module" src="https://cdn.jsdelivr.net/npm/@jinntec/jinn-codemirror@1.17.0/dist/jinn-codemirror-bundle.js"></script>
     </head>
     <body>
+        [% include "templates/analytics-noscript.html" %]
     <div class="fixed-layout">
         [# OP#1412: this page stands alone (no templates/layouts/base.html), so it
            needs its own copy of the government banner include; base.html's copy in

@@ -56,6 +56,17 @@ declare variable $config:origin-whitelist := (
 );
 
 (:~
+ : Whether pages carry the site's analytics tags (templates/analytics.html):
+ : only when the request is for history.state.gov or one of its subdomains,
+ : such as test.history.state.gov. hsg-shell added the tags in a production
+ : build (HSG_ENV=production); this app has no separate production build, so
+ : the request's host decides, and local and CI instances send nothing.
+ :)
+declare function config:analytics-enabled() as xs:boolean {
+    matches(request:get-server-name(), "(^|\.)history\.state\.gov$", "i")
+};
+
+(:~
  : Set to true to allow caching: if the browser sends an If-Modified-Since header,
  : TEI Publisher will respond with a 304 if the resource has not changed since last
  : access. However, this does *not* take into account changes to ODD or other auxiliary 

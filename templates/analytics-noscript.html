@@ -1,0 +1,5 @@
+[# Google Tag Manager for browsers without JavaScript: the counterpart of
+   analytics.html, placed right after the opening body tag. #]
+[% if config:analytics-enabled() %]
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WBD65RCC" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+[% endif %]
