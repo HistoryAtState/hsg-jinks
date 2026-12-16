@@ -42,6 +42,20 @@ describe("the countries section", () => {
             .should("have.attr", "href").and("match", /\/countries\/japan$/);
     });
 
+    it("has no Related Resources panel where the other publication has no article", () => {
+        // San Marino has no World Wide Diplomatic Archives Index article,
+        // and Bhutan no country article. These pages raised a 500 on eXist
+        // builds where doc() on a missing document is an error (Lars's crawl
+        // of Dec 15 found 62 of them).
+        cy.visit("countries/san-marino");
+        cy.get("main h1").should("contain.text", "San Marino");
+        cy.get("#related-resources-heading").should("not.exist");
+
+        cy.visit("countries/archives/bhutan");
+        cy.get("main h1").should("contain.text", "Bhutan");
+        cy.get("#related-resources-heading").should("not.exist");
+    });
+
     it("reaches the archives article via the archives index and its all-countries list", () => {
         cy.visit("countries/japan");
         cy.get("aside.before .hsg-section-nav a").contains("World Wide Diplomatic Archives Index")
