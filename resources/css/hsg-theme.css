@@ -830,7 +830,7 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 .hsg-frus__doc-entry {
     display: flex;
     flex-direction: column;
-    gap: var(--uswds-space-205);
+    gap: var(--uswds-space-105);
     padding: var(--uswds-space-3);
     background-color: var(--uswds-color-white);
     border-radius: var(--uswds-space-1);
@@ -852,29 +852,26 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     text-decoration: underline;
 }
 
-/* Label/value rows: a fixed label column, every value in the second one. */
-.hsg-frus__doc-meta {
-    display: grid;
-    grid-template-columns: 8.75rem 1fr;
-    gap: var(--uswds-space-1) var(--uswds-space-2);
+/* A document card's dateline, summary and source note, as on the
+   reference site: the dateline as written, right-aligned under the title,
+   then the notes as paragraphs. */
+.hsg-frus__doc-dateline {
     margin: 0;
-    color: var(--uswds-color-base-darker);
-}
-
-.hsg-frus__doc-meta dt {
-    grid-column: 1;
-    font-family: var(--uswds-font-ui);
+    text-align: right;
+    font-family: var(--uswds-font-heading);
     font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.3;
+    line-height: 1.5;
 }
 
-.hsg-frus__doc-meta dd {
-    grid-column: 2;
+/* The source note's paragraphs come through frus.odd's footnote model, as
+   spans with a line break between them. */
+.hsg-frus__doc-summary,
+.hsg-frus__doc-source {
     margin: 0;
     font-family: var(--uswds-font-heading);
     font-size: 0.85625rem;
     line-height: 1.62;
+    color: var(--uswds-color-base-darker);
 }
 
 .hsg-frus__doc-entry .hsg-frus__doc-range {

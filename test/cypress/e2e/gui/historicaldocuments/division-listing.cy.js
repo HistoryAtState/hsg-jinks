@@ -74,13 +74,16 @@ describe("division listing page", () => {
     describe("the chapter page's document cards", { testIsolation: false }, () => {
         before(() => cy.visit(CHAPTER));
 
-        it("gives each document a card with its title, source, location and date", () => {
+        it("gives each document a card with its title, dateline and source note, as on the reference site", () => {
             cy.get(".hsg-frus__doc-entry").first().within(() => {
                 cy.get(".hsg-frus__doc-title a").should("have.attr", "href").and("match", /\/d1$/);
-                cy.get(".hsg-frus__doc-meta dt").then(($dts) => {
-                    expect([...$dts].map((dt) => dt.textContent)).to.deep.equal(["Source", "Location", "Date"]);
+                cy.get(".hsg-frus__doc-dateline")
+                    .should("contain.text", "Washington, March 11, 1985")
+                    .and("have.css", "text-align", "right");
+                cy.get(".hsg-frus__doc-source").invoke("text").should("match", /^\s*Source: /);
+                cy.get(".hsg-frus__doc-title ~ *").then(($els) => {
+                    expect([...$els].map((el) => el.className)).to.deep.equal(["hsg-frus__doc-dateline", "hsg-frus__doc-source"]);
                 });
-                cy.get(".hsg-frus__doc-meta").should("contain.text", "Washington").and("contain.text", "March 11, 1985");
             });
             cy.get(".hsg-frus__doc-entry").first().should("have.css", "background-color", "rgb(255, 255, 255)");
         });

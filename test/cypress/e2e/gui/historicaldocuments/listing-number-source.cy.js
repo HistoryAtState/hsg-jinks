@@ -13,9 +13,7 @@ describe("document cards in a chapter listing", () => {
         cy.visit("historicaldocuments/frus1861/ch6");
         cy.get("main .hsg-frus__doc-title a[href$='/d111']")
             .parents(".hsg-frus__doc-entry")
-            .find(".hsg-frus__doc-meta dt")
-            .contains("Source")
-            .next("dd")
+            .find(".hsg-frus__doc-source")
             .should("have.text", "[Extracts.]");
     });
 

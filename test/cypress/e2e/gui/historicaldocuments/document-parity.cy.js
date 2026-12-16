@@ -75,9 +75,11 @@ describe("chapter page shows all relevant data", () => {
         });
 
         it("shows document summaries where the data carries them", () => {
-            // d2's summary, shown by the reference too.
+            // d2's summary, shown by the reference too. Whitespace collapsed:
+            // the card renders the note through the ODD, which keeps the
+            // data's line breaks ("In a March\n 11").
             cy.get("main", { timeout: 15000 })
-                .should("contain.text", "In a March 11 covering memorandum");
+                .should(($main) => expect($main.text().replace(/\s+/g, " ")).to.contain("In a March 11 covering memorandum"));
         });
     });
 });

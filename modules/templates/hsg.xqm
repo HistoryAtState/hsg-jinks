@@ -1567,10 +1567,13 @@ declare function hsg:page-window($current as xs:integer, $last as xs:integer) as
         (1, "&#8230;", ($current - 1) to ($current + 1), "&#8230;", $last)
 };
 
-(:~ One document card in a listing: number-prefixed title link, then source,
- : location, date and summary rows. An unpublished ('document-pending')
- : document is shown muted, still linked to its placeholder page, with its
- : placeholder note below the title, as on the reference site (OP#1549). :)
+(:~ One document card in a listing, laid out as on the reference site:
+ : number-prefixed title link, the dateline as written ("Moscow, August 30,
+ : 1986, 1719Z"), right-aligned, then the summary where there is one and the
+ : source note, with its italics and links. An unpublished
+ : ('document-pending') document is shown muted, still linked to its
+ : placeholder page, with its placeholder note below the title, as on the
+ : reference site (OP#1549). :)
 declare function hsg:doclist-document($target as element(tei:TEI), $publication as xs:string,
         $type as xs:string, $context as map(*)) {
     let $number := hsg:document-number($target)
@@ -1594,30 +1597,19 @@ declare function hsg:doclist-document($target as element(tei:TEI), $publication 
         if ($head = '') then 'Document ' || $number
         else if ($numbered or $pending) then $head
         else '[' || $number || '] ' || $head
-    let $dateline := ($target//tei:text/tei:body//tei:opener/tei:dateline)[1]
-    let $place := normalize-space(($dateline//tei:placeName)[1])
-    let $date := normalize-space(($dateline//tei:date)[1])
+    let $dateline := normalize-space(($target//tei:text/tei:body//tei:opener/tei:dateline)[1])
     let $summary := normalize-space(($target//tei:standOff//tei:note[@type='summary'])[1])
     (: The source note is in standOff, or inline in the body after the head.
        A pending document has none: its only note is the placeholder, which
        the data types as its source note and is shown as the placeholder
-       below, so it is not repeated as a Source row. :)
-    let $source := if ($pending) then '' else normalize-space((
+       below, so it is not repeated as a source note. :)
+    let $source := if ($pending) then () else (
         $target//tei:standOff//tei:note[@type='source'],
         $target//tei:text/tei:body//tei:note[@type='source'][@rend='inline']
-    )[1])
+    )[normalize-space()][1]
     let $placeholder :=
         if (not($pending)) then ()
         else $target//tei:text/tei:body//tei:note[@rend = 'inline'][not(ancestor::tei:note)]
-    let $rows := (
-        if ($source eq '') then () else hsg:doclist-row('Source', $source),
-        if ($place eq '') then () else hsg:doclist-row('Location', $place),
-        (: A dateline without a marked-up date still says when: show it whole. :)
-        if ($date != '') then hsg:doclist-row('Date', $date)
-        else if ($place ne '' or normalize-space($dateline) eq '') then ()
-        else hsg:doclist-row('Date', normalize-space($dateline)),
-        if ($summary eq '') then () else hsg:doclist-row('Summary', $summary)
-    )
     return
         <li class="hsg-frus__doc-entry{if ($pending) then ' pending' else ''}">
             <h2 class="hsg-frus__doc-title">
@@ -1632,13 +1624,15 @@ declare function hsg:doclist-document($target as element(tei:TEI), $publication 
                 for $note in $placeholder
                 return <p class="hsg-frus__doc-placeholder">{hsg:note-content($note/node(), $publication, $context)}</p>
             }
-            {if (empty($rows)) then () else <dl class="hsg-frus__doc-meta">{$rows}</dl>}
+            {if ($dateline eq '') then () else <p class="hsg-frus__doc-dateline">{$dateline}</p>}
+            {if ($summary eq '') then () else <p class="hsg-frus__doc-summary">{$summary}</p>}
+            {
+                (: Through the ODD, for its italics and links; a div, as a
+                   standOff note's text is one or more paragraphs. :)
+                if (empty($source)) then ()
+                else <div class="hsg-frus__doc-source">{page:transform($source/node(), map { "mode": "document-view" })}</div>
+            }
         </li>
-};
-
-declare %private function hsg:doclist-row($label as xs:string, $value as xs:string) as element()+ {
-    <dt>{$label}</dt>,
-    <dd>{$value}</dd>
 };
 
 (:~ A child division (a compilation's chapters, a chapter's subchapters): a

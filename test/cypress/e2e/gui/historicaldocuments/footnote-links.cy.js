@@ -73,13 +73,13 @@ describe("chapter listings", () => {
             .find('a[href$="/historicaldocuments/frus1873p2v3/pg175"]').should("exist");
     });
 
-    it("show a pending document's placeholder once, without a Source row", () => {
+    it("show a pending document's placeholder once, without a source note", () => {
         // ch9's documents are unpublished; each one's only note is the
         // placeholder, which the data types as its source note
         cy.visit("historicaldocuments/frus1977-80v27/ch9");
         cy.get("li.hsg-frus__doc-entry.pending").should("have.length.at.least", 1).each(($li) => {
             cy.wrap($li).find(".hsg-frus__doc-placeholder").should("have.length", 1);
-            cy.wrap($li).find("dt").each(($dt) => expect($dt.text()).not.to.eq("Source"));
+            cy.wrap($li).find(".hsg-frus__doc-source").should("not.exist");
         });
     });
 });
