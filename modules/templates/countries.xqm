@@ -134,7 +134,11 @@ declare function countries:related-resources($context as map(*), $kind as xs:str
     let $id := ($context?request?parameters?countryId, $context?request?parameters?archiveId)[1]
     let $other := if ($kind = "country") then $countries:WWDAI_ARTICLES else $countries:RDCR_ARTICLES
     let $other-path := if ($kind = "country") then "/countries/archives/" else "/countries/"
-    let $other-doc := if ($id) then doc($other || "/" || $id || ".xml")[doc-available($other || "/" || $id || ".xml")] else ()
+    let $other-uri := $other || "/" || $id || ".xml"
+    (: Test first, then open: doc() on a missing document raises FODC0002 on
+       current eXist, so filtering its result with doc-available() came too
+       late, and every country without a counterpart article got a 500. :)
+    let $other-doc := if ($id and doc-available($other-uri)) then doc($other-uri) else ()
     where exists($other-doc)
     return
         <nav class="hsg-sidebar-panel" aria-labelledby="related-resources-heading">
