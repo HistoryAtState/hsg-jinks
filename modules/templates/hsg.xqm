@@ -1319,12 +1319,24 @@ declare function hsg:division-asides($context as map(*)) {
 declare %private function hsg:register-list($context as map(*), $publication as xs:string,
         $key as xs:string, $label as xs:string, $page as xs:string,
         $terms as element(tei:term)*) {
-    let $href := $context?context-path || "/historicaldocuments/" || $publication || "/" || $page
-    let $entries :=
+    let $volume := $context?context-path || "/historicaldocuments/" || $publication || "/"
+    let $registers :=
         for $term in $terms
         group by $register-uri := substring-before($term/@ref, '#')
-        let $register := hsg:catalog-resolve($publication, $register-uri)
-        for $ref in distinct-values($term/@ref)
+        return map {
+            "doc": hsg:catalog-resolve($publication, $register-uri),
+            "refs": distinct-values($term/@ref)
+        }
+    (: The register's page is its file's: front/persons.xml in most volumes,
+       but frus1873p1v1 lists its persons as correspondents. :)
+    let $href := $volume || head((
+        $registers?doc//tei:bibl[@type = 'frus-division-id'][normalize-space()] ! normalize-space(),
+        $page
+    ))
+    let $entries :=
+        for $r in $registers
+        let $register := $r?doc
+        for $ref in $r?refs
         let $id := substring-after($ref, '#')
         let $entry := $register/id($id)
         where exists($entry)
@@ -1420,7 +1432,40 @@ declare function hsg:division-notes($doc as node(), $publication as xs:string, $
             <div class="hsg-frus__division-notes">
             {
                 for $note in $notes
-                return <p>{hsg:note-content($note/node(), $publication, $context)}</p>
+                return <p>{
+                    (: the id a pointer to this footnote names ("frus:VOL/ch1#ch1-f1") :)
+                    substring-after($note/@corresp, "#")[. != ""] ! attribute id { . },
+                    hsg:note-content($note/node(), $publication, $context)
+                }</p>
+            }
+            </div>
+};
+
+(:~
+ : A division's own introductory text, between its title and its list of
+ : children, with the footnotes it points to, as hsg-shell showed it (the
+ : editors' note opening frus1914Supp ch37). Its heading is the
+ : page's title and its footnote is among hsg:division-notes, and its
+ : includes are the listing, so neither is repeated here. Only on the
+ : listing's first page.
+ :)
+declare function hsg:division-intro($doc as node(), $start as xs:integer) as element(div)? {
+    let $tei := $doc/descendant-or-self::tei:TEI[1]
+    let $div := $tei/tei:text/tei:body/tei:div
+    let $prose := $div/*[not(self::tei:head or self::tei:pb or self::xi:include or self::tei:note)]
+    let $in-head := $div/tei:head//tei:anchor/@xml:id ! ("#" || .)
+    let $notes := global:footnotes($tei)[not(@corresp = $in-head)]
+    return
+        if ($start gt 1 or empty($prose)) then ()
+        else
+            <div class="hsg-frus__division-intro">
+            {
+                page:transform($prose, map { "mode": "document-view" }),
+                if (empty($notes)) then ()
+                else (
+                    <hr class="footnotes-divider"/>,
+                    <ol class="footnotes">{ page:transform($notes, map { "mode": "document-view" }) }</ol>
+                )
             }
             </div>
 };
@@ -1433,7 +1478,11 @@ declare %private function hsg:note-content($nodes as node()*, $publication as xs
             case element(tei:ref) return
                 let $target := string($node/@target)
                 return
-                    <a href="{if (starts-with($target, '#')) then $context?context-path || '/historicaldocuments/' || $publication || '/' || substring($target, 2) else $target}">{
+                    <a href="{
+                        if (starts-with($target, 'frus:')) then $context?context-path || '/historicaldocuments/' || global:frus-path(substring($target, 6))
+                        else if (starts-with($target, '#')) then $context?context-path || '/historicaldocuments/' || $publication || '/' || substring($target, 2)
+                        else $target
+                    }">{
                         hsg:note-content($node/node(), $publication, $context)
                     }</a>
             case element(tei:p) return hsg:note-content($node/node(), $publication, $context)
@@ -1549,8 +1598,11 @@ declare function hsg:doclist-document($target as element(tei:TEI), $publication 
     let $place := normalize-space(($dateline//tei:placeName)[1])
     let $date := normalize-space(($dateline//tei:date)[1])
     let $summary := normalize-space(($target//tei:standOff//tei:note[@type='summary'])[1])
-    (: The source note is in standOff, or inline in the body after the head. :)
-    let $source := normalize-space((
+    (: The source note is in standOff, or inline in the body after the head.
+       A pending document has none: its only note is the placeholder, which
+       the data types as its source note and is shown as the placeholder
+       below, so it is not repeated as a Source row. :)
+    let $source := if ($pending) then '' else normalize-space((
         $target//tei:standOff//tei:note[@type='source'],
         $target//tei:text/tei:body//tei:note[@type='source'][@rend='inline']
     )[1])

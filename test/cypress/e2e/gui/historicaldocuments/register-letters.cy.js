@@ -30,8 +30,9 @@ describe("FRUS registers grouped by letter", () => {
             cy.get("main .hsg-register .hsg-alpha__group").should("have.length.at.least", 15);
             cy.get("main .hsg-register h2.hsg-alpha__letter").first().should("have.text", "A");
             if (firstEntry) {
+                // whitespace collapsed: the data may break a line inside a name
                 cy.get("main .hsg-register .hsg-alpha__group").first().find("li").first()
-                    .should("contain.text", firstEntry);
+                    .should(($li) => expect($li.text().replace(/\s+/g, " ")).to.contain(firstEntry));
             }
             // Each group's entries start with its letter's heading
             cy.get("main .hsg-register .hsg-alpha__group").each(($group) => {

@@ -29,10 +29,11 @@ describe("section page (sec6)", () => {
 
         it("renders page breaks as 'Page N' facsimile links, not bare numbers", () => {
             // plain links to the facsimile pages, at the page break ids
-            // (this booklet's are booklet-pg_66 and so on), since OP#1335
-            cy.get("main a.hsg-facs-link").first()
-                .should("contain.text", "Page 66")
-                .and("have.attr", "href", "booklet-pg_66");
+            // (this booklet's are booklet-pg_66 and so on), since OP#1335.
+            // frus-tei 2 opens the section with the typeset page it starts on
+            // (pgLXI) before the booklet's page 66, so not necessarily first.
+            cy.get('main a.hsg-facs-link[href="booklet-pg_66"]')
+                .should("contain.text", "Page 66");
         });
 
         it("gives Persons and Abbreviations & Terms a sidebar panel each", () => {

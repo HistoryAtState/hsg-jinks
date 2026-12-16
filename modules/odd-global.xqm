@@ -3,6 +3,7 @@ xquery version "3.1";
 module namespace config="http://e-editiones.org/tei-publisher/odd-global";
 
 declare namespace tei="http://www.tei-c.org/ns/1.0";
+declare namespace xi="http://www.w3.org/2001/XInclude";
 
 
 (:
@@ -94,18 +95,62 @@ declare function config:source-uri($parameters as map(*)?, $node as node()?) as 
 };
 
 (:~
- : Identifier of a FRUS division: the file stem ("d275") of the document being
- : rendered. Empty when the node is not from a stored document.
+ : The footnotes of a FRUS division's page, in the order their markers appear
+ : on it: the division's own, and those of every attachment xincluded into it,
+ : in the place each is included, through nested attachments (d5-a1-a1 is
+ : included by d5-a1). Other includes, a chapter's documents, have pages of
+ : their own and are not followed. A note follows its anchor (note/@corresp = "#" ||
+ : anchor/@xml:id); a note no anchor points at comes after its file's other
+ : notes.
  :
- : Footnote ids are qualified with it because a document and the attachments
- : xincluded into it are separate files whose anchor xml:ids collide (both
- : d96-a1.xml and d96-a2.xml carry d96-f1..f3). Deriving it from the page root
- : rather than from each node's own file gives every note on one page the same
- : prefix, distinguished by @n, which continues the parent's sequence across
- : the attachments.
+ : frus-tei 2 numbers each file's footnote ids on their own ({file id}-f{n},
+ : d35-a1-f1), so an id is unique on the page whatever its attachments, and
+ : the models use it as the HTML id. @n is the printed mark only.
  :)
-declare function config:division-id($parameters as map(*)?, $node as node()?) as xs:string {
-    replace(config:source-uri($parameters, $node), '^.*/([^/]+)\.xml$', '$1')
+declare function config:footnotes($tei as element(tei:TEI)?) as element(tei:note)* {
+    config:footnotes($tei, 10)
+};
+
+declare %private function config:footnotes($tei as element(tei:TEI)?, $depth as xs:integer) as element(tei:note)* {
+    let $notes := $tei/tei:standOff//tei:note[@corresp]
+    let $ordered :=
+        for $node in $tei/tei:text//(tei:anchor[@xml:id] | xi:include[matches(@href, "-a[0-9]+\.xml$")])
+        return
+            typeswitch ($node)
+                case element(xi:include) return
+                    let $uri := util:collection-name($node) || "/" || $node/@href
+                    return
+                        if ($depth gt 0 and doc-available($uri)) then
+                            config:footnotes(id($node/@xpointer, doc($uri))/ancestor-or-self::tei:TEI, $depth - 1)
+                        else
+                            ()
+                default return
+                    $notes[@corresp = "#" || $node/@xml:id]
+    return (
+        $ordered,
+        $notes except $ordered
+    )
+};
+
+(:~
+ : The HTML id of a FRUS footnote, from its anchor's xml:id ($id): the note's
+ : list item takes it, its marker takes it plus "ref", and a pointer to the
+ : footnote ("frus:VOL/d5#d5-f2") names it.
+ :
+ : frus-tei 2 starts every footnote id with its own file's id ({file
+ : id}-f{n}, an attachment's d35-a1-f1), so ids are unique on a page that
+ : shows a document with its attachments, and are used as they are. Earlier
+ : data repeated the parent's ids in each attachment (d96-f1..f3 in both
+ : d96-a1.xml and d96-a2.xml); an id that does not start with its file's id
+ : is qualified with it ("d96-a1-d96-f1"), so the page has no duplicates
+ : with either encoding. A document's own ids, legacy "d5fn2" included, are
+ : kept.
+ :)
+declare function config:footnote-id($node as node(), $id as xs:string) as xs:string {
+    let $file := replace(document-uri(root($node)), "^.*/([^/]+)\.xml$", "$1")
+    return
+        if ($file = "" or (starts-with($id, $file) and not(matches(substring($id, string-length($file) + 1, 1), "[0-9]")))) then $id
+        else $file || "-" || $id
 };
 
 (:~
@@ -163,27 +208,29 @@ declare function config:frus-history-ref-uri($parameters as map(*)?, $node as el
 (:~
  : App URL of a FRUS cross-reference (a ref's @target), or the empty sequence
  : when the ref is not one: outside the FRUS collection, or a target that is
- : neither "#…" nor "frus…". Reference parity with hsg-shell's pmf:ref. The
- : volume id is read once per call.
+ : neither "#…" nor "frus…". Reference parity with hsg-shell's pmf:ref.
  :
- : Target forms in the v2 data:
- : - "#d5", "#pg747", "#pgVII": a division or page of the same volume
- : - "frus1977-80v26#d271": a division of another volume
- : - "frus1958-60v10p2": another volume's landing page
- : - "frus:frus1906p1/pg280": a page of another volume
+ : frus-tei 2 writes every ref in one form, "frus:" followed by a path:
+ : - "frus:frus1969-76v22": a volume
+ : - "frus:frus1969-76v22/d13": a file (division, document, attachment)
+ : - "frus:frus1969-76v22/d13#d13-f2": an id inside a file (a footnote, an
+ :   index entry: "frus:VOL/index#in12")
+ : - "frus:frus1969-76v22/pg35": a page break, person or term, by its id
+ :   alone, without naming the file that holds it ("frus:VOL/p_ABC1")
+ : config:frus-path turns the pointer into a page and fragment.
  :
- : A page's URL is its page break's id ("pg747", see hsgapi:view-interior).
- :
- : Any other id that is not a division of its own ("#d368-f2", a footnote
- : marker; "#in12", an index entry) is a fragment of the division holding it:
- : "d368#d368-f2" (OP#1551), as hsg-shell's toc:href resolved it.
+ : The earlier forms are still read, so data from before frus-tei 2 links as
+ : it did: "#d5" and "#d368-f2" in the same volume, "frus1977-80v26#d271"
+ : and "frus1958-60v10p2" in another.
  :)
 declare function config:frus-ref-uri($parameters as map(*)?, $node as element()) as xs:string? {
     let $volume := config:volume-id($parameters, $node)
-    let $target := replace(string($node/@target), "^frus:", "")
+    let $target := string($node/@target)
     let $path :=
         if ($volume = "") then
             ()
+        else if (starts-with($target, "frus:")) then
+            config:frus-path(substring($target, 6))
         else if (starts-with($target, "#")) then
             $volume || "/" || config:frus-id-path($volume, substring($target, 2))
         else if (starts-with($target, "frus") and contains($target, "#")) then
@@ -195,6 +242,41 @@ declare function config:frus-ref-uri($parameters as map(*)?, $node as element())
             ()
     return
         $path ! ($parameters?context-path || "/historicaldocuments/" || .)
+};
+
+(:~
+ : The path below /historicaldocuments/ for a frus: pointer with its prefix
+ : removed ("frus1969-76v22/d13#d13-f2"), as frus-tei 2's prefixDefs
+ : resolve it:
+ : - an attachment has no page of its own, and is shown in place on the
+ :   page of its document: "VOL/d35-a1" is "VOL/d35#d35-a1", a nested
+ :   "VOL/d35-a1-a1" is "VOL/d35#d35-a1-a1", and "VOL/d35-a1#d35-a1-f2" is
+ :   "VOL/d35#d35-a1-f2";
+ : - a person or term named by its id alone ("VOL/p_ABC1") is a fragment of
+ :   the page that lists it: the volume's persons or terms page, or wherever
+ :   else the volume files its register (frus1873p1v1's correspondents);
+ : - anything else (a division, a page break's id, "VOL/index#in12") is a
+ :   path as it is. A page's URL is its page break's id ("pg747", see
+ :   hsgapi:view-interior).
+ : Only the person and term case looks anything up, and refs to them are
+ : rare: an index page, with thousands of page and entry pointers, does no
+ : lookup at all.
+ :)
+declare function config:frus-path($pointer as xs:string) as xs:string {
+    let $volume := substring-before($pointer || "/", "/")
+    let $rest := substring-after($pointer, "/")
+    let $file := substring-before($rest || "#", "#")
+    let $fragment := substring-after($rest, "#")
+    return
+        if ($file = "") then
+            $volume
+        else if (matches($file, "-a[0-9]+$")) then
+            $volume || "/" || replace($file, "(-a[0-9]+)+$", "") || "#" || ($fragment[. != ""], $file)[1]
+        else if ($fragment = "" and matches($file, "^[pt]_")) then
+            let $page := (config:division-holding($volume, $file), if (starts-with($file, "p_")) then "persons" else "terms")[1]
+            return $volume || "/" || $page || "#" || $file
+        else
+            $volume || "/" || $rest
 };
 
 (:~
