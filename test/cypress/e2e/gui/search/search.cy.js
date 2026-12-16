@@ -715,8 +715,10 @@ describe("the results of a search in one volume", { testIsolation: false, viewpo
             cy.contains("dt", "Recorded Date").next("dd").should("have.text", "February 23, 1990");
             cy.contains("dt", "Recorded Location").next("dd").should("have.text", "Washington");
             cy.contains("dt", "Encoded Date").next("dd").find("code").should("have.text", 'when="1990-02-23"');
-            // The design's #fff000, snapped to the palette's warning-lighter (OP#1426).
-            cy.get(".hsg-snippet .hi").first().should("have.css", "background-color", "rgb(250, 206, 0)");
+            // Light blue (primary-lighter, #d9e8f6) and semi-bold, in place of
+            // the design's yellow, which readers found too strong.
+            cy.get(".hsg-snippet .hi").first().should("have.css", "background-color", "rgb(217, 232, 246)")
+                .and("have.css", "font-weight", "600");
         });
     });
 
