@@ -184,16 +184,16 @@ describe("document view", () => {
             cy.get("main ol.footnotes > li")
                 .should("have.length", 11)
                 .then(($lis) => {
-                    // Every id is qualified with the division the page shows,
-                    // not with the file each note happens to live in: the
-                    // attachments' own anchor xml:ids restart at d96-f1, and
-                    // @n is what keeps them apart (PR #32 review, which moved
-                    // the ODD off base-uri(/) onto the root the view pipeline
-                    // carries in $parameters?root).
+                    // Each id is its anchor's xml:id (global:footnote-id): the
+                    // parent's d96-f1 to d96-f5, then each attachment's, which
+                    // start with the attachment's own id. frus-tei 2 writes
+                    // them so (d96-a1-f1); earlier data repeated the parent's
+                    // ids in each attachment, and the app qualifies those with
+                    // the file (d96-a1-d96-f1).
                     const ids = [...$lis].map((li) => li.id);
-                    expect(ids).to.deep.eq(
-                        Array.from({ length: 11 }, (_, i) => `d96-f${i + 1}`),
-                    );
+                    expect(ids.slice(0, 5)).to.deep.eq(["d96-f1", "d96-f2", "d96-f3", "d96-f4", "d96-f5"]);
+                    expect(ids.slice(5, 8).every((id) => id.startsWith("d96-a1-")), ids.slice(5, 8).join()).to.eq(true);
+                    expect(ids.slice(8).every((id) => id.startsWith("d96-a2-")), ids.slice(8).join()).to.eq(true);
                     // numbering runs 1..11 across the parent and both attachments
                     const values = [...$lis].map((li) => li.getAttribute("value"));
                     expect(values).to.deep.eq(

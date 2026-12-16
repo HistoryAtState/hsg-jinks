@@ -10,7 +10,11 @@ describe("persons and terms entries are link targets", () => {
     ].forEach(([url, name]) => it(url, () => {
         cy.visit(url);
         const id = url.split("#")[1];
-        cy.get(`main li#${id}`).should("contain.text", name).and(($li) => {
+        // The text as read, whitespace collapsed: the data may break a line
+        // inside a name ("Robinson,\n Roger").
+        cy.get(`main li#${id}`).should(($li) => {
+            expect($li.text().replace(/\s+/g, " ")).to.contain(name);
+        }).and(($li) => {
             // scrolled into view (smoothly, so retried)
             const { top, bottom } = $li[0].getBoundingClientRect();
             const win = $li[0].ownerDocument.defaultView;

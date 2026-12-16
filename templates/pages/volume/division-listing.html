@@ -30,6 +30,7 @@
             </p>
             <h1 class="hsg-frus__division-title">[[ $division?title ]]</h1>
             [[ hsg:division-notes($division?doc, $division?publication, $context) ]]
+            [[ hsg:division-intro($division?doc, $division?start) ]]
             [[ hsg:listing-pagination($context, $division?start, $division?total) ]]
             [% if $division?type = 'compilation' %]
             <h2 class="hsg-frus__contents">Contents</h2>

@@ -176,10 +176,10 @@
   [[content]]
 </div></pb:template>
         </model><model predicate="$parameters?mode='document-view' and exists(.//standOff//note)" behaviour="block">
-            <desc>A document with footnotes (333 of 341). Reference parity with hsg-shell: render the body div only -- its own head (which already carries the number, e.g. "72. Telegram...", and the source-note marker as an in-body anchor) and its opener (print page number and dateline). The teiHeader title/dateline are metadata for page chrome (breadcrumb, title), not rendered inline, so head, place and date each appear once. No volume title either: it is the same string in titleStmt and in seriesStmt/title[@type='complete'] for all 694 volumes, and hsg:navigation-title already puts it above the content of every interior page, so rendering it here as an overline showed it twice (the reference site shows it once, and has no overline at all). Footnotes are consolidated from this document and any inlined attachments, ordered by @n.</desc>
+            <desc>A document with footnotes (333 of 341). Reference parity with hsg-shell: render the body div only -- its own head (which already carries the number, e.g. "72. Telegram...", and the source-note marker as an in-body anchor) and its opener (print page number and dateline). The teiHeader title/dateline are metadata for page chrome (breadcrumb, title), not rendered inline, so head, place and date each appear once. No volume title either: it is the same string in titleStmt and in seriesStmt/title[@type='complete'] for all 694 volumes, and hsg:navigation-title already puts it above the content of every interior page, so rendering it here as an overline showed it twice (the reference site shows it once, and has no overline at all). Footnotes are consolidated from this document and any inlined attachments, nested ones included, in the order their markers appear on the page (global:footnotes).</desc>
             <param name="content" value="text/body"/>
             <param name="attachments" value="text/back/xi:include"/>
-            <param name="footnotes" value="let $att := (text/body//xi:include ! (id(@xpointer, doc(util:collection-name(.) || '/' || @href))/root()//standOff//note)) return (for $note in (.//standOff//note, $att) order by number($note/@n) return $note)"/>
+            <param name="footnotes" value="global:footnotes(.)"/>
             <pb:template xml:space="preserve"><div xmlns="">
   [[content]]
   [[attachments]]
@@ -240,10 +240,10 @@
         </model></elementSpec>
             <elementSpec ident="anchor" mode="change"><model predicate="$parameters?mode='document-view' and @xml:id" behaviour="pass-through">
             <desc>FRUS footnote marker. The note points at the anchor (note/@corresp = '#' || anchor/@xml:id), the reverse of the base models below, which expect the anchor to point at the note - so those never match FRUS data and the marker fell through to the bare anchor model, rendering an empty span. Every in-body anchor in the corpus resolves to a note, so no fallback is needed.
-                The rendered id is qualified with the division the page is showing (global:division-id, i.e. {page division}-f{note @n}), NOT the anchor's raw @xml:id: each attachment file restarts its anchor ids at {parent}-f1 (d96-a1.xml and d96-a2.xml both carry d96-f1..f3), so a consolidated page built from @xml:id verbatim repeated the same DOM id three times and every marker resolved to the parent's note. @n continues the parent's sequence across the attachments, so one prefix for the whole page plus @n is unique. For a stand-alone document ({div}.xml with anchors {div}-f{seq} and @n = seq, the corpus norm) this yields exactly the same ids as before.
+                The note's list item takes the anchor's @xml:id as its HTML id, so a pointer to a footnote ("frus:VOL/d5#d5-f2") lands on the note, and the marker takes the same id plus "ref" (global:footnote-id, which also keeps the ids unique in data from before frus-tei 2, whose attachments repeated their parent's ids). @n is the printed mark.
                 Expression-shape caveat, learned the hard way: wrapping the note lookup as a parenthesized-then-[1] step ("(root(.)//...)[1]/@n") comes back empty when compiled into a model param, while the plain path with a trailing /@n/string() works; keep these params in the plain shape (@corresp is unique within a file, so no [1] is needed).</desc>
-            <param name="noteId" value="let $target := '#' || @xml:id return global:division-id($parameters, .) || '-f' || root(.)//standOff//note[@corresp = $target]/@n/string()"/>
-            <param name="refId" value="let $target := '#' || @xml:id return global:division-id($parameters, .) || '-f' || root(.)//standOff//note[@corresp = $target]/@n/string() || 'ref'"/>
+            <param name="noteId" value="global:footnote-id(., @xml:id)"/>
+            <param name="refId" value="global:footnote-id(., @xml:id) || 'ref'"/>
             <param name="label" value="let $target := '#' || @xml:id return root(.)//standOff//note[@corresp = $target]/@n/string()"/>
             <pb:template xml:space="preserve"><sup xmlns="" class="footnote-ref"><a id="[[refId]]" href="#[[noteId]]">[[label]]</a></sup></pb:template>
         </model><model predicate="$parameters?mode=('toc', 'breadcrumb')" behaviour="omit"/><model predicate="@xml:id and matches(@corresp, '^#.+-(start|end)$')" behaviour="anchor">
@@ -262,11 +262,16 @@
         </model><model predicate="@xml:id" behaviour="anchor">
             <param name="id" value="@xml:id"/>
         </model></elementSpec>
-            <elementSpec ident="note" mode="change"><model predicate="$parameters?mode='document-view' and ancestor::listAnnotation" behaviour="pass-through">
-            <desc>FRUS footnote, rendered as an item of the document's consolidated list. @value carries the encoded number rather than relying on the ol's own counter, because an inlined attachment's notes continue the parent's sequence and so do not start at 1. The source note has no in-body anchor, so its backlink targets the marker on the heading. The id is qualified with the page's division ({page division}-f{@n}) for the same reason as the anchor marker above; @corresp taken verbatim collided across a parent and its attachments.</desc>
+            <elementSpec ident="note" mode="change"><model predicate="$parameters?mode='document-view' and starts-with(@target, '#') and not(node())" behaviour="pass-through">
+            <desc>A footnote mark printed again where the text refers to the same note a second time: an empty note whose @target names the footnote's anchor ("&lt;note n='10' target='#d23-f11'/&gt;"). It links to that footnote, and has no id of its own, so it cannot collide with the first marker. Without this model it fell through to the base note model, which rendered an empty popover and a footnote list of its own.</desc>
+            <param name="noteId" value="global:footnote-id(., substring-after(@target, '#'))"/>
+            <param name="label" value="@n/string()"/>
+            <pb:template xml:space="preserve"><sup xmlns="" class="footnote-ref"><a href="#[[noteId]]">[[label]]</a></sup></pb:template>
+        </model><model predicate="$parameters?mode='document-view' and ancestor::listAnnotation" behaviour="pass-through">
+            <desc>FRUS footnote, rendered as an item of the document's consolidated list. @value carries the encoded number rather than relying on the ol's own counter, because an inlined attachment's notes continue the parent's sequence and so do not start at 1. The source note has no in-body anchor, so its backlink targets the marker on the heading. The id is the anchor's @xml:id (from @corresp), through global:footnote-id as on the marker above.</desc>
             <param name="n" value="@n/string()"/>
-            <param name="noteId" value="global:division-id($parameters, .) || '-f' || @n"/>
-            <param name="refId" value="global:division-id($parameters, .) || '-f' || @n || 'ref'"/>
+            <param name="noteId" value="global:footnote-id(., substring-after(@corresp, '#'))"/>
+            <param name="refId" value="global:footnote-id(., substring-after(@corresp, '#')) || 'ref'"/>
             <param name="content" value="node()"/>
             <pb:template xml:space="preserve"><li xmlns="" id="[[noteId]]" value="[[n]]">[[content]] <a class="footnote-backlink" href="#[[refId]]" aria-label="Back to content">↩</a></li></pb:template>
         </model><model predicate="$parameters?mode='register-overview' and $parameters?show-notes and text()" behaviour="block">
@@ -517,6 +522,15 @@
                     <param name="label" value="preceding-sibling::label[1]"/>
                     <param name="content" value="(preceding-sibling::*[1][self::pb], node())"/>
                     <pb:template xml:space="preserve"><dt xmlns="">[[label]]</dt><dd xmlns="">[[content]]</dd></pb:template>
+                </model>
+                <model behaviour="pass-through" predicate="starts-with(*[1][self::persName]/@sameAs, '#p_') and not(*[1]/preceding-sibling::text()[normalize-space()])">
+                    <desc>An entry of a register that lists its persons by name alone, with no bold
+                        lead-in (frus1873p1v1's correspondents): the name points at its record
+                        (persName/@sameAs="#p_HF1"), and the entry takes the record's id, which a
+                        document's Persons list links to.</desc>
+                    <param name="entry-id" value="substring-after(*[1]/@sameAs, '#')"/>
+                    <param name="content" value="node()"/>
+                    <pb:template xml:space="preserve"><li xmlns="" class="tei-item" id="[[entry-id]]">[[content]]</li></pb:template>
                 </model>
                 <model behaviour="listItem" useSourceRendition="true"/>
             </elementSpec>

@@ -210,8 +210,15 @@ describe("pages without a printed number", () => {
         cy.request("historicaldocuments/frus1861/pg419").its("status").should("eq", 200);
     });
 
-    it("serves a map page at its pg-seq id, and links it and its neighbours by id", () => {
-        // frus1890 d286: n="[Map 1]" xml:id="pg-seq-0543-map-1", then n="[]" xml:id="pg-seq-0544"
+    it("serves a map page at its pg-seq id, and links it and its neighbours by id", function () {
+        // frus1890 d286: n="[Map 1]" xml:id="pg-seq-0543-map-1", then n="[]" xml:id="pg-seq-0544".
+        // frus1890 is not among the curated volumes a devcontainer starts with
+        // (CI's image has the full corpus): skip where it is absent.
+        cy.request({ url: "historicaldocuments/frus1890/d286", failOnStatusCode: false }).then((res) => {
+            if (res.status === 404) {
+                this.skip();
+            }
+        });
         cy.visit("historicaldocuments/frus1890/d286");
         cy.get("main a.hsg-facs-link[href='pg-seq-0543-map-1']").should("exist");
         cy.get("main a.hsg-facs-link[href='pg-seq-0544']").should("exist");

@@ -170,7 +170,9 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
    returns to, a heading), with or without the scroll animation. The mark
    holds while a smooth scroll arrives, then fades back to the element's own
    background. USWDS opens modals through :target before its script runs;
-   leave those alone. */
+   leave those alone. Light blue (primary-lighter), as the search hits: the
+   warning-lighter yellow it used was too strong (text on it 13.8:1, links
+   5.4:1). */
 :target:not(.usa-modal-wrapper) {
     animation: hsg-target-fade 4s ease-in;
 }
@@ -178,7 +180,7 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 @keyframes hsg-target-fade {
     from,
     40% {
-        background-color: var(--uswds-color-warning-lighter);
+        background-color: var(--uswds-color-primary-lighter);
     }
 }
 
@@ -830,7 +832,7 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 .hsg-frus__doc-entry {
     display: flex;
     flex-direction: column;
-    gap: var(--uswds-space-205);
+    gap: var(--uswds-space-105);
     padding: var(--uswds-space-3);
     background-color: var(--uswds-color-white);
     border-radius: var(--uswds-space-1);
@@ -852,29 +854,26 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     text-decoration: underline;
 }
 
-/* Label/value rows: a fixed label column, every value in the second one. */
-.hsg-frus__doc-meta {
-    display: grid;
-    grid-template-columns: 8.75rem 1fr;
-    gap: var(--uswds-space-1) var(--uswds-space-2);
+/* A document card's dateline, summary and source note, as on the
+   reference site: the dateline as written, right-aligned under the title,
+   then the notes as paragraphs. */
+.hsg-frus__doc-dateline {
     margin: 0;
-    color: var(--uswds-color-base-darker);
-}
-
-.hsg-frus__doc-meta dt {
-    grid-column: 1;
-    font-family: var(--uswds-font-ui);
+    text-align: right;
+    font-family: var(--uswds-font-heading);
     font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.3;
+    line-height: 1.5;
 }
 
-.hsg-frus__doc-meta dd {
-    grid-column: 2;
+/* The source note's paragraphs come through frus.odd's footnote model, as
+   spans with a line break between them. */
+.hsg-frus__doc-summary,
+.hsg-frus__doc-source {
     margin: 0;
     font-family: var(--uswds-font-heading);
     font-size: 0.85625rem;
     line-height: 1.62;
+    color: var(--uswds-color-base-darker);
 }
 
 .hsg-frus__doc-entry .hsg-frus__doc-range {
@@ -2214,9 +2213,13 @@ table.usa-table :is(td, th) {
     display: block;
 }
 
+/* A search hit in a result's snippet: light blue, as the footnote a link
+   lands on, and semi-bold, so a hit stands out by weight as well as color
+   (WCAG 1.4.1: the highlight alone is 1.25:1 against the page). */
 .hsg-result__meta .hi {
-    background-color: var(--uswds-color-warning-lighter);
+    background-color: var(--uswds-color-primary-lighter);
     color: var(--uswds-color-text);
+    font-weight: 600;
 }
 
 .hsg-result__meta code {
@@ -2880,9 +2883,16 @@ main :is(.usa-paragraph, .usa-collection__item) {
 }
 
 /* Tooltip-wrapped register entries (Persons, Terms) are rows like the
-   others; the tooltip itself is USWDS's, untouched. */
+   others. */
 .sticky-layout > aside ul.usa-in-page-nav__list .usa-tooltip {
     display: block;
+}
+
+/* USWDS's dark tooltip, with a white ring and a soft shadow: over a
+   panel's navy heading (the first entry's, above it, or the next panel's)
+   the two dark blues ran together. */
+.sticky-layout > aside ul.usa-in-page-nav__list .usa-tooltip__body {
+    box-shadow: 0 0 0 2px var(--uswds-color-white), 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
 /* Rounded panels: the 4px corners of the search page's keyword box
