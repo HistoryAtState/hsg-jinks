@@ -211,6 +211,34 @@ describe("HAC: TOC, nested meeting-notes subchapters, video embed, exact-divisio
         cy.get("aside.before nav.toc a[aria-current='page']").should("have.text", "Members");
     });
 
+    it("Meeting Notes lists links to the meetings, not their text", () => {
+        // It used to render all the meetings since 1996 on one 6 MB page.
+        cy.request("about/hac/meeting-notes").its("body.length").should("be.lessThan", 500000);
+        cy.visit("about/hac/meeting-notes");
+        cy.get("main h1").should("have.text", "Meeting Notes");
+        cy.get("main .hsg-monograph__chapter-contents h2").should("have.text", "Contents");
+        cy.get("main .hsg-monograph__chapter-contents a").should("have.length.at.least", 115);
+        cy.contains("main .hsg-monograph__chapter-contents a", "December 2024")
+            .should("have.attr", "href").and("match", /\/about\/hac\/December-2024$/);
+        cy.contains("main .hsg-monograph__chapter-contents a", "March 1996").click();
+        cy.location("pathname").should("match", /\/about\/hac\/march-1996$/);
+        cy.get("main h1").should("have.text", "March 1996");
+    });
+
+    it("shows simple lists without bullets", () => {
+        // the charter's items carry their own numbers or letters
+        ["charter", "members"].forEach((section) => {
+            cy.visit(`about/hac/${section}`);
+            cy.get("main ul.hsg-list-simple").should("have.length.at.least", 1)
+                .each(($ul) => expect($ul).to.have.css("list-style-type", "none"));
+        });
+    });
+
+    it("keeps the numbers of an ordered list", () => {
+        cy.visit("about/hac/march-1996");
+        cy.get("main ol.tei-list").should("have.css", "list-style-type", "decimal");
+    });
+
     it("opens a meeting-notes subchapter and shows its YouTube video embed", () => {
         // HAC's presentations moved from a dead Brightcove account to the
         // Department's YouTube channel (HistoryAtState/hac#75, OP#1638):

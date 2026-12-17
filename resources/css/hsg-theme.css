@@ -1190,6 +1190,18 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     padding-left: 0;
 }
 
+/* A TEI list of type "simple" outside FRUS (the HAC charter, consulates on
+   the country pages): no bullets and flush with the text, as hsg-shell sets
+   it. FRUS documents have list rules of their own, above. */
+.usa-prose:not(.hsg-frus__prose) ul.hsg-list-simple {
+    list-style: none;
+    padding-left: 0;
+}
+
+.usa-prose:not(.hsg-frus__prose) ul.hsg-list-simple > li + li {
+    margin-top: var(--uswds-space-1);
+}
+
 /* FRUS document lists, reference parity with hsg-shell. Head-introduced lists
    (Ref:, SUBJECT) get a bold heading with no-bullet indented items; label/item
    lists (numbered "1." / lettered "(A)") render as a definition list with the
