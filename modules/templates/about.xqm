@@ -239,13 +239,34 @@ declare function about:monograph-section-sidebar($context as map(*)) as element(
  : $division is passed to page:transform as-is, still attached to its
  : source document (see dh:monograph-section-content's own note on why a
  : detached copy silently breaks page:transform).
+ :
+ : A division that holds divisions with pages of their own shows a contents
+ : list of them instead of their text, as in FRUS and the other TEI
+ : publications (fh:section-content, dh:monograph-chapter-contents) and on
+ : the reference site. HAC's Meeting Notes is the only one here: rendered
+ : whole, its page held the text of every meeting since 1996, 6 MB that took
+ : half a minute or more. Its introduction, a division without an id, is left
+ : out, as there: it points to a list in the left sidebar.
  :)
 declare function about:monograph-section-content($context as map(*)) as element()+ {
     let $s := about:current-section($context)
     let $division := $s?division
+    let $children := $division/tei:div[@xml:id]
     return (
         <h1>{normalize-space($division/tei:head[1])}</h1>,
-        page:transform($division, map { "mode": "monograph-section" })
+        if (empty($children)) then
+            page:transform($division, map { "mode": "monograph-section" })
+        else
+            <nav class="hsg-monograph__chapter-contents" aria-labelledby="chapter-contents-heading">
+                <h2 id="chapter-contents-heading">Contents</h2>
+                <ul>
+                {
+                    for $child in $children
+                    return
+                        <li><a href="{$context?context-path}/about/{$s?publication}/{$child/@xml:id}">{normalize-space($child/tei:head[1])}</a></li>
+                }
+                </ul>
+            </nav>
     )
 };
 
