@@ -225,6 +225,20 @@ describe("HAC: TOC, nested meeting-notes subchapters, video embed, exact-divisio
         cy.get("main h1").should("have.text", "March 1996");
     });
 
+    it("shows simple lists without bullets", () => {
+        // the charter's items carry their own numbers or letters
+        ["charter", "members"].forEach((section) => {
+            cy.visit(`about/hac/${section}`);
+            cy.get("main ul.hsg-list-simple").should("have.length.at.least", 1)
+                .each(($ul) => expect($ul).to.have.css("list-style-type", "none"));
+        });
+    });
+
+    it("keeps the numbers of an ordered list", () => {
+        cy.visit("about/hac/march-1996");
+        cy.get("main ol.tei-list").should("have.css", "list-style-type", "decimal");
+    });
+
     it("opens a meeting-notes subchapter and shows its YouTube video embed", () => {
         // HAC's presentations moved from a dead Brightcove account to the
         // Department's YouTube channel (HistoryAtState/hac#75, OP#1638):

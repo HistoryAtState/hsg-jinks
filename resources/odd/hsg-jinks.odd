@@ -460,6 +460,13 @@
                 <model predicate="tei:label" behaviour="list" cssClass="frus-labeled-list">
                     <param name="content" value="tei:item"/>
                 </model>
+                <model behaviour="list" predicate="@type = 'simple'" cssClass="hsg-list-simple" useSourceRendition="true">
+                    <desc>TEI's "simple" list has no bullets or numbers: its items often carry their
+                        own ("1. Authority", "(a)"), as the HAC charter's do, or are plain lines, as a
+                        country's consulates. Styled in hsg-theme.css. In FRUS, where no
+                        list has bullets anyway, the class changes nothing.</desc>
+                    <param name="content" value="child::node()"/>
+                </model>
                 <model behaviour="list" useSourceRendition="true">
                     <param name="content" value="child::node()"/>
                 </model>
