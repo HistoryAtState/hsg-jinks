@@ -113,6 +113,9 @@ declare function config:footnotes($tei as element(tei:TEI)?) as element(tei:note
 
 declare %private function config:footnotes($tei as element(tei:TEI)?, $depth as xs:integer) as element(tei:note)* {
     let $notes := $tei/tei:standOff//tei:note[@corresp]
+    (: read once: a search of $notes for each anchor is slow in a document with
+       hundreds of footnotes :)
+    let $by-anchor := map:merge($notes ! map:entry(string(@corresp), .), map { "duplicates": "combine" })
     let $ordered :=
         for $node in $tei/tei:text//(tei:anchor[@xml:id] | xi:include[matches(@href, "-a[0-9]+\.xml$")])
         return
@@ -125,7 +128,7 @@ declare %private function config:footnotes($tei as element(tei:TEI)?, $depth as 
                         else
                             ()
                 default return
-                    $notes[@corresp = "#" || $node/@xml:id]
+                    $by-anchor("#" || $node/@xml:id)
     return (
         $ordered,
         $notes except $ordered
