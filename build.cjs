@@ -186,6 +186,18 @@ function stageApp(stagingDir, tokens) {
     }
 }
 
+// The theme of pb-page: components.css without its font rules.
+// Keep in sync with the pb-theme target in build.xml, which says why.
+function writePbTheme(stagingDir) {
+    const cssDir = path.join(stagingDir, 'resources/css');
+    const css = fs.readFileSync(path.join(cssDir, 'components.css'), 'utf8');
+    const theme = css.replace(/@font-face\s*\{[^{}]*\}|@import[^;]*;/g, '');
+    if (/@font-face|@import/.test(theme)) {
+        throw new Error('pb-theme.css still has font rules or imports');
+    }
+    fs.writeFileSync(path.join(cssDir, 'pb-theme.css'), theme, 'utf8');
+}
+
 function vendorLocalWebcomponents(stagingDir) {
     const nm = path.join(ROOT, 'node_modules');
     const scriptsDir = path.join(nm, '@teipublisher/pb-components/dist');
@@ -266,6 +278,7 @@ function main() {
 
     const tokens = getReleaseTokens();
     stageApp(stagingDir, tokens);
+    writePbTheme(stagingDir);
 
     if (isLocal) {
         vendorLocalWebcomponents(stagingDir);
