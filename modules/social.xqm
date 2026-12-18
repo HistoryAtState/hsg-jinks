@@ -26,7 +26,7 @@ declare variable $social:SITE-NAME := "Office of the Historian";
    at the 1200 by 630 the large
    "summary_large_image" card and Facebook's and LinkedIn's previews expect.
    Few pages have an image of their own, and none yet large enough to
-   replace it. Served by the app, so its address follows the page's host. :)
+   replace it. Served by the app, at the page's base address. :)
 declare variable $social:IMAGE := map {
     "path": "/resources/images/social-card.png",
     "width": "1200",
@@ -36,6 +36,14 @@ declare variable $social:IMAGE := map {
 };
 
 declare variable $social:X-ACCOUNT := "@HistoryAtState";
+
+(: The site's public address. Every history.state.gov host, test included,
+   names it in the cards: nginx keeps one cached copy of a page for all of
+   them (its cache key leaves out the host, so a crawl of the test site fills
+   the live cache), and a copy rendered for test.history.state.gov would
+   otherwise send live readers' previews to the test host, which refuses
+   them. :)
+declare variable $social:SITE-URL := "https://history.state.gov";
 
 (:~
  : The rendered page with the social media tags added to its head. Anything
@@ -125,15 +133,19 @@ declare function social:is-home($url as xs:string?) as xs:boolean {
  : The address of the app's root as readers see it: behind the proxy
  : (X-Forwarded-Host set) the site's root, as $config:context-path also
  : assumes; on a local instance /exist/apps/hsg-jinks. Empty outside a request.
- : The forwarded host loses any port: the proxy passes on the port it listens
- : on inside the network (test.history.state.gov:6443), which readers and link
- : crawlers cannot reach; they come in on 443.
+ : For any history.state.gov host, test.history.state.gov included, it is
+ : $social:SITE-URL, the address the cached page is shared under. Another
+ : forwarded host loses any port: the proxy passes on the port it listens on
+ : inside the network, which readers and link crawlers cannot reach; they
+ : come in on 443.
  :)
 declare function social:base-url() as xs:string? {
     try {
         let $forwarded := replace(normalize-space(tokenize(request:get-header("X-Forwarded-Host"), ",")[1]), ":\d+$", "")
         return
-            if ($forwarded ne '') then
+            if (matches($forwarded, "(^|\.)history\.state\.gov$", "i")) then
+                $social:SITE-URL
+            else if ($forwarded ne '') then
                 "https://" || $forwarded
             else
                 request:get-scheme() || "://" || request:get-server-name()

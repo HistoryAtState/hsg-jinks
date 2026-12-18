@@ -2,8 +2,8 @@
 // previews read. They are fetched with cy.request, as a preview service
 // fetches a page, without running its scripts.
 
-const tags = (path) =>
-    cy.request(path).its("body").then((html) => {
+const tags = (path, headers = {}) =>
+    cy.request({ url: path, headers }).its("body").then((html) => {
         const doc = new DOMParser().parseFromString(html, "text/html");
         const all = [...doc.head.querySelectorAll("meta[property^='og:'], meta[name^='twitter:']")];
         const byKey = {};
@@ -61,6 +61,29 @@ describe("social media cards", () => {
                 expect(res.status).to.equal(200);
                 expect(res.headers["content-type"]).to.contain("image/png");
             });
+        });
+    });
+
+    // nginx keeps one cached copy of a page for every history.state.gov host,
+    // so a copy rendered for the test site is what live readers get: its
+    // cards must name the live site, not the test host, which refuses them.
+    it("name history.state.gov behind the test site's proxy", () => {
+        tags("historicaldocuments/frus-history", { "X-Forwarded-Host": "test.history.state.gov" }).then((t) => {
+            expect(one(t, "og:url")).to.equal("https://history.state.gov/historicaldocuments/frus-history");
+            expect(one(t, "og:image")).to.equal("https://history.state.gov/resources/images/social-card.png");
+        });
+    });
+
+    it("name history.state.gov behind the live site's proxy, without the proxy's port", () => {
+        tags("historicaldocuments/frus-history", { "X-Forwarded-Host": "history.state.gov:7443" }).then((t) => {
+            expect(one(t, "og:url")).to.equal("https://history.state.gov/historicaldocuments/frus-history");
+        });
+    });
+
+    it("follow any other proxied host, without its port", () => {
+        tags("historicaldocuments/frus-history", { "X-Forwarded-Host": "history.example.org:6443" }).then((t) => {
+            expect(one(t, "og:url")).to.equal("https://history.example.org/historicaldocuments/frus-history");
+            expect(one(t, "og:image")).to.equal("https://history.example.org/resources/images/social-card.png");
         });
     });
 
