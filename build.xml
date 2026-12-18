@@ -210,7 +210,27 @@
         <delete file="${app.build.dir}/templates/error-page.html"/>
     </target>
 
-    <target name="xar" depends="git.revision,prepare,app-routes,production-controller,production-cors,production-error-page" description="create XAR file of folder ${app.build.dir}">
+    <!-- The theme of pb-page: components.css without its font rules. pb-components
+         resolves a theme's relative URLs against the page, not the stylesheet, so
+         Safari asked for the fonts at addresses that don't exist. The page loads
+         components.css itself, fonts included. Keep in sync with build.cjs. -->
+    <target name="pb-theme" depends="prepare">
+        <property name="pb-theme.css" value="${app.build.dir}/resources/css/pb-theme.css"/>
+        <copy file="${app.build.dir}/resources/css/components.css" tofile="${pb-theme.css}" overwrite="true"/>
+        <replaceregexp file="${pb-theme.css}" flags="gs" encoding="UTF-8"
+            match="@font-face\s*\{[^{}]*\}|@import[^;]*;" replace=""/>
+        <loadfile property="pb-theme.content" srcFile="${pb-theme.css}" encoding="UTF-8"/>
+        <fail message="pb-theme.css still has font rules or imports; update the pb-theme target">
+            <condition>
+                <or>
+                    <contains string="${pb-theme.content}" substring="@font-face"/>
+                    <contains string="${pb-theme.content}" substring="@import"/>
+                </or>
+            </condition>
+        </fail>
+    </target>
+
+    <target name="xar" depends="git.revision,prepare,pb-theme,app-routes,production-controller,production-cors,production-error-page" description="create XAR file of folder ${app.build.dir}">
         <zip basedir="${app.build.dir}" destfile="${build.dir}/${project.app}-${project.version}.xar"/>
     </target>
 

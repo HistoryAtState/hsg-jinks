@@ -76,6 +76,15 @@ from the built `palette-navy.css`. Then diff them rule by rule against the old
 copies, check `hsg-theme.css` overrides that the new rules make redundant, and
 update the theme's entry in `context.json` `profile-versions` by hand.
 
+### `pb-theme.css`
+
+`pb-page` takes its `theme` from `resources/css/pb-theme.css`, not from
+`components.css`. The build writes it (`pb-theme` in `build.xml`, `writePbTheme`
+in `build.cjs`): `components.css` without `@font-face` and `@import`.
+pb-components resolves a theme's relative URLs against the page, so the font
+rules made Safari request addresses like `/fonts/roboto-mono/…`. The file is
+not in the repo; a change to `components.css` reaches it with the next build.
+
 ## What the profile brings and leaks
 
 The theme copies about 2,600 resource files into the app: USWDS icons, fonts,
