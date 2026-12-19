@@ -455,6 +455,63 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     display: contents;
 }
 
+/* Pop-ups (pb-popover, drawn by tippy.js and appended to the body): the
+   footnotes on every publication, and the few dates and names that carry
+   one. Styled here rather than through jinks-variables.css's
+   --pb-popover-theme, which pb-popover reads once, when it is created, and
+   which is often not loaded yet by then (the component script comes before
+   the stylesheets), so the pop-ups fell back to tippy's dark default.
+   Serif text on white, as the footnote list and hsg-shell's pop-ups are; a
+   drop shadow on the root outlines the box and its arrow together. The
+   width is set on each pop-up by resources/scripts/popovers.js, from
+   --hsg-popover-max-width, which also keeps it inside the text column. */
+:root {
+    --hsg-popover-max-width: min(36rem, calc(100vw - 2rem));
+    /* 14px against the 16px text, as hsg-shell's pop-ups were 13px against
+       its 15px text */
+    --hsg-popover-font-size: 0.875rem;
+}
+
+[data-tippy-root] {
+    filter: drop-shadow(0 0 1px var(--uswds-color-base-light, #a9aeb1))
+        drop-shadow(0 3px 8px rgb(0 0 0 / 0.15));
+}
+
+[data-tippy-root] .tippy-box {
+    background-color: var(--uswds-color-white, #fff);
+    color: var(--uswds-color-ink, #1b1b1b);
+    border-radius: var(--uswds-border-radius-md, 0.25rem);
+    font-family: var(--uswds-font-serif);
+    font-size: var(--hsg-popover-font-size);
+    line-height: 1.6;
+}
+
+[data-tippy-root] .tippy-box > .tippy-arrow {
+    color: var(--uswds-color-white, #fff);
+}
+
+[data-tippy-root] .tippy-content {
+    max-width: none;
+    padding: var(--uswds-space-105, 0.75rem) var(--uswds-space-2, 1rem);
+}
+
+[data-tippy-root] .tippy-content p {
+    margin: 0;
+}
+
+[data-tippy-root] .tippy-content p + p {
+    margin-top: var(--uswds-space-1, 0.5rem);
+}
+
+[data-tippy-root] .tippy-content a {
+    color: var(--uswds-color-primary, #005ea2);
+}
+
+[data-tippy-root] .tippy-content a.footnote-backlink,
+[data-tippy-root] .tippy-content a.fn-back {
+    display: none;
+}
+
 /* Volume landing page (#1080, layout after Figma node 4298-66032, OP#1478):
    the volume on a white card, cover and metadata side by side; the volume
    TOC in the left sidebar, a right-hand sidebar without panel chrome. The
@@ -2905,6 +2962,18 @@ main :is(.usa-paragraph, .usa-collection__item) {
    the two dark blues ran together. */
 .sticky-layout > aside ul.usa-in-page-nav__list .usa-tooltip__body {
     box-shadow: 0 0 0 2px var(--uswds-color-white), 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* ...and no wider than the panel: USWDS keeps a tooltip on one line
+   (white-space: pre), so a long description (a person's offices) reached
+   far out over the text. Wrapped to the panel's width, as hsg-shell's
+   were; USWDS centers it from the width it measures, so it stays over its
+   entry. */
+.sticky-layout > aside ul.usa-in-page-nav__list .usa-tooltip__body {
+    white-space: normal;
+    width: max-content;
+    max-width: 100%;
+    line-height: 1.35;
 }
 
 /* Rounded panels: the 4px corners of the search page's keyword box
