@@ -49,6 +49,6 @@ describe("by-name letters", () => {
         cy.get("main .hsg-alpha-nav a").should("have.length.at.least", 20);
         // No one's surname starts with X: grayed out, not a link
         cy.contains("main .hsg-alpha-nav .hsg-alpha-nav__none", "X").should("exist");
-        cy.get("main .usa-pagination a").should("have.length", 1).and("have.attr", "href").and("match", /by-name\/b$/);
+        cy.get("main .hsg-frus__pager a").should("have.length", 1).and("have.attr", "href").and("match", /by-name\/b$/);
     });
 });

@@ -18,7 +18,7 @@ describe("Short History and Buildings: TOC, chapter, prev/next, sidebar", () => 
 
     it("Short History: moves forward with Next and the breadcrumb tracks the current chapter/subchapter", () => {
         cy.visit("departmenthistory/short-history/foundations");
-        cy.get(".usa-pagination__next-page").click();
+        cy.get(".hsg-frus__pager-next").click();
         cy.location("pathname").should("match", /short-history\/origins$/);
         cy.get("main h1").should("contain.text", "Origins of a Diplomatic Tradition");
         cy.get("nav[aria-label='breadcrumb']").first().within(() => {
@@ -33,7 +33,7 @@ describe("Short History and Buildings: TOC, chapter, prev/next, sidebar", () => 
         cy.get("main h1").should("contain.text", "Buildings of the Department of State");
         cy.contains(".usa-sidenav a", "Introduction").click();
         cy.location("pathname").should("match", /buildings\/intro$/);
-        cy.get(".usa-pagination__previous-page").should("not.exist");
+        cy.get(".hsg-frus__pager-prev").should("not.exist");
     });
 
     it("rejects a whitespace-mangled section id (exact-division guard)", () => {
@@ -173,14 +173,14 @@ describe("Short History: chapter titles in the contents, a chapter's articles on
             expect(hrefs.slice(0, 2)).to.deep.eq(["origins", "diplomacy"]);
             expect(hrefs[hrefs.length - 1]).to.eq("conc1");
         });
-        cy.get("main .usa-pagination__previous-page").should("not.exist");
-        cy.get("main .usa-pagination__next-page").should("have.attr", "href").and("match", /short-history\/origins$/);
+        cy.get("main .hsg-frus__pager-prev").should("not.exist");
+        cy.get("main .hsg-frus__pager-next").should("have.attr", "href").and("match", /short-history\/origins$/);
     });
 
     it("an article's page has no chapter contents, and Previous leads back to its chapter", () => {
         cy.visit("departmenthistory/short-history/origins");
         cy.get("main nav.hsg-monograph__chapter-contents").should("not.exist");
-        cy.get("main .usa-pagination__previous-page").should("have.attr", "href").and("match", /short-history\/foundations$/);
-        cy.get("main .usa-pagination__next-page").should("have.attr", "href").and("match", /short-history\/diplomacy$/);
+        cy.get("main .hsg-frus__pager-prev").should("have.attr", "href").and("match", /short-history\/foundations$/);
+        cy.get("main .hsg-frus__pager-next").should("have.attr", "href").and("match", /short-history\/diplomacy$/);
     });
 });

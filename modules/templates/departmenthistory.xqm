@@ -154,9 +154,9 @@ declare function dh:monograph-trail($doc as document-node(), $route as xs:string
     let $trail := (
         map { "label": dh:monograph-short-title($doc), "href": "/departmenthistory/" || $route },
         if (exists($parent-division)) then
-            map { "label": normalize-space($parent-division/tei:head[1]), "href": "/departmenthistory/" || $route || "/" || $parent-division/@xml:id }
+            map { "label": hsg:head-label($parent-division/tei:head[1]), "href": "/departmenthistory/" || $route || "/" || $parent-division/@xml:id }
         else (),
-        map { "label": normalize-space($division/tei:head[1]) }
+        map { "label": hsg:head-label($division/tei:head[1]) }
     )
     return hsg:section-trail(dh:monograph-section($route), $trail)
 };
@@ -395,28 +395,10 @@ declare function dh:monograph-section-pagination($context as map(*)) as element(
     let $s := dh:current-section($context)
     let $nav := dh:monograph-prev-next($s?doc, $s?division/@xml:id/string())
     return
-        if (empty($nav?prev) and empty($nav?next)) then ()
-        else
-            <nav aria-label="Pagination" class="usa-pagination">
-                <ul class="usa-pagination__list">
-                {
-                    if (exists($nav?prev)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/departmenthistory/{$s?publication}/{$nav?prev/@xml:id}" class="usa-pagination__link usa-pagination__previous-page">
-                                <pb-i18n key="odd.previous">Previous</pb-i18n>
-                            </a>
-                        </li>
-                    else (),
-                    if (exists($nav?next)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/departmenthistory/{$s?publication}/{$nav?next/@xml:id}" class="usa-pagination__link usa-pagination__next-page">
-                                <pb-i18n key="odd.next">Next</pb-i18n>
-                            </a>
-                        </li>
-                    else ()
-                }
-                </ul>
-            </nav>
+        hsg:pager(
+            $nav?prev ! map { "href": $context?context-path || "/departmenthistory/" || $s?publication || "/" || @xml:id, "label": hsg:head-label(tei:head[1]) },
+            $nav?next ! map { "href": $context?context-path || "/departmenthistory/" || $s?publication || "/" || @xml:id, "label": hsg:head-label(tei:head[1]) },
+            "Section navigation")
 };
 
 (:~
@@ -1085,28 +1067,10 @@ declare function dh:people-by-name-prev-next($context as map(*), $letter as xs:s
     let $prev := if ($pos > 1) then $letters[$pos - 1] else ()
     let $next := if ($pos < count($letters)) then $letters[$pos + 1] else ()
     return
-        if (empty($prev) and empty($next)) then ()
-        else
-            <nav aria-label="Pagination" class="usa-pagination">
-                <ul class="usa-pagination__list">
-                {
-                    if (exists($prev)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/departmenthistory/people/by-name/{$prev}" class="usa-pagination__link usa-pagination__previous-page">
-                                <pb-i18n key="odd.previous">Previous</pb-i18n> ({upper-case($prev)})
-                            </a>
-                        </li>
-                    else (),
-                    if (exists($next)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/departmenthistory/people/by-name/{$next}" class="usa-pagination__link usa-pagination__next-page">
-                                <pb-i18n key="odd.next">Next</pb-i18n> ({upper-case($next)})
-                            </a>
-                        </li>
-                    else ()
-                }
-                </ul>
-            </nav>
+        hsg:pager(
+            $prev ! map { "href": $context?context-path || "/departmenthistory/people/by-name/" || ., "label": "Starting with " || upper-case(.) },
+            $next ! map { "href": $context?context-path || "/departmenthistory/people/by-name/" || ., "label": "Starting with " || upper-case(.) },
+            "Letter navigation")
 };
 
 declare function dh:people-by-name-trail($context as map(*), $letter as xs:string?) as map(*)+ {
@@ -1188,28 +1152,10 @@ declare function dh:people-by-year-prev-next($context as map(*), $year as xs:int
     let $prev := if ($year > $dh:PEOPLE_BY_YEAR_MIN) then $year - 1 else ()
     let $next := if ($year < dh:people-by-year-max()) then $year + 1 else ()
     return
-        if (empty($prev) and empty($next)) then ()
-        else
-            <nav aria-label="Pagination" class="usa-pagination">
-                <ul class="usa-pagination__list">
-                {
-                    if (exists($prev)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/departmenthistory/people/by-year/{$prev}" class="usa-pagination__link usa-pagination__previous-page">
-                                <pb-i18n key="odd.previous">Previous</pb-i18n> ({$prev})
-                            </a>
-                        </li>
-                    else (),
-                    if (exists($next)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/departmenthistory/people/by-year/{$next}" class="usa-pagination__link usa-pagination__next-page">
-                                <pb-i18n key="odd.next">Next</pb-i18n> ({$next})
-                            </a>
-                        </li>
-                    else ()
-                }
-                </ul>
-            </nav>
+        hsg:pager(
+            $prev ! map { "href": $context?context-path || "/departmenthistory/people/by-year/" || ., "label": string(.) },
+            $next ! map { "href": $context?context-path || "/departmenthistory/people/by-year/" || ., "label": string(.) },
+            "Year navigation")
 };
 
 declare function dh:people-by-year-trail($context as map(*), $year as xs:integer?) as map(*)+ {

@@ -1111,7 +1111,12 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     justify-content: space-between;
     align-items: baseline;
     gap: var(--uswds-space-105);
-    margin: var(--uswds-space-2) 0;
+    /* A rule and space set the pager apart from the end of the content, so
+       it doesn't read as the content's last line (or, on FRUS, as one more
+       footnote). Every publication's pager is this one (hsg:pager). */
+    margin: var(--uswds-space-4) 0 var(--uswds-space-2);
+    padding-top: var(--uswds-space-2);
+    border-top: 1px solid var(--uswds-color-base-lighter);
 }
 
 /* FRUS documents put an hr before their notes; the notes draw their own
@@ -1145,12 +1150,33 @@ hr.footnotes-divider {
     font-weight: 700;
 }
 
+/* Long titles wrap rather than being cut off: conference talks, Milestones
+   essays and Buildings sections run to 100 to 200 characters, and cut to one
+   line a phone showed about a fifth of them. */
 .hsg-frus__pager-label {
-    display: inline-block;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+/* On a phone the two links stack, previous above next (as GOV.UK's
+   pagination does when space is short), each with the full width. */
+@media (max-width: 29.99em) {
+    .hsg-frus__pager {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .hsg-frus__pager-link {
+        max-width: 100%;
+    }
+
+    .hsg-frus__pager-next {
+        justify-content: flex-end;
+    }
+
+    .hsg-frus__pager-empty {
+        display: none;
+    }
 }
 
 .hsg-frus__contents {
@@ -2591,6 +2617,8 @@ h1 + .hsg-faq {
     .sticky-layout > :is(.before-top, .before, .content-top, .after-top, .after),
     .hsg-facs-link,
     .hsg-frus__pager,
+    .usa-pagination,
+    .toolbar-navigation,
     .usa-footer,
     .mobile-footer {
         display: none !important;

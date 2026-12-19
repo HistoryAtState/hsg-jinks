@@ -193,9 +193,9 @@ declare function about:monograph-section-trail($context as map(*)) as map(*)+ {
     let $trail := (
         map { "label": about:monograph-title($s?publication), "href": "/about/" || $s?publication },
         if (exists($parent-division)) then
-            map { "label": normalize-space($parent-division/tei:head[1]), "href": "/about/" || $s?publication || "/" || $parent-division/@xml:id }
+            map { "label": hsg:head-label($parent-division/tei:head[1]), "href": "/about/" || $s?publication || "/" || $parent-division/@xml:id }
         else (),
-        map { "label": normalize-space($s?division/tei:head[1]) }
+        map { "label": hsg:head-label($s?division/tei:head[1]) }
     )
     return hsg:section-trail("about", $trail)
 };
@@ -274,28 +274,10 @@ declare function about:monograph-section-pagination($context as map(*)) as eleme
     let $s := about:current-section($context)
     let $nav := about:monograph-prev-next($s?doc, $s?division/@xml:id/string())
     return
-        if (empty($nav?prev) and empty($nav?next)) then ()
-        else
-            <nav aria-label="Pagination" class="usa-pagination">
-                <ul class="usa-pagination__list">
-                {
-                    if (exists($nav?prev)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/about/{$s?publication}/{$nav?prev/@xml:id}" class="usa-pagination__link usa-pagination__previous-page">
-                                <pb-i18n key="odd.previous">Previous</pb-i18n>
-                            </a>
-                        </li>
-                    else (),
-                    if (exists($nav?next)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/about/{$s?publication}/{$nav?next/@xml:id}" class="usa-pagination__link usa-pagination__next-page">
-                                <pb-i18n key="odd.next">Next</pb-i18n>
-                            </a>
-                        </li>
-                    else ()
-                }
-                </ul>
-            </nav>
+        hsg:pager(
+            $nav?prev ! map { "href": $context?context-path || "/about/" || $s?publication || "/" || @xml:id, "label": hsg:head-label(tei:head[1]) },
+            $nav?next ! map { "href": $context?context-path || "/about/" || $s?publication || "/" || @xml:id, "label": hsg:head-label(tei:head[1]) },
+            "Section navigation")
 };
 
 (:~
