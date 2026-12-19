@@ -127,4 +127,11 @@ Inside an HTML comment `<!-- … -->` a literal `--` breaks the template
   between tags in the compiled template. Keep the space inside an element
   (`<strong>Note. </strong><em>term</em>`) or next to other text.
 
+- **An `[% if %]` nested after an expression in another `[% if %]`'s
+  body** (`[% if a %] [[ x ]] [% if b %] … [% endif %] [% endif %]`)
+  compiles to `tmpl:valueOf(x) {if (b) …}`, with no comma between the
+  two, and the page fails with `XPST0003`. Put the blocks side by side
+  instead, with the outer condition repeated:
+  `[% if a %] [[ x ]] [% endif %] [% if a and b %] … [% endif %]`.
+
 Add new limits here when you hit them, with the workaround you used.
