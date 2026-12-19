@@ -268,12 +268,13 @@
             <param name="label" value="@n/string()"/>
             <pb:template xml:space="preserve"><sup xmlns="" class="footnote-ref"><a href="#[[noteId]]">[[label]]</a></sup></pb:template>
         </model><model predicate="$parameters?mode='document-view' and ancestor::listAnnotation" behaviour="pass-through">
-            <desc>FRUS footnote, rendered as an item of the document's consolidated list. @value carries the encoded number rather than relying on the ol's own counter, because an inlined attachment's notes continue the parent's sequence and so do not start at 1. The source note has no in-body anchor, so its backlink targets the marker on the heading. The id is the anchor's @xml:id (from @corresp), through global:footnote-id as on the marker above.</desc>
+            <desc>FRUS footnote, rendered as an item of the document's consolidated list. @value carries the encoded number rather than relying on the ol's own counter, because an inlined attachment's notes continue the parent's sequence and so do not start at 1. The source note has no in-body anchor, so its backlink targets the marker on the heading. The id is the anchor's @xml:id (from @corresp), through global:footnote-id as on the marker above.
+                The item also carries the note again in a pb-popover attached to the marker (for = the marker's id), so the note pops up over the text as it did on hsg-shell and does on FRUS History and Buildings. It sits in the list item, not beside the marker, because a note can hold paragraphs, and a paragraph inside the text's own paragraph would split it. A repeated mark (the model above) has no id, so it links to the note without a pop-up.</desc>
             <param name="n" value="@n/string()"/>
             <param name="noteId" value="global:footnote-id(., substring-after(@corresp, '#'))"/>
             <param name="refId" value="global:footnote-id(., substring-after(@corresp, '#')) || 'ref'"/>
             <param name="content" value="node()"/>
-            <pb:template xml:space="preserve"><li xmlns="" id="[[noteId]]" value="[[n]]">[[content]] <a class="footnote-backlink" href="#[[refId]]" aria-label="Back to content">↩</a></li></pb:template>
+            <pb:template xml:space="preserve"><li xmlns="" id="[[noteId]]" value="[[n]]">[[content]] <a class="footnote-backlink" href="#[[refId]]" aria-label="Back to content">↩</a><pb-popover for="[[refId]]" class="footnote">[[content]]</pb-popover></li></pb:template>
         </model><model predicate="$parameters?mode='register-overview' and $parameters?show-notes and text()" behaviour="block">
             <desc>When show-notes parameter is set, display note in register overview (index)</desc>
         </model><model predicate="$parameters?mode='register-overview' and not($parameters?show-notes)" behaviour="omit">

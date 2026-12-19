@@ -51,3 +51,84 @@ describe("footnote popover", () => {
         });
     });
 });
+
+// FRUS documents: their footnotes pop up over the text when the reader points
+// at a marker, as they did on hsg-shell and do on FRUS History and Buildings.
+// Each note's list item carries a pb-popover attached to its marker; the copy
+// stays hidden in the list, so the note's text shows once there.
+
+describe("FRUS footnote pop-ups", () => {
+    beforeEach(() => cy.visit("historicaldocuments/frus1981-88v05/d3"));
+
+    it("every marker has a pop-up holding its note", () => {
+        cy.get("main sup.footnote-ref a[id]").should("have.length.at.least", 2).each(($a) => {
+            const note = $a.attr("href").replace(/^#/, "");
+            cy.get(`main ol.footnotes li[id="${note}"] pb-popover`)
+                .should("have.attr", "for", $a.attr("id"));
+        });
+    });
+
+    it("shows the note when the reader points at its marker", () => {
+        cy.get("main ol.footnotes > li").eq(1).invoke("text").then((text) => {
+            const start = text.trim().slice(0, 40);
+            cy.get("main sup.footnote-ref a[id]").eq(1).scrollIntoView().trigger("mouseenter");
+            cy.get("[data-tippy-root]").should("be.visible").and("contain.text", start);
+        });
+    });
+
+    it("shows each note's text once in the list", () => {
+        cy.get("main ol.footnotes > li pb-popover").each(($p) => {
+            expect($p[0].getBoundingClientRect().width).to.eq(0);
+        });
+    });
+});
+
+// The pop-ups' look, on every publication: serif on white, as hsg-shell's
+// were, and inside the text column rather than over the sidebars
+// (resources/scripts/popovers.js).
+describe("footnote pop-ups across the site", () => {
+    const pages = [
+        ["a FRUS document", "historicaldocuments/frus1981-88v05/d3", "main sup.footnote-ref a[id]", 1],
+        ["FRUS History", "historicaldocuments/frus-history/chapter-12", "main a[rel=footnote]", 1],
+        ["Buildings", "departmenthistory/buildings/section3", "main a[rel=footnote]", 0],
+    ];
+    [1280, 390].forEach((width) => {
+        pages.forEach(([name, path, marker, index]) => {
+            it(`${name} at ${width}px: serif, light, inside the text column`, () => {
+                cy.viewport(width, 900);
+                cy.visit(path);
+                cy.get(marker).eq(index).scrollIntoView({ offset: { top: -300 } }).trigger("mouseenter");
+                cy.get("[data-tippy-root] .tippy-box").should("be.visible").then(($box) => {
+                    const box = $box[0];
+                    const view = box.ownerDocument.defaultView;
+                    const style = view.getComputedStyle(box);
+                    expect(style.fontFamily).to.match(/Merriweather/);
+                    expect(style.backgroundColor).to.eq("rgb(255, 255, 255)");
+                    const rect = box.getBoundingClientRect();
+                    const column = box.ownerDocument.querySelector("main").getBoundingClientRect();
+                    expect(rect.left, "left edge").to.be.at.least(column.left);
+                    expect(rect.right, "right edge").to.be.at.most(column.right);
+                });
+            });
+        });
+    });
+});
+
+// The Persons and Terms panels' tooltips (USWDS) wrap to the panel's width
+// rather than running out over the text on one line.
+describe("register tooltips in the sidebar", () => {
+    [1280, 390].forEach((width) => {
+        it(`stay within their panel at ${width}px`, () => {
+            cy.viewport(width, 900);
+            cy.visit("historicaldocuments/frus1981-88v05/d3");
+            cy.contains("aside .usa-tooltip", "McFarlane").first()
+                .scrollIntoView({ offset: { top: -300 } }).trigger("mouseover").trigger("focus");
+            cy.get("aside .usa-tooltip__body.is-visible").should("be.visible").then(($body) => {
+                const rect = $body[0].getBoundingClientRect();
+                const panel = $body[0].closest("ul").getBoundingClientRect();
+                expect(rect.left, "left edge").to.be.at.least(panel.left);
+                expect(rect.right, "right edge").to.be.at.most(panel.right);
+            });
+        });
+    });
+});
