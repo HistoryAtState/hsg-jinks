@@ -352,28 +352,10 @@ declare %private function fh:pagination($context as map(*), $current as xs:strin
     let $prev := if ($pos gt 1) then $divisions[$pos - 1] else ()
     let $next := if ($pos lt count($divisions)) then $divisions[$pos + 1] else ()
     return
-        if (empty($prev) and empty($next)) then ()
-        else
-            <nav aria-label="Pagination" class="usa-pagination">
-                <ul class="usa-pagination__list">
-                {
-                    if (exists($prev)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}{$fh:ROUTE}/{$prev/@xml:id}" class="usa-pagination__link usa-pagination__previous-page">
-                                <pb-i18n key="odd.previous">Previous</pb-i18n>
-                            </a>
-                        </li>
-                    else (),
-                    if (exists($next)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}{$fh:ROUTE}/{$next/@xml:id}" class="usa-pagination__link usa-pagination__next-page">
-                                <pb-i18n key="odd.next">Next</pb-i18n>
-                            </a>
-                        </li>
-                    else ()
-                }
-                </ul>
-            </nav>
+        hsg:pager(
+            $prev ! map { "href": $context?context-path || $fh:ROUTE || "/" || @xml:id, "label": string-join(fh:head-label(.)) },
+            $next ! map { "href": $context?context-path || $fh:ROUTE || "/" || @xml:id, "label": string-join(fh:head-label(.)) },
+            "Section navigation")
 };
 
 (:~
@@ -533,36 +515,20 @@ declare function fh:document-pagination($context as map(*)) as element(nav)? {
         order by $created, $id
         return $id
     return
-        fh:list-pagination($context, $ordered, $context?document-id, $fh:ROUTE || '/documents/')
+        fh:list-pagination($context, $ordered, $context?document-id, $fh:ROUTE || '/documents/',
+            function($id) { normalize-space((fh:document-doc($id)//tei:title[@type = 'short'])[1]) }, "Document navigation")
 };
 
-declare %private function fh:list-pagination($context as map(*), $ordered as xs:string*, $current as xs:string, $route as xs:string) as element(nav)? {
+declare %private function fh:list-pagination($context as map(*), $ordered as xs:string*, $current as xs:string, $route as xs:string,
+        $label as function(xs:string) as xs:string, $aria-label as xs:string) as element(nav)? {
     let $pos := index-of($ordered, $current)[1]
     let $prev := if ($pos gt 1) then $ordered[$pos - 1] else ()
     let $next := if ($pos lt count($ordered)) then $ordered[$pos + 1] else ()
     return
-        if (empty($prev) and empty($next)) then ()
-        else
-            <nav aria-label="Pagination" class="usa-pagination">
-                <ul class="usa-pagination__list">
-                {
-                    if (exists($prev)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}{$route}{$prev}" class="usa-pagination__link usa-pagination__previous-page">
-                                <pb-i18n key="odd.previous">Previous</pb-i18n>
-                            </a>
-                        </li>
-                    else (),
-                    if (exists($next)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}{$route}{$next}" class="usa-pagination__link usa-pagination__next-page">
-                                <pb-i18n key="odd.next">Next</pb-i18n>
-                            </a>
-                        </li>
-                    else ()
-                }
-                </ul>
-            </nav>
+        hsg:pager(
+            $prev ! map { "href": $context?context-path || $route || ., "label": $label(.) },
+            $next ! map { "href": $context?context-path || $route || ., "label": $label(.) },
+            $aria-label)
 };
 
 (: ==================================================================
@@ -718,7 +684,8 @@ declare function fh:article-pagination($context as map(*)) as element(nav)? {
         order by $date, $id
         return $id
     return
-        fh:list-pagination($context, $ordered, $context?article-id, $fh:ROUTE || '/research/')
+        fh:list-pagination($context, $ordered, $context?article-id, $fh:ROUTE || '/research/',
+            function($id) { normalize-space(string-join(fh:inline((fh:article-doc($id)//tei:title[@type = 'short'])[1]/node()))) }, "Article navigation")
 };
 
 (: ==================================================================

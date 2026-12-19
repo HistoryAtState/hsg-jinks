@@ -46,11 +46,11 @@ describe("Browsing an era from the landing page", () => {
         cy.get("main img").should("have.attr", "src").and("include", "static.history.state.gov/milestones/");
 
         // Prev/next moves within the era without returning to the TOC.
-        cy.get(".usa-pagination__next-page").click();
+        cy.get(".hsg-frus__pager-next").click();
         cy.location("pathname").should("match", /milestones\/1914-1920\/wwi$/);
-        cy.get(".usa-pagination__previous-page").click();
+        cy.get(".hsg-frus__pager-prev").click();
         cy.location("pathname").should("match", /milestones\/1914-1920\/haiti$/);
-        cy.get(".usa-pagination__previous-page").click();
+        cy.get(".hsg-frus__pager-prev").click();
         cy.location("pathname").should("match", /milestones\/1914-1920\/foreword$/);
     });
 

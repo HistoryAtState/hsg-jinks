@@ -101,7 +101,7 @@ describe("each division is its own complete article, on its own page", () => {
 
     it("moving between top-level divisions via prev/next reaches every one, including leaves that used to be inlined", () => {
         cy.visit("conferences/2010-southeast-asia/program");
-        cy.get("nav.usa-pagination .usa-pagination__next-page").click();
+        cy.get(".hsg-frus__pager-next").click();
         cy.location("pathname").should(
             "match",
             /conferences\/2010-southeast-asia\/videos-transcripts$/,

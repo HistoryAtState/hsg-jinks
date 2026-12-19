@@ -1728,31 +1728,60 @@ declare function hsg:prev-next($context as map(*)) {
     if (not(exists($doc))) then ()
     else
         let $targets := hsg:prev-next-targets($context)
-        let $prev := $targets?prev
-        let $next := $targets?next
+        let $href := function($t) { $context?context-path || "/historicaldocuments/" || $t?publication || "/" || $t?id }
         return
-            if (empty($prev) and empty($next)) then ()
-            else
-                <nav class="hsg-frus__pager" aria-label="Document navigation">
-                    {
-                        if (exists($prev)) then
-                            <a class="hsg-frus__pager-link hsg-frus__pager-prev" rel="prev"
-                                href="{$context?context-path}/historicaldocuments/{$prev?publication}/{$prev?id}">
-                                <span class="hsg-frus__pager-arrow" aria-hidden="true">&#8592;</span>
-                                <span class="hsg-frus__pager-label">{$prev?label}</span>
-                            </a>
-                        else <span class="hsg-frus__pager-link hsg-frus__pager-empty"/>
-                    }
-                    {
-                        if (exists($next)) then
-                            <a class="hsg-frus__pager-link hsg-frus__pager-next" rel="next"
-                                href="{$context?context-path}/historicaldocuments/{$next?publication}/{$next?id}">
-                                <span class="hsg-frus__pager-label">{$next?label}</span>
-                                <span class="hsg-frus__pager-arrow" aria-hidden="true">&#8594;</span>
-                            </a>
-                        else <span class="hsg-frus__pager-link hsg-frus__pager-empty"/>
-                    }
-                </nav>
+            hsg:pager(
+                $targets?prev ! map { "href": $href(.), "label": ?label },
+                $targets?next ! map { "href": $href(.), "label": ?label },
+                "Document navigation")
+};
+
+(:~
+ : The previous / next pager every publication uses (FRUS documents and
+ : chapters, About, Department History, Conferences, Milestones, FRUS
+ : History, people by name and by year): the destination's title with an
+ : arrow, flush left and right, below a rule that sets it apart from the
+ : content. An empty side keeps its place, so "Next" stays on the right.
+ :
+ : @param $prev map { "href", "label" } of the previous page, or empty
+ : @param $next the same for the next page
+ : @param $aria-label names the nav landmark, e.g. "Section navigation"
+ :)
+declare function hsg:pager($prev as map(*)?, $next as map(*)?, $aria-label as xs:string) as element(nav)? {
+    if (empty($prev) and empty($next)) then ()
+    else
+        <nav class="hsg-frus__pager" aria-label="{$aria-label}">
+            {
+                if (exists($prev)) then
+                    <a class="hsg-frus__pager-link hsg-frus__pager-prev" rel="prev" href="{$prev?href}">
+                        <span class="hsg-frus__pager-arrow" aria-hidden="true">&#8592;</span>
+                        <span class="hsg-frus__pager-label">{$prev?label}</span>
+                    </a>
+                else <span class="hsg-frus__pager-link hsg-frus__pager-empty"/>
+            }
+            {
+                if (exists($next)) then
+                    <a class="hsg-frus__pager-link hsg-frus__pager-next" rel="next" href="{$next?href}">
+                        <span class="hsg-frus__pager-label">{$next?label}</span>
+                        <span class="hsg-frus__pager-arrow" aria-hidden="true">&#8594;</span>
+                    </a>
+                else <span class="hsg-frus__pager-link hsg-frus__pager-empty"/>
+            }
+        </nav>
+};
+
+(:~
+ : A division's heading as plain text for a link label: notes (footnote text)
+ : left out, line breaks as spaces.
+ :)
+declare function hsg:head-label($head as element()?) as xs:string {
+    normalize-space(string-join(
+        for $n in $head/descendant::node()[not(ancestor-or-self::tei:note)]
+        return
+            if ($n instance of text()) then string($n)
+            else if ($n/self::tei:lb) then " "
+            else (),
+        ""))
 };
 
 (:~

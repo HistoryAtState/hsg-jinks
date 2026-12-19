@@ -429,20 +429,60 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
 .usa-prose .footnotes {
     margin-top: var(--uswds-space-4);
     padding-top: var(--uswds-space-2);
-    border-top: 1px solid var(--uswds-color-base-lighter);
+    /* A short rule, flush left, as above the notes of a printed FRUS volume:
+       48pt there, about 15% of a 312pt measure, 0.5pt thick, roughly a line
+       of note text above the notes. Here 15% of the block (at least 4rem on a
+       phone), 1px, and 16px (a line of 16px notes) below. Drawn as a
+       background so the list's number indent doesn't push it right, and so
+       the one full-width rule at the end of a page is the pager's. */
+    background: linear-gradient(var(--uswds-color-base-dark), var(--uswds-color-base-dark)) left top / max(15%, 4rem) 1px no-repeat;
 }
 
+/* Note labels as hsg-shell sets them: "1.", in the text's own weight, in a
+   right-aligned column as wide as the widest label, the note text hanging
+   beside it, so notes 1 and 10 start their text at the same edge. Each note
+   is a table row and its label a cell; consecutive rows share one anonymous
+   table, so the label column is shared. Both footnote markups get it: FRUS
+   documents' <ol class="footnotes"><li value> and every other publication's
+   <div class="footnotes"><dl class="footnote"> (nav:output-footnotes). */
+.usa-prose .footnotes {
+    list-style: none;
+    padding-left: 0;
+    border-collapse: separate;
+    border-spacing: 0 var(--uswds-space-1);
+}
+
+.usa-prose ol.footnotes > li,
 .usa-prose .footnotes dl.footnote {
-    display: flex;
-    gap: var(--uswds-space-1);
-    margin: 0 0 var(--uswds-space-105);
+    display: table-row;
 }
 
+/* The label comes from @value, not the list counter: a browser drops a value
+   that isn't a whole number, so "*" or "60a" came out as "1.". */
+.usa-prose ol.footnotes > li::before,
 .usa-prose .footnotes dl.footnote dt {
-    font-weight: 700;
+    display: table-cell;
+    padding-right: var(--uswds-space-05);
+    font-weight: inherit;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.usa-prose ol.footnotes > li::before {
+    content: attr(value) ".";
+}
+
+/* Symbol labels stand alone, without the period. */
+.usa-prose ol.footnotes > li:is([value="*"], [value="†"], [value="‡"], [value="§"], [value="║"], [value="¶"], [value="**"], [value="††"])::before {
+    content: attr(value);
+}
+
+.usa-prose .footnotes dl.footnote dt::after {
+    content: ".";
 }
 
 .usa-prose .footnotes dl.footnote dd {
+    display: table-cell;
     margin: 0;
 }
 
@@ -1071,7 +1111,18 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     justify-content: space-between;
     align-items: baseline;
     gap: var(--uswds-space-105);
-    margin: var(--uswds-space-2) 0;
+    /* A rule and space set the pager apart from the end of the content, so
+       it doesn't read as the content's last line (or, on FRUS, as one more
+       footnote). Every publication's pager is this one (hsg:pager). */
+    margin: var(--uswds-space-4) 0 var(--uswds-space-2);
+    padding-top: var(--uswds-space-2);
+    border-top: 1px solid var(--uswds-color-base-lighter);
+}
+
+/* FRUS documents put an hr before their notes; the notes draw their own
+   short rule (.usa-prose .footnotes), so the hr would make a second one. */
+hr.footnotes-divider {
+    display: none;
 }
 
 .hsg-frus__pager-link {
@@ -1099,12 +1150,33 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
     font-weight: 700;
 }
 
+/* Long titles wrap rather than being cut off: conference talks, Milestones
+   essays and Buildings sections run to 100 to 200 characters, and cut to one
+   line a phone showed about a fifth of them. */
 .hsg-frus__pager-label {
-    display: inline-block;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+/* On a phone the two links stack, previous above next (as GOV.UK's
+   pagination does when space is short), each with the full width. */
+@media (max-width: 29.99em) {
+    .hsg-frus__pager {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .hsg-frus__pager-link {
+        max-width: 100%;
+    }
+
+    .hsg-frus__pager-next {
+        justify-content: flex-end;
+    }
+
+    .hsg-frus__pager-empty {
+        display: none;
+    }
 }
 
 .hsg-frus__contents {
@@ -2545,6 +2617,8 @@ h1 + .hsg-faq {
     .sticky-layout > :is(.before-top, .before, .content-top, .after-top, .after),
     .hsg-facs-link,
     .hsg-frus__pager,
+    .usa-pagination,
+    .toolbar-navigation,
     .usa-footer,
     .mobile-footer {
         display: none !important;

@@ -86,8 +86,8 @@ describe("a monograph division page", () => {
     it("renders a chapter with prev/next and a highlighted TOC entry", () => {
         cy.visit(`${SECTION}/chapter-1`);
         cy.get("main h1", { timeout: 15000 }).should("contain.text", "Chapter 1");
-        cy.get("main .usa-pagination__previous-page").should("exist");
-        cy.get("main .usa-pagination__next-page").should("exist");
+        cy.get("main .hsg-frus__pager-prev").should("exist");
+        cy.get("main .hsg-frus__pager-next").should("exist");
         cy.get("aside.before .usa-sidenav a.usa-current").should("contain.text", "Chapter 1");
     });
 

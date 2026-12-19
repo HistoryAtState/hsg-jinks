@@ -244,7 +244,7 @@ declare function conf:section-trail($context as map(*)) as map(*)+ {
     let $s := conf:current-section($context)
     return hsg:section-trail("conferences", (
         map { "label": conf:conference-title($s?doc), "href": "/conferences/" || $s?conferenceId },
-        map { "label": normalize-space($s?division/tei:head[1]) }
+        map { "label": hsg:head-label($s?division/tei:head[1]) }
     ))
 };
 
@@ -455,26 +455,8 @@ declare function conf:section-pagination($context as map(*)) as element(nav)? {
     let $s := conf:current-section($context)
     let $nav := conf:prev-next($s?doc, $s?division/@xml:id/string())
     return
-        if (empty($nav?prev) and empty($nav?next)) then ()
-        else
-            <nav aria-label="Pagination" class="usa-pagination">
-                <ul class="usa-pagination__list">
-                {
-                    if (exists($nav?prev)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/conferences/{$s?conferenceId}/{$nav?prev/@xml:id}" class="usa-pagination__link usa-pagination__previous-page">
-                                <pb-i18n key="odd.previous">Previous</pb-i18n>
-                            </a>
-                        </li>
-                    else (),
-                    if (exists($nav?next)) then
-                        <li class="usa-pagination__item usa-pagination__arrow">
-                            <a href="{$context?context-path}/conferences/{$s?conferenceId}/{$nav?next/@xml:id}" class="usa-pagination__link usa-pagination__next-page">
-                                <pb-i18n key="odd.next">Next</pb-i18n>
-                            </a>
-                        </li>
-                    else ()
-                }
-                </ul>
-            </nav>
+        hsg:pager(
+            $nav?prev ! map { "href": $context?context-path || "/conferences/" || $s?conferenceId || "/" || @xml:id, "label": hsg:head-label(tei:head[1]) },
+            $nav?next ! map { "href": $context?context-path || "/conferences/" || $s?conferenceId || "/" || @xml:id, "label": hsg:head-label(tei:head[1]) },
+            "Section navigation")
 };

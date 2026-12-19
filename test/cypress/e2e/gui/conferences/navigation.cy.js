@@ -115,7 +115,7 @@ describe("navigate from the conference landing into a section and back out", () 
             .should("have.attr", "aria-current", "page")
             .and("contain.text", "Videos and Transcripts");
 
-        cy.get("nav.usa-pagination .usa-pagination__next-page").click();
+        cy.get(".hsg-frus__pager-next").click();
         cy.location("pathname").should(
             "match",
             new RegExp(`${CONFERENCE}/secretary-kissinger$`),
@@ -126,7 +126,7 @@ describe("navigate from the conference landing into a section and back out", () 
             "Videos and Transcripts",
         );
 
-        cy.get("nav.usa-pagination .usa-pagination__previous-page").click();
+        cy.get(".hsg-frus__pager-prev").click();
         cy.location("pathname").should(
             "match",
             new RegExp(`${CONFERENCE}/secretary-clinton$`),
@@ -140,7 +140,7 @@ describe("navigate from the conference landing into a section and back out", () 
             "Program",
         );
 
-        cy.get("nav.usa-pagination .usa-pagination__next-page").click();
+        cy.get(".hsg-frus__pager-next").click();
         cy.location("pathname").should("match", new RegExp(`${CONFERENCE}/videos-transcripts$`));
         cy.get("nav[aria-label='Table of contents'] a.usa-current").should(
             "contain.text",
