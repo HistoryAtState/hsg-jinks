@@ -22,6 +22,20 @@ describe("landing page of an unpublished volume", { testIsolation: false }, () =
         cy.get(".hsg-frus__landing .hsg-frus__cover").should("not.exist");
         cy.get(".hsg-frus__landing .hsg-frus__open").should("not.exist");
     });
+
+    // hsg-shell's sidebars on such a page: the Historical Documents list on
+    // the left, the recent administrations on the right.
+    it("lists the Historical Documents section in the left sidebar", () => {
+        cy.get("pb-page > aside.before").should("be.visible")
+            .and("contain.text", "Historical Documents")
+            .and("contain.text", "Status of the Foreign Relations Series");
+    });
+
+    it("shows the Explore panel, with the recent administrations, on the right", () => {
+        cy.get("pb-page > aside.after .hsg-frus__administrations").should("be.visible")
+            .and("contain.text", "Recent Administrations")
+            .find("a[href$='/historicaldocuments']").should("contain.text", "All Administrations");
+    });
 });
 
 describe("landing page of a published volume", () => {

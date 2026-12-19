@@ -44,9 +44,14 @@
     [% endif %]
     [% endlet %]
 
+    [# A volume not yet published, which has no contents to read, also gets
+       the Explore panel, as hsg-shell's volume pages had. #]
     [% template after %]
     [% if exists($context?doc) %]
     [[ tags:volume-tags-panel($context) ]]
+    [% endif %]
+    [% if exists($context?doc) and not(hsg:volume-landing($context)?published) %]
+    [[ hsg:administrations-panel($context) ]]
     [% endif %]
     [% endtemplate %]
 

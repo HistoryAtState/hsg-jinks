@@ -460,10 +460,8 @@ nav[aria-label="breadcrumb"] .breadcrumb-current {
    TOC in the left sidebar, a right-hand sidebar without panel chrome. The
    page is told apart by its card: a layout class set in the page template
    does not reach pb-page, the parent layout's own class wins. An
-   unpublished volume has no TOC, so no left sidebar either. */
-.sticky-layout:has(> main .hsg-frus__landing):not(:has(> .before .toc)) > :is(.before, .before-top) {
-    display: none;
-}
+   unpublished volume has no TOC; its left sidebar holds the section list
+   alone, and its right one the Explore panel, as on hsg-shell. */
 
 .sticky-layout:has(> main .hsg-frus__landing) > :is(.after, .after-top) {
     background-color: transparent;
