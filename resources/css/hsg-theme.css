@@ -1695,6 +1695,20 @@ table.usa-table :is(td, th) {
     font-family: var(--uswds-font-serif);
 }
 
+/* Lists of content are serif too: people by name, year and country,
+   conferences, education modules and the like, which use USWDS's Collection
+   component. USWDS sets Collection in its "ui" role (sans serif), so inside
+   prose a list of people read as interface while the person's own page read
+   as text. Sans serif stays for interface: sidebars, navigation, notices,
+   tables, cards, tags, metadata and search controls (OP#1460). */
+.usa-prose .usa-collection,
+.usa-prose .usa-collection__heading,
+.usa-prose .usa-collection__description,
+.usa-prose .usa-collection__meta,
+.usa-prose .usa-collection__meta-item {
+    font-family: var(--uswds-font-serif);
+}
+
 /* ==========================================================================
    Search results page (OP#1420), Figma frame "Search02" (node 4298-69281).
    A white "Filter by" panel of three boxed groups (Sections, Date, Volumes)
